@@ -19,6 +19,7 @@ from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation
 from ember.kb import KnowledgeBase, build_registry, describe
+from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.vault import Vault
@@ -358,6 +359,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_admin_routes(app)
     register_exec_routes(app)
     register_device_routes(app)
+    register_code_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")
 
     @app.get("/")

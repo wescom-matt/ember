@@ -211,6 +211,30 @@ table.chan td, table.chan th { padding: .15rem .5rem; font-size: .85rem; }
 .json-edit { width: 100%; font-family: monospace; font-size: 12px; }
 #pj-list code { font-size: 12px; overflow-wrap: anywhere; }
 
+/* Code tab */
+.code-view { flex: 1; min-height: 0; overflow: auto; }
+.code-inner { max-width: 760px; margin: 0 auto; padding: 18px 20px 56px; }
+.code-inner h2 { font-weight: 560; font-size: 26px; margin: 8px 0 4px; }
+.code-inner h3 { font-size: 16px; font-weight: 600; margin: 16px 0 8px; }
+.code-inner textarea, .code-inner input[type=text] { width: 100%; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px; margin-top: 4px; }
+.code-inner textarea { min-height: 96px; resize: vertical; }
+.code-inner label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0; }
+.code-inner select { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; margin-top: 4px; }
+.btn.big { width: 100%; justify-content: center; padding: 14px 18px; font-size: 17px; font-weight: 650; border-radius: 14px; }
+.btn.big:disabled { opacity: .45; cursor: default; }
+.code-actions { display: grid; gap: 8px; margin-top: 14px; }
+.code-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 12px 0; background: var(--panel); }
+.code-card.risky { border-color: #5a3a1a; background: #17110b; }
+.code-card pre, .code-diff { margin: 8px 0 0; padding: 10px 12px; background: #0d0d10; border-radius: 10px; max-height: 320px;
+  overflow: auto; font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+.code-steps { margin: 8px 0 8px 1.2rem; }
+.code-steps li { margin: 6px 0; }
+.code-note { color: #e0b070; margin: 8px 0; }
+.code-ok { color: #7fd18b; }
+.history-item { display: block; width: 100%; text-align: left; margin: 4px 0; }
+
 #project-select { max-width: 11rem; }
 .budget { font-size: 0.75rem; margin: 0.25rem 0.2rem 0; min-height: 1em; }
 .model-warn { font-size: 0.8rem; margin: 0.35rem 0.2rem 0; padding: 0.4rem 0.6rem; border-radius: 6px; background: rgba(230, 160, 40, 0.15); }

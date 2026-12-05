@@ -38,6 +38,7 @@
     </div>
     <nav id="chat-list" class="chat-list" aria-label="Chats"></nav>
     <div class="side-bottom">
+      <button id="code-btn" class="btn ghost wide left">Code</button>
       <button id="ws-btn" class="btn ghost wide left">Workshop: radio, printer, parts, projects</button>
       <button id="admin-btn" class="btn ghost wide left hidden">Users &amp; admin</button>
       <button id="pw-btn" class="btn ghost wide left">Change password</button>
@@ -78,6 +79,15 @@
       <div id="budget" class="budget muted"></div>
       <p class="hint">Runs fully offline on this computer. Answers can be wrong; check anything safety-critical.</p>
     </form>
+    <section id="code-view" class="code-view hidden">
+      <div class="code-inner">
+        <button id="code-back" type="button" class="btn ghost">Back to chat</button>
+        <h2>Write code</h2>
+        <p class="muted">Pick a project, say what you want in plain words, then approve the plan. Ember writes one small step at a time.</p>
+        <p id="code-msg" class="error" role="status"></p>
+        <div id="code-body"></div>
+      </div>
+    </section>
   </section>
 </div>
 
@@ -185,5 +195,6 @@
 <script src="/static/markdown.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/workshop.js"></script>
+<script src="/static/code.js"></script>
 </body>
 </html>

@@ -33,10 +33,19 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
+          # Give Python time to listen. Liveness does not start until this passes,
+          # so a slow start is not killed and then reported as a failed rollout.
+          startupProbe:
+            tcpSocket:
+              port: 8600
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 18
           readinessProbe:
             tcpSocket:
               port: 8600
             periodSeconds: 10
+            timeoutSeconds: 3
           livenessProbe:
             tcpSocket:
               port: 8600

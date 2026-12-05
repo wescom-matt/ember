@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.6.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.7.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -34,7 +34,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 7. [Fix and install mode](#7-fix-and-install-mode)
 8. [Radio programming (CHIRP)](#8-radio-programming-chirp)
 9. [Radio reference library](#9-radio-reference-library)
-10. [Code, build and flash (build hosts)](#10-code-build-and-flash-build-hosts)
+10. [Code, build and flash (build hosts)](#10-code-build-and-flash-build-hosts), including the [Code tab](#code-tab)
 11. [3D printer: ELEGOO Centauri Carbon 2](#11-3d-printer-elegoo-centauri-carbon-2)
 12. [Parts library](#12-parts-library)
 13. [Off-grid project work](#13-off-grid-project-work)
@@ -108,7 +108,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 - **Tailscale (later):** this will be set up when you're home with the P1. It needs sudo and your Tailscale login. Ember stays the same; Tailscale only adds a private route to it from away. ColdBoot doesn't install or change Tailscale.
 
 **The screen**
-- **Left sidebar:** your chats (search, rename, delete), **Workshop**, **Users & admin** (admins only), **Change password**.
+- **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Change password**.
 - **Chat box:** pick the model, the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Commands** with a target computer, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
@@ -291,6 +291,30 @@ The tools are installed in `~/.local/share/ember/` and `~/.local/opt/`, with lin
 Then ask in chat, for example "build ~/lora-sender for the ESP32 on the build host and flash it". Compiling runs straight away; flashing waits for **Run**.
 
 You don't have to use these pinned tools. Ember checks the host's PATH over SSH and uses what's already there: Los Gatos's own PlatformIO 6.2.0 with espressif32 7.1.3 works as it is. `arduino-cli` must be on PATH (Arduino IDE 2's bundled copy usually isn't), and Windows hosts need OpenSSH Server. Project-specific toolchains for offline use are in section 13.
+
+### Code tab
+
+**Code** in the left sidebar writes code on the P1 while you are offline. A small model is a poor autonomous coding agent, so Ember uses the same planner / worker split as `goose-lw`: the planner writes a short plan, you approve it, and the worker fills in one step at a time. Ember itself applies the edit or runs the command. The model never runs a tool on its own.
+
+Set these once. An admin can set them in **Code → Project folder and models**. The same values can live in `~/.config/ember/ember.env` (restart Ember after editing that file). A value saved in Code wins over the environment.
+
+| Setting | What to put | Environment name |
+|---|---|---|
+| Folder of projects | A folder whose immediate subfolders are git checkouts, for example `/home/matt/repos` | `EMBER_REPOS_ROOT` |
+| Git remote | The remote name that pushes to the Mint CI server, where Jenkins builds. Usually `origin` | `EMBER_GIT_REMOTE` |
+| Planner model | The model that writes the plan. Default is the chat model, `qwen3.5-9b-4k` | `EMBER_PLANNER_MODEL` |
+| Worker model | The small model that fills in each step. Default `llama3.2-4k`. Pick `qwen2.5-coder:7b` from the list if it is installed | `EMBER_WORKER_MODEL` |
+
+How to use it:
+
+1. Open **Code**. Pick the project. Leave the branch as it is, or pick another branch that already exists on the P1. Ember will not switch branches later, and it will not switch at all if the project already has unsaved changes.
+2. Type what you want in plain words. Click **Make a plan**.
+3. Read the numbered steps. Click **Approve the plan**, **Change the plan**, or **Stop**. If the model cannot make a plan, the box tells you, and you can type the steps yourself. Use lines like `1. edit src/main.py — what to change` or `2. run — pytest -q`.
+4. For each step, read the change. Click **Apply this change** or **Run this command**. If the step needs your OK, the screen says why. Risky steps use the same Command running switch as chat: turn it on under Users & admin, and the account needs **Run commands**.
+5. If a step fails, read the error and click **Ask for a fix**. Ember asks the planner for one fix and waits for **Use this fix**.
+6. When the steps are done, read the summary, edit the save message if you want, and click **Commit and send to Jenkins**. Ember commits and pushes that one branch to the remote you set. It does not force-push.
+
+Plans, approvals, applies and pushes are written to the audit log. Earlier jobs are listed at the bottom of Code.
 
 ## 11. 3D printer: ELEGOO Centauri Carbon 2
 
@@ -521,6 +545,7 @@ A 32 GB USB disk still fits (about 28 GB, so only ~2 GB spare); **a 64 GB disk i
 | Parts library | `~/.local/share/ember/parts/` |
 | Developer reference | `~/.local/share/ember/dev-kb/` (sources in `SOURCES.json`) |
 | Projects list | `~/.local/share/ember/projects.json` (seed: `coldboot/projects-seed.json`) |
+| Code tab folder, remote and models | saved in Ember's database (settings `code_repos_root`, `code_git_remote`, `code_planner_model`, `code_worker_model`), or the `EMBER_*` names in the table in section 10 |
 | Repo mirrors | `~/git/NAME.git`, issues and PRs in `~/git/issues/` |
 | NuGet packages | `~/offline/nuget.tar.gz` |
 | CHIRP helper | `~/.local/share/ember/chirp-venv/` |
@@ -556,6 +581,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 | Developer reference empty | `.venv/bin/python scripts/fetch_dev_kb.py` on the P1 while online (needs `pdftotext`). |
 | Offline `pio run` tries to download | Set `PLATFORMIO_CORE_DIR=~/.platformio-envs/<core>` to the core for that env (see `projects/MANIFEST.json`) and copy the cached `libdeps` into `.pio/libdeps/`. |
 | Ember can't reach Los Gatos | Run `los-gatos-admin-steps.ps1` (OpenSSH Server), then add the target (section 5). |
+| Code tab says the folder of projects is not set | An admin opens Code → Project folder and models and sets the folder, the Jenkins remote, and the two models (section 10). Or set `EMBER_REPOS_ROOT`, `EMBER_GIT_REMOTE`, `EMBER_PLANNER_MODEL` and `EMBER_WORKER_MODEL` in `~/.config/ember/ember.env` and restart. |
 
 ## 19. Honest limits
 
@@ -579,6 +605,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 - **Small-model helpers:** the code index reads the mirror, not the build host, so unpushed work isn't in it; Small steps adds one planning call; summaries can drop detail. The speed numbers are one sample.
 - **AMSAT pack:** TLEs go stale in days; SatNOGS status is community data. The phased-array and radar guides are reference notes; check Part 97 before transmitting.
 - **The AI model** has a small memory (4k), so long jobs work best in short steps. Check anything safety-critical yourself.
+- **Code tab:** the planner only sees a few short excerpts, and a step that the model cannot fill in stops and asks you. It does not guess. Sending to Jenkins needs a git name and email already set on the P1, and the remote you configured.
 
 ## 20. For developers
 
@@ -606,7 +633,8 @@ EMBER_DEV=1 ./install.sh
   - `parts.py`
   - `projects.py`, `dev_kb.py`
   - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`
-  - `static/`: the web page, including `workshop.js`
+  - `codework.py`, `routes_code.py`: the Code tab (plan, one step, commit and push)
+  - `static/`: the web page, including `workshop.js` and `code.js`
 - `coldboot.sh` and `coldboot/` (pins, models, `buildhost/` installers, `parts-scad/`, `parts-seed.json`, `projects-seed.json`, `projects_cache.py`, `outpost2-template/`)
 - `docs/amsat/`: Ember's satellite and phased-array guides (indexed into the radio library)
 - `scripts/`: previews, radio (with AMSAT) and developer library fetch, parts import, mirror import/sync, `windows/` scripts for Los Gatos
@@ -626,3 +654,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.4.0 | Workshop refocus: host roles, CHIRP radio programming, radio library, build hosts, CC2 printer and slicing, parts library (200 parts, 214 guides), fix mode |
 | 0.5.0 | Off-grid project work: Projects view, repo mirrors and offline git, Outpost PlatformIO and package caches, developer reference (ESP32/LoRa, Heltec V4, AX.25/X.25), Outpost 2.0 (Heltec V4-R8) starter, general chat documented |
 | 0.6.0 | Small-model helpers: context budget and indicator, code index, project notes, small-step mode, rolling summary, trimmed build errors, edit-by-diff; `qwen3.5-9b-8k` with a measured speed sample and Models page; AMSAT pack (satellites, TLEs, Doppler, rig/rotator control, phased arrays, radar tracking, handoff, radar/ADS-B-cued steering, aircraft scatter and contests, NEC-modeled 2 m/70 cm Yagis, mmWave radar cueing with `mmwave_cue.py` and a radar/DF comparison) |
+| 0.7.0 | Code tab: pick a local git checkout, approve a short plan, apply one step at a time, then commit and push that branch to Jenkins. The dev deploy waits longer for a slow start and, if the rollout fails, prints `kubectl describe` and the pod logs. |

@@ -4,6 +4,9 @@
 // The image lives in the in-cluster registry. Ember on the P1 is not touched by this.
 
 def registry = '10.43.200.50:5000'
+// That registry is plain HTTP. Kaniko pushes with --insecure. A pod cannot
+// opt into an HTTP pull: each node must already list the registry as insecure.
+// If a rollout fails, k8s/deploy.sh prints describe and pod logs.
 
 def podYaml = '''
 apiVersion: v1
@@ -113,12 +116,7 @@ pipeline {
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
-          sh '''
-            set -eu
-            sed -e "s|__IMAGE__|$IMAGE_REPO:$IMAGE_TAG|" -e "s|__NODEPORT__|30601|" k8s/ember.yaml \
-              | kubectl -n dev apply -f -
-            kubectl -n dev rollout status deployment/ember --timeout=180s
-          '''
+          sh 'sh k8s/deploy.sh dev 30601'
         }
       }
     }
@@ -127,12 +125,7 @@ pipeline {
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
-          sh '''
-            set -eu
-            sed -e "s|__IMAGE__|$IMAGE_REPO:$IMAGE_TAG|" -e "s|__NODEPORT__|30602|" k8s/ember.yaml \
-              | kubectl -n staging apply -f -
-            kubectl -n staging rollout status deployment/ember --timeout=180s
-          '''
+          sh 'sh k8s/deploy.sh staging 30602'
         }
       }
     }
@@ -150,12 +143,7 @@ pipeline {
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
-          sh '''
-            set -eu
-            sed -e "s|__IMAGE__|$IMAGE_REPO:$IMAGE_TAG|" -e "s|__NODEPORT__|30603|" k8s/ember.yaml \
-              | kubectl -n prod apply -f -
-            kubectl -n prod rollout status deployment/ember --timeout=180s
-          '''
+          sh 'sh k8s/deploy.sh prod 30603'
         }
       }
     }

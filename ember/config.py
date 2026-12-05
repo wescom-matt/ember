@@ -13,6 +13,8 @@ from urllib.parse import urlparse
 
 ALLOWED_BACKEND_HOSTS = frozenset({"127.0.0.1", "localhost"})
 DEFAULT_MODEL = "qwen3.5-9b-4k"
+DEFAULT_WORKER_MODEL = "llama3.2-4k"
+DEFAULT_GIT_REMOTE = "origin"
 DEFAULT_PORT = 8600
 
 # Hard caps (Power of 10 rule 3: nothing grows without a bound).
