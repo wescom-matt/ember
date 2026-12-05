@@ -73,8 +73,19 @@ def cap(text: str, limit: int) -> str:
     return text[:head] + f"\n…[{len(text) - head - tail} chars cut]…\n" + text[-tail:]
 
 
-def run_local(command: str, timeout_sec: int) -> RunResult:
-    """Run in the home directory with a small environment; output spooled to a temp file."""
+def run_local(command: str, timeout_sec: int, cwd: str | None = None) -> RunResult:
+    """Run with a small environment. cwd defaults to the home directory.
+
+    A set cwd must be an absolute directory. The command string is still gated
+    by the classifier and the confirm step before this is called.
+    """
+    if cwd is None:
+        work = str(Path.home())
+    else:
+        folder = Path(cwd)
+        if not folder.is_absolute() or not folder.is_dir():
+            return RunResult(exit_code=None, output="", error="working folder is missing")
+        work = str(folder)
     env = {
         "HOME": str(Path.home()),
         "PATH": f"{Path.home()}/.local/bin:/usr/local/bin:/usr/bin:/bin",
@@ -87,7 +98,7 @@ def run_local(command: str, timeout_sec: int) -> RunResult:
             try:
                 proc = subprocess.run(  # noqa: S603 # nosec B603
                     ["/bin/bash", "-lc", command], stdin=subprocess.DEVNULL, stdout=out,
-                    stderr=subprocess.STDOUT, cwd=str(Path.home()), env=env, timeout=timeout_sec, check=False,
+                    stderr=subprocess.STDOUT, cwd=work, env=env, timeout=timeout_sec, check=False,
                 )
                 code: int | None = proc.returncode
                 err = ""

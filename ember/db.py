@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -138,6 +138,30 @@ CREATE TABLE IF NOT EXISTS radio_images (
 CREATE INDEX IF NOT EXISTS idx_radio_images ON radio_images(radio_id, id);
 """
 
+# Code tab: one planning job per request. The plan itself lives in plan_json.
+SCHEMA_V4 = """
+CREATE TABLE IF NOT EXISTS code_jobs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    repo TEXT NOT NULL,
+    branch TEXT NOT NULL DEFAULT '',
+    request TEXT NOT NULL,
+    planner_model TEXT NOT NULL,
+    worker_model TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN (
+        'awaiting_approval', 'rejected', 'ready', 'needs_you', 'failed',
+        'awaiting_fix', 'done', 'committed'
+    )),
+    summary TEXT NOT NULL DEFAULT '',
+    plan_json TEXT NOT NULL DEFAULT '{}',
+    step_index INTEGER NOT NULL DEFAULT 0,
+    error TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_code_jobs_user ON code_jobs(user_id, id DESC);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -192,6 +216,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V2)
         _migrate_targets_v3(conn)
         conn.executescript(SCHEMA_V3)
+        conn.executescript(SCHEMA_V4)
         _add_column(conn, "users", "can_exec", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "exec_on", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "target_id", "INTEGER")

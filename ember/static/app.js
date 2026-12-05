@@ -148,6 +148,7 @@
 
   function newChat() {
     if (state.abort) return;
+    if (window.EmberCode) window.EmberCode.close();
     state.current = null;
     $("messages").textContent = "";
     $("empty").classList.remove("hidden");
@@ -164,6 +165,7 @@
 
   async function openChat(id) {
     if (state.abort) return;
+    if (window.EmberCode) window.EmberCode.close();
     var d = await api("GET", "/api/conversations/" + id);
     state.current = id;
     $("chat-title").textContent = d.conversation.title;
