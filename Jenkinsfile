@@ -23,7 +23,9 @@ spec:
       volumeMounts:
         - {name: mirror, mountPath: /git-mirror, readOnly: true}
     - name: python
-      image: python:3.12-slim
+      # Full image, already cached on the Mint. Slim has no git or curl.
+      # The v0.6 mirror tests need git. systemctl is absent, so that test skips.
+      image: python:3.12
       command: [cat]
       tty: true
       env:
