@@ -224,7 +224,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--store")
     parser.add_argument("--dest")
     parser.add_argument("--src")
-    args = parser.parse_args(argv)
+    # Real calls put names after flags: export --store DIR --dest DIR NAME,
+    # create --spec FILE NAME. parse_args on Python 3.12 drops those
+    # positionals. parse_intermixed_args keeps the same flags and limits.
+    args = parser.parse_intermixed_args(argv)
     if len(args.names) > MAX_MODELS:
         raise ModelError("too many names")
     if args.command in ("missing", "check", "create") and not args.spec:
