@@ -88,6 +88,7 @@ def test_shellcheck_clean() -> None:
     subprocess.run([exe, "-x", *map(str, scripts)], check=True, timeout=120)  # noqa: S603
 
 
+@pytest.mark.skipif(shutil.which("systemctl") is None, reason="systemctl not installed")
 def test_dry_run_install_changes_nothing(tmp_path: Path) -> None:
     h = tmp_path / "empty-home"
     h.mkdir()
