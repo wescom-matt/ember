@@ -89,7 +89,7 @@
   function renderStart() {
     var box = el("div", "");
     if (!settings.exec) {
-      box.appendChild(el("p", "code-note", "Command running is off. You can make a plan, but applying it needs the switch under Users & admin."));
+      box.appendChild(el("p", "code-note", "Command running is off. You can make a plan, but applying it needs an admin to turn on the switch under Users & admin."));
     }
     if (settings.root_error) box.appendChild(el("p", "error", settings.root_error));
     if (settings.is_admin) box.appendChild(settingsBox());
@@ -286,7 +286,7 @@
       card.appendChild(el("p", "code-note", "This needs your OK: " + step.reasons.join(" ")));
     }
     var blocked = !settings.exec;
-    if (blocked) card.appendChild(el("p", "code-note", "Command running is off. Turn it on under Users & admin before this can run."));
+    if (blocked) card.appendChild(el("p", "code-note", "Command running is off. An admin turns it on under Users & admin before this can run."));
     var actions = el("div", "code-actions");
     var label = step.kind === "edit" ? "Apply this change" : "Run this command";
     var go = button(label, applyStep, "big primary");
@@ -322,10 +322,12 @@
     box.appendChild(labeled("Message for this save", message));
     var remote = (settings && settings.git_remote) || "the remote";
     box.appendChild(el("p", "muted", "This saves the work on branch " + job.branch + " and sends it to " + remote + " so Jenkins can build it. It will not force-push."));
+    var who = settings && settings.commit_as;
+    box.appendChild(el("p", "muted", who ? "The commit is saved as " + who + "." : "Set your name and email under Account before saving."));
     var go = button("Commit and send to Jenkins", commitJob, "big primary");
     if (!settings.exec) {
       go.disabled = true;
-      box.appendChild(el("p", "code-note", "Command running is off. Turn it on under Users & admin before sending."));
+      box.appendChild(el("p", "code-note", "Command running is off. An admin turns it on under Users & admin before sending."));
     }
     var actions = el("div", "code-actions");
     actions.appendChild(go);

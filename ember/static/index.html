@@ -25,7 +25,74 @@
     <label>Username<input id="login-user" name="username" autocomplete="username" maxlength="32" required></label>
     <label>Password<input id="login-pass" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
     <button type="submit" class="btn primary wide">Sign in</button>
+    <p class="login-links">
+      <a href="#create-account" id="show-signup">Create account</a>
+      <a href="#forgot-password" id="show-forgot-pw">Forgot password</a>
+      <a href="#forgot-username" id="show-forgot-user">Forgot username</a>
+    </p>
     <p id="login-error" class="error" role="alert"></p>
+  </form>
+
+  <form id="signup-form" class="login-card wide-card hidden" autocomplete="off">
+    <h2>Create account</h2>
+    <p class="muted">You can use it right away. No approval.</p>
+    <label>Username<input id="su-user" maxlength="32" autocomplete="username" required></label>
+    <label>Password (10+ characters)<input id="su-pass" type="password" minlength="10" maxlength="256" autocomplete="new-password" required></label>
+    <label>Name<input id="su-name" maxlength="80" autocomplete="name" required></label>
+    <label>Email<input id="su-email" type="email" maxlength="120" autocomplete="email" required></label>
+    <label>Security question<select id="su-question" required></select></label>
+    <label id="su-custom-wrap" class="hidden">Your question<input id="su-custom" maxlength="120"></label>
+    <label>Answer<input id="su-answer" maxlength="200" autocomplete="off" required></label>
+    <button type="submit" class="btn primary wide">Create account</button>
+    <button type="button" class="btn ghost wide" data-auth="login">Back to sign in</button>
+    <p id="signup-error" class="error" role="alert"></p>
+  </form>
+
+  <form id="forgot-pw-form" class="login-card wide-card hidden" autocomplete="off">
+    <h2>Forgot password</h2>
+    <p class="muted">Enter your username, answer the security question, then choose a new password.</p>
+    <label>Username<input id="fp-user" maxlength="32" autocomplete="username" required></label>
+    <div id="fp-step2" class="hidden">
+      <p id="fp-question" class="question"></p>
+      <label>Answer<input id="fp-answer" maxlength="200" autocomplete="off"></label>
+      <label>New password (10+ characters)<input id="fp-pass" type="password" minlength="10" maxlength="256" autocomplete="new-password"></label>
+    </div>
+    <button type="submit" class="btn primary wide" id="fp-submit">Continue</button>
+    <button type="button" class="btn ghost wide" data-auth="login">Back to sign in</button>
+    <p id="fp-error" class="error" role="alert"></p>
+  </form>
+
+  <form id="forgot-user-form" class="login-card wide-card hidden" autocomplete="off">
+    <h2>Forgot username</h2>
+    <p class="muted">Enter the email on the account, then answer its security question.</p>
+    <label>Email<input id="fu-email" type="email" maxlength="120" autocomplete="email" required></label>
+    <div id="fu-step2" class="hidden">
+      <p id="fu-question" class="question"></p>
+      <label>Answer<input id="fu-answer" maxlength="200" autocomplete="off"></label>
+    </div>
+    <p id="fu-result" class="code-ok" role="status"></p>
+    <button type="submit" class="btn primary wide" id="fu-submit">Continue</button>
+    <button type="button" class="btn ghost wide" data-auth="login">Back to sign in</button>
+    <p id="fu-error" class="error" role="alert"></p>
+  </form>
+</main>
+
+<main id="setup-view" class="login hidden">
+  <form id="setup-form" class="login-card wide-card" autocomplete="off">
+    <h2>Set up your account</h2>
+    <p class="muted">Confirm the name and email used on commits, who the commit is from, and which projects you work on.</p>
+    <label>Name<input id="setup-name" maxlength="80" autocomplete="name" required></label>
+    <label>Email<input id="setup-email" type="email" maxlength="120" autocomplete="email" required></label>
+    <label>Commits use<select id="setup-as"></select></label>
+    <p class="muted small-text">My own uses the name and email above. Another account uses that account's name and email.</p>
+    <p id="setup-root" class="muted small-text"></p>
+    <fieldset>
+      <legend>Projects</legend>
+      <div id="setup-repos" class="checks"></div>
+    </fieldset>
+    <button type="submit" class="btn primary wide">Save</button>
+    <button type="button" class="btn ghost wide" id="setup-logout">Sign out</button>
+    <p id="setup-error" class="error" role="alert"></p>
   </form>
 </main>
 
@@ -41,6 +108,7 @@
       <button id="code-btn" class="btn ghost wide left">Code</button>
       <button id="ws-btn" class="btn ghost wide left">Workshop: radio, printer, parts, projects</button>
       <button id="admin-btn" class="btn ghost wide left hidden">Users &amp; admin</button>
+      <button id="account-btn" class="btn ghost wide left">Account</button>
       <button id="pw-btn" class="btn ghost wide left">Change password</button>
       <div class="me-row"><span id="me-name" class="me-name"></span><button id="logout-btn" class="btn ghost small">Sign out</button></div>
     </div>
@@ -180,6 +248,28 @@
   <p id="ws-msg" class="muted small-text" role="status"></p>
 </dialog>
 
+<dialog id="account-dlg" class="dlg">
+  <form id="account-form">
+    <div class="dlg-head"><h3>Account</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+    <label>Name<input id="ac-name" maxlength="80" autocomplete="name" required></label>
+    <label>Email<input id="ac-email" type="email" maxlength="120" autocomplete="email" required></label>
+    <label>Commits use<select id="ac-as" class="full"></select></label>
+    <p class="muted small-text">My own uses the name and email above.</p>
+    <div id="ac-all-wrap" class="hidden"><label class="checkline"><input id="ac-all" type="checkbox"> Show every project</label></div>
+    <p id="ac-root" class="muted small-text"></p>
+    <fieldset>
+      <legend>Projects</legend>
+      <div id="ac-repos" class="checks"></div>
+    </fieldset>
+    <p id="ac-current" class="muted small-text"></p>
+    <label>New security question<select id="ac-question" class="full"></select></label>
+    <label id="ac-custom-wrap" class="hidden">Your question<input id="ac-custom" maxlength="120"></label>
+    <label>New answer (leave blank to keep the current one)<input id="ac-answer" maxlength="200" autocomplete="off"></label>
+    <button class="btn primary wide" type="submit">Save</button>
+    <p id="ac-error" class="muted small-text" role="status"></p>
+  </form>
+</dialog>
+
 <dialog id="pw-dlg" class="dlg narrow">
   <form id="pw-form">
     <div class="dlg-head"><h3>Change password</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
@@ -194,6 +284,7 @@
 <script src="/static/vendor/highlight.min.js"></script>
 <script src="/static/markdown.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/account.js"></script>
 <script src="/static/workshop.js"></script>
 <script src="/static/code.js"></script>
 </body>

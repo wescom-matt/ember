@@ -53,6 +53,7 @@ SOURCE_EXT = frozenset({
 })
 _REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
 _REMOTE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{0,39}$")
+_IDENTITY_EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9.-]{0,61}[A-Za-z0-9])?$")
 _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$")
 _EDIT_LINE = re.compile(r"^(\d+)[.)]\s+edit\s+(\S+)\s+[—-]\s+(.+)$", re.IGNORECASE)
 _RUN_LINE = re.compile(r"^(\d+)[.)]\s+run\s+[—-]\s+(.+)$", re.IGNORECASE)
@@ -656,21 +657,54 @@ def _git_env() -> dict[str, str]:
     }
 
 
-def git_run(repo: Path, args: list[str], timeout: int = GIT_TIMEOUT) -> tuple[int, str]:
+def git_run(
+    repo: Path, args: list[str], timeout: int = GIT_TIMEOUT, *, identity: tuple[str, str] | None = None,
+) -> tuple[int, str]:
     """One allowlisted git command, as an argument list, inside this project."""
     _check_git_args(args)
-    folder = repo.resolve()
+    cmd, env = _git_cmd(repo.resolve(), args, identity)
     try:
         proc = subprocess.run(  # noqa: S603 # nosec B603
-            [_git_bin(), "-C", str(folder), *args],
+            cmd,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout, check=False, env=_git_env(),
+            timeout=timeout, check=False, env=env,
         )
     except subprocess.TimeoutExpired as exc:
         raise CodeError("git took too long") from exc
     except OSError as exc:
         raise CodeError("git is not available on this computer") from exc
     return proc.returncode, proc.stdout.decode("utf-8", "replace")[:8000]
+
+
+def _git_cmd(
+    folder: Path, args: list[str], identity: tuple[str, str] | None,
+) -> tuple[list[str], dict[str, str]]:
+    """Build one git command. A commit identity is per command, never saved config."""
+    cmd = [_git_bin(), "-C", str(folder)]
+    env = _git_env()
+    if identity is not None and args[0] == "commit":
+        name, email = _checked_identity(identity)
+        cmd.extend(["-c", f"user.name={name}", "-c", f"user.email={email}"])
+        env["GIT_AUTHOR_NAME"] = name
+        env["GIT_AUTHOR_EMAIL"] = email
+        env["GIT_COMMITTER_NAME"] = name
+        env["GIT_COMMITTER_EMAIL"] = email
+    cmd.extend(args)
+    return cmd, env
+
+
+def _checked_identity(identity: tuple[str, str]) -> tuple[str, str]:
+    name, email = identity
+    bad = "Set a name and email under Account before saving."
+    if not isinstance(name, str) or not isinstance(email, str):
+        raise CodeError(bad)
+    name = " ".join(name.split())
+    email = email.strip()
+    if not name or len(name) > 80 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
+        raise CodeError(bad)
+    if len(email) > 120 or _IDENTITY_EMAIL.fullmatch(email) is None:
+        raise CodeError(bad)
+    return name, email
 
 
 def _check_git_args(args: list[str]) -> None:
@@ -683,8 +717,10 @@ def _check_git_args(args: list[str]) -> None:
         raise CodeError("that git command is not allowed")
     if name == "for-each-ref" and args != ["for-each-ref", "--format=%(refname:short)", "refs/heads"]:
         raise CodeError("that git command is not allowed")
-    if name == "config" and args not in (["config", "--get", "user.name"], ["config", "--get", "user.email"]):
-        raise CodeError("that git command is not allowed")
+    if name == "remote":
+        if len(args) != 3 or args[1] != "get-url":
+            raise CodeError("that git command is not allowed")
+        check_remote(args[2])
     if name == "add" and (len(args) != 3 or args[1] != "--"):
         raise CodeError("that git command is not allowed")
     if name == "commit" and (len(args) != 3 or args[1] != "-m"):
@@ -693,7 +729,7 @@ def _check_git_args(args: list[str]) -> None:
         raise CodeError("that git command is not allowed")
     if name == "push":
         _check_push_args(args)
-    if name not in {"status", "rev-parse", "for-each-ref", "config", "add", "commit", "checkout", "push"}:
+    if name not in {"status", "rev-parse", "for-each-ref", "remote", "add", "commit", "checkout", "push"}:
         raise CodeError("that git command is not allowed")
 
 
@@ -730,7 +766,12 @@ def local_branches(repo: Path) -> list[str]:
     return names
 
 
-def list_repos(root: Path) -> list[dict[str, str]]:
+def list_repos(root: Path, remote_name: str = "origin") -> list[dict[str, str]]:
+    remote = ""
+    try:
+        remote = check_remote(remote_name)
+    except CodeError:
+        remote = ""
     out: list[dict[str, str]] = []
     try:
         children = sorted(root.iterdir(), key=lambda item: item.name)[:80]
@@ -741,13 +782,37 @@ def list_repos(root: Path) -> list[dict[str, str]]:
             continue
         if not ((child / ".git").is_dir() or (child / ".git").is_file()):
             continue
-        branch = ""
-        try:
-            branch = current_branch(child.resolve())
-        except CodeError:
-            branch = ""
-        out.append({"name": child.name, "branch": branch})
+        out.append(_repo_row(child, remote))
     return out
+
+
+def _repo_row(child: Path, remote: str) -> dict[str, str]:
+    branch = ""
+    try:
+        branch = current_branch(child.resolve())
+    except CodeError:
+        branch = ""
+    url = _remote_url(child.resolve(), remote) if remote else ""
+    return {"name": child.name, "branch": branch, "remote": url}
+
+
+def _remote_url(repo: Path, remote: str) -> str:
+    code, out = git_run(repo, ["remote", "get-url", remote])
+    if code != 0:
+        return ""
+    return _public_remote(out)
+
+
+def _public_remote(raw: str) -> str:
+    """Show a remote without a password or token that might be embedded in it."""
+    text = (raw or "").strip()
+    line = text.splitlines()[0] if text else ""
+    if not line or len(line) > 300 or any(ord(ch) < 32 for ch in line):
+        return ""
+    if "://" in line and "@" in line.split("://", 1)[1]:
+        scheme, rest = line.split("://", 1)
+        line = f"{scheme}://{rest.split('@', 1)[1]}"
+    return line[:200]
 
 
 def changed_paths(repo: Path) -> list[str]:
@@ -792,16 +857,6 @@ def ensure_branch(repo: Path, branch: str) -> str:
     return chosen
 
 
-def _git_identity(repo: Path) -> None:
-    for key in ("user.name", "user.email"):
-        code, out = git_run(repo, ["config", "--get", key])
-        if code != 0 or not out.strip():
-            raise CodeError(
-                "Git needs a name and email on this computer before it can save. "
-                "On the P1, set them once with git config --global user.name and user.email."
-            )
-
-
 def clean_message(text: str, fallback: str) -> str:
     raw = (text or fallback or "Update from Ember").replace("\n", " ").replace("\r", " ")
     raw = "".join(ch for ch in raw if ch.isprintable() or ch == " ")
@@ -811,7 +866,7 @@ def clean_message(text: str, fallback: str) -> str:
     return raw
 
 
-def _stage_and_commit(repo: Path, message: str) -> bool:
+def _stage_and_commit(repo: Path, message: str, identity: tuple[str, str]) -> bool:
     paths: list[str] = []
     for rel in changed_paths(repo):
         if rel.endswith(".bak-ember"):
@@ -824,20 +879,24 @@ def _stage_and_commit(repo: Path, message: str) -> bool:
         code, _out = git_run(repo, ["add", "--", rel])
         if code != 0:
             raise CodeError("could not stage the changes")
-    code, out = git_run(repo, ["commit", "-m", message])
+    code, out = git_run(repo, ["commit", "-m", message], identity=identity)
     if code != 0:
         raise CodeError("could not save the changes: " + " ".join(out.split())[:200])
     return True
 
 
-def commit_and_push(repo: Path, remote: str, branch: str, message: str) -> str:
-    """Commit inside this project and push that one branch. Never a force push."""
+def commit_and_push(repo: Path, remote: str, branch: str, message: str, identity: tuple[str, str]) -> str:
+    """Commit inside this project and push that one branch. Never a force push.
+
+    The name and email are passed only on this commit command. Nothing is written
+    to global or per-repo git config.
+    """
     remote_name = check_remote(remote)
     branch_name = check_branch(branch)
-    _git_identity(repo)
+    _checked_identity(identity)
     if current_branch(repo) != branch_name:
         raise CodeError("the project is not on the chosen branch, so nothing was sent")
-    staged = _stage_and_commit(repo, message)
+    staged = _stage_and_commit(repo, message, identity)
     ref = f"{branch_name}:{branch_name}"
     code, out = git_run(repo, ["push", remote_name, ref])
     if code != 0:

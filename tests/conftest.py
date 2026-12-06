@@ -82,6 +82,7 @@ def kb() -> FakeKB:
 @pytest.fixture()
 def client(settings: Settings, fake_ollama: dict[str, Any], kb: FakeKB) -> TestClient:
     auth.THROTTLE.reset()
+    auth.RECOVERY.reset()
     app = create_app(settings, kbs={"nomad": kb})
     with connect(settings.db_path) as conn:
         auth.create_user(conn, "matt", ADMIN_PW, is_admin=True)

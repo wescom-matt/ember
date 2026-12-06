@@ -36,10 +36,20 @@ a { color: var(--accent2); }
 .btn.danger { color: var(--danger); }
 
 /* Login */
-.login { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+.login { min-height: 100%; display: grid; place-items: center; padding: 24px; overflow: auto; }
 .login-card { width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 26px; text-align: center; }
+.login-card.wide-card { width: min(480px, 100%); text-align: left; }
+.login-card h2 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
 .login-card label, .dlg label { display: block; text-align: left; font-size: 13px; color: var(--muted); margin: 12px 0; }
-input[type=text], input:not([type]), input[type=password], input[type=search], input[type=number] {
+.login-links { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: center; margin: 14px 0 0; }
+.login-card select, .dlg select.full { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 4px; }
+.login-card fieldset, .dlg fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 8px 12px 12px; }
+.login-card legend, .dlg legend { padding: 0 6px; color: var(--muted); font-size: 13px; }
+.question { font-weight: 600; text-align: left; margin: 8px 0; }
+.checks { display: grid; gap: 8px; max-height: 220px; overflow: auto; }
+.checks label, .checkline { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--text); }
+.checks .remote { display: block; color: var(--muted); font-size: 12px; }
+input[type=text], input:not([type]), input[type=password], input[type=search], input[type=number], input[type=email] {
   width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; outline: none; margin-top: 4px; }
 input:focus, textarea:focus, select:focus { border-color: #4a4a52; }
 

@@ -168,19 +168,61 @@ def test_force_push_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         codework.git_run(repo, ["push", "origin", "+main:main"])
     (repo / "a.py").write_text("value = 2\n")
     calls: list[list[str]] = []
+    idents: list[tuple[str, str] | None] = []
     real = codework.git_run
 
-    def wrapped(folder: Path, args: list[str], timeout: int = 60) -> tuple[int, str]:
+    def wrapped(
+        folder: Path, args: list[str], timeout: int = 60, *, identity: tuple[str, str] | None = None,
+    ) -> tuple[int, str]:
         calls.append(list(args))
+        idents.append(identity)
         if args[0] == "push":
             return 0, "ok"
-        return real(folder, args, timeout)
+        return real(folder, args, timeout, identity=identity)
 
     monkeypatch.setattr(codework, "git_run", wrapped)
-    note = codework.commit_and_push(repo, "origin", "main", "Set the value")
+    note = codework.commit_and_push(repo, "origin", "main", "Set the value", ("Matt", "matt@localhost"))
     assert "Jenkins" in note
     assert ["push", "origin", "main:main"] in calls
+    assert idents[calls.index(["commit", "-m", "Set the value"])] == ("Matt", "matt@localhost")
+    assert idents[calls.index(["push", "origin", "main:main"])] is None
     assert all("--force" not in args and "-f" not in args for args in calls)
+
+
+def test_commit_identity_is_per_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = _git_repo(tmp_path)
+    _git(repo, "config", "--unset", "user.name")
+    _git(repo, "config", "--unset", "user.email")
+    (repo / "a.py").write_text("value = 2\n")
+    recorded: list[list[str]] = []
+    real_run = subprocess.run
+
+    def spy(cmd: list[str] | str, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        if isinstance(cmd, list):
+            recorded.append([str(part) for part in cmd])
+            if "push" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout=b"ok\n")
+        return real_run(cmd, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(codework.subprocess, "run", spy)
+    note = codework.commit_and_push(repo, "origin", "main", "Set the value", ("Ada Lovelace", "ada@home.lan"))
+    assert "Jenkins" in note
+    commit = [cmd for cmd in recorded if "commit" in cmd][-1]
+    assert "user.name=Ada Lovelace" in commit
+    assert "user.email=ada@home.lan" in commit
+    push = [cmd for cmd in recorded if "push" in cmd][-1]
+    assert all(not part.startswith("user.") for part in push)
+    assert all("config" not in cmd for cmd in recorded)
+    log = subprocess.run(  # noqa: S603
+        [GIT, "-C", str(repo), "log", "-1", "--format=%an%n%ae%n%cn%n%ce"],
+        capture_output=True, text=True, check=True, timeout=60,
+    )
+    assert log.stdout.splitlines() == ["Ada Lovelace", "ada@home.lan", "Ada Lovelace", "ada@home.lan"]
+    local = subprocess.run(  # noqa: S603
+        [GIT, "-C", str(repo), "config", "--local", "--get", "user.name"],
+        capture_output=True, timeout=60,
+    )
+    assert local.returncode != 0
 
 
 def _enable(client: TestClient) -> None:

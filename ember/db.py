@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -162,6 +162,16 @@ CREATE TABLE IF NOT EXISTS code_jobs (
 CREATE INDEX IF NOT EXISTS idx_code_jobs_user ON code_jobs(user_id, id DESC);
 """
 
+# Accounts: which repos a person picked, and one email per account when set.
+SCHEMA_V5 = """
+CREATE TABLE IF NOT EXISTS user_repos (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    repo TEXT NOT NULL,
+    PRIMARY KEY (user_id, repo)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email != '';
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -230,6 +240,15 @@ def init_db(path: Path) -> None:
         _add_column(conn, "conversations", "small_steps", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "summary", "TEXT NOT NULL DEFAULT ''")
         _add_column(conn, "conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "users", "display_name", "TEXT NOT NULL DEFAULT ''")
+        _add_column(conn, "users", "email", "TEXT NOT NULL DEFAULT ''")
+        _add_column(conn, "users", "sec_question", "TEXT NOT NULL DEFAULT ''")
+        _add_column(conn, "users", "sec_answer_hash", "TEXT NOT NULL DEFAULT ''")
+        _add_column(conn, "users", "setup_done", "INTEGER NOT NULL DEFAULT 1")
+        _add_column(conn, "users", "see_all_repos", "INTEGER NOT NULL DEFAULT 1")
+        _add_column(conn, "users", "may_see_all", "INTEGER NOT NULL DEFAULT 1")
+        _add_column(conn, "users", "commit_as_user_id", "INTEGER")
+        conn.executescript(SCHEMA_V5)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),
@@ -255,6 +274,14 @@ _ALLOWED_COLUMNS = {
     ("conversations", "small_steps"),
     ("conversations", "summary"),
     ("conversations", "summary_upto"),
+    ("users", "display_name"),
+    ("users", "email"),
+    ("users", "sec_question"),
+    ("users", "sec_answer_hash"),
+    ("users", "setup_done"),
+    ("users", "see_all_repos"),
+    ("users", "may_see_all"),
+    ("users", "commit_as_user_id"),
 }
 
 

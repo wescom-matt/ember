@@ -59,6 +59,39 @@ def verify_password(pw_hash: str, password: str) -> bool:
         return False
 
 
+def normalize_answer(raw: object) -> str:
+    """Case-fold and drop whitespace so answers compare the same either way."""
+    if not isinstance(raw, str):
+        raise ValueError("answer must be text")
+    if len(raw) > config.MAX_ANSWER:
+        raise ValueError("answer is too long")
+    compact = "".join(ch for ch in raw.casefold() if not ch.isspace())
+    if len(compact) < config.MIN_ANSWER:
+        raise ValueError("answer is too short")
+    return compact
+
+
+def hash_answer(answer: str) -> str:
+    return _HASHER.hash(normalize_answer(answer))
+
+
+def verify_answer(answer_hash: str, answer: object) -> bool:
+    try:
+        compact = normalize_answer(answer)
+    except ValueError:
+        return False
+    return verify_password(answer_hash, compact)
+
+
+def burn_answer(answer: object) -> None:
+    """Spend the same hash time when the account is missing."""
+    try:
+        compact = normalize_answer(answer) if isinstance(answer, str) else "nope"
+    except ValueError:
+        compact = "nope"
+    verify_password(_DUMMY_HASH, compact)
+
+
 class LoginThrottle:
     """Bounded in-memory lockout after repeated failures, per username."""
 
@@ -94,6 +127,49 @@ class LoginThrottle:
 
 
 THROTTLE = LoginThrottle()
+
+RECOVERY_LIMIT = 5
+RECOVERY_WINDOW = 15 * 60
+
+
+class AttemptLimit:
+    """Bounded count of attempts in a fixed window, keyed by a short string."""
+
+    def __init__(self, limit: int, window_sec: float, max_keys: int) -> None:
+        self._hits: dict[str, tuple[int, float]] = {}
+        self._lock = threading.Lock()
+        self._limit = limit
+        self._window = window_sec
+        self._max = max_keys
+
+    def allow(self, key: str) -> bool:
+        """True if this attempt is still inside the budget. Counts it."""
+        now = time.monotonic()
+        name = key[:80]
+        with self._lock:
+            self._trim(now)
+            count, start = self._hits.get(name, (0, now))
+            if now - start >= self._window:
+                count, start = 0, now
+            if count >= self._limit:
+                return False
+            if len(self._hits) >= self._max and name not in self._hits:
+                oldest = min(self._hits, key=lambda item: self._hits[item][1])
+                self._hits.pop(oldest, None)
+            self._hits[name] = (count + 1, start)
+            return True
+
+    def _trim(self, now: float) -> None:
+        stale = [key for key, (_count, start) in self._hits.items() if now - start >= self._window]
+        for key in stale[:100]:
+            self._hits.pop(key, None)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+RECOVERY = AttemptLimit(RECOVERY_LIMIT, RECOVERY_WINDOW, MAX_TRACKED)
 
 
 def create_user(conn: sqlite3.Connection, username: str, password: str, is_admin: bool) -> int:
