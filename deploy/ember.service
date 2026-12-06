@@ -10,7 +10,8 @@ ExecStart=%h/ember/.venv/bin/python -m ember serve
 Restart=on-failure
 RestartSec=5
 UMask=0077
-NoNewPrivileges=yes
+# NoNewPrivileges is off so an approved Investigate sudo -S can run.
+# The process still runs as the login user, not as root.
 Nice=5
 
 [Install]

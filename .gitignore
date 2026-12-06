@@ -11,4 +11,5 @@ __pycache__/
 !deploy/ember.env.example
 *.pem
 *.key
+*.bak-pre-*
 preview-out/

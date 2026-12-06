@@ -159,7 +159,10 @@ def _ssh_error(exc: Exception) -> str:
     return f"SSH error: {type(exc).__name__}: {str(exc)[:200]}"
 
 
-def run_ssh(target: TargetSpec, secret: Secret | None, command: str, timeout_sec: int) -> RunResult:
+def run_ssh(
+    target: TargetSpec, secret: Secret | None, command: str, timeout_sec: int, stdin_text: str = "",
+) -> RunResult:
+    """Run a command. ``stdin_text`` is for sudo -S and is never logged or stored."""
     if secret is None:
         return RunResult(None, "", "no credential set for this target")
     policy = _TofuPolicy(target.fingerprint)
@@ -167,7 +170,7 @@ def run_ssh(target: TargetSpec, secret: Secret | None, command: str, timeout_sec
     client: paramiko.SSHClient | None = None
     try:
         client = _connect(target, secret, policy)
-        result = _exec(client, remote, timeout_sec)
+        result = _exec(client, remote, timeout_sec, stdin_text)
     except (HostKeyChanged, paramiko.AuthenticationException, TimeoutError, paramiko.SSHException, OSError) as exc:
         return RunResult(None, "", _ssh_error(exc))
     finally:
@@ -278,7 +281,7 @@ def _sftp(target: TargetSpec, secret: Secret | None, work: Any) -> Transfer:
     return result
 
 
-def _exec(client: paramiko.SSHClient, command: str, timeout_sec: int) -> RunResult:
+def _exec(client: paramiko.SSHClient, command: str, timeout_sec: int, stdin_text: str = "") -> RunResult:
     transport = client.get_transport()
     if transport is None:
         return RunResult(None, "", "SSH transport closed")
@@ -287,6 +290,12 @@ def _exec(client: paramiko.SSHClient, command: str, timeout_sec: int) -> RunResu
     chan.settimeout(1.0)
     # Running the user-approved command is the feature; gated by classifier + Confirm.
     chan.exec_command(command)  # nosec B601
+    if stdin_text:
+        if len(stdin_text) > config.MAX_PASSWORD + 1:
+            chan.close()
+            return RunResult(None, "", "refused to send a long stdin")
+        chan.sendall(stdin_text.encode("utf-8"))
+        chan.shutdown_write()
     deadline = time.monotonic() + timeout_sec
     buf = bytearray()
     limit = config.MAX_OUTPUT_STORE * 4

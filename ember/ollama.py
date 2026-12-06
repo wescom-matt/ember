@@ -7,28 +7,13 @@ from typing import Any
 
 from ember import config
 from ember.httpjson import call_json, stream_ndjson
-
-EMBED_HINTS = ("embed", "bge-", "minilm")
-MAX_MODELS = 100
+from ember.model_labels import chat_models
 
 
 def list_models(base_url: str) -> list[dict[str, Any]]:
-    """Chat-capable models only (embedding models are hidden)."""
+    """Chat-capable models only. Embedding models, including nomic-embed-text, are hidden."""
     data = call_json(f"{base_url}/api/tags", None, config.OLLAMA_CONNECT_TIMEOUT_SEC)
-    models = data.get("models")
-    if not isinstance(models, list):
-        raise RuntimeError("Ollama returned no model list")
-    out: list[dict[str, Any]] = []
-    for item in models[:MAX_MODELS]:
-        if not isinstance(item, dict):
-            continue
-        name = str(item.get("name") or "")
-        if not name or any(h in name.lower() for h in EMBED_HINTS):
-            continue
-        size = item.get("size")
-        out.append({"name": name, "size": int(size) if isinstance(size, int) else 0})
-    out.sort(key=lambda m: m["name"])
-    return out
+    return chat_models(data)
 
 
 def model_names(base_url: str) -> set[str]:

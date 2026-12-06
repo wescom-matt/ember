@@ -208,7 +208,12 @@ def test_legacy_user_and_rows_survive_migration(tmp_path: Path) -> None:
         root = db.execute("SELECT value FROM settings WHERE key = 'code_repos_root'").fetchone()
         assert root["value"] == "/home/matt/repos"
         version = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "5"
+        assert version["value"] == "6"
+        flags = db.execute(
+            "SELECT invest_on, invest_write, invest_auto, cred_warned FROM conversations"
+        ).fetchone()
+        assert flags["invest_on"] == 0 and flags["invest_write"] == 0
+        assert flags["invest_auto"] == "" and flags["cred_warned"] == 0
     client = TestClient(app)
     client.headers.update({"X-Ember": "1"})
     login(client, "matt", "legacy-pass-1234")

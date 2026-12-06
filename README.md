@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.8.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.9.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -30,7 +30,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 3. [Using Ember](#3-using-ember)
 4. [Users, admin and permissions](#4-users-admin-and-permissions), including [Accounts](#accounts)
 5. [Computers (targets), roles and SSH keys](#5-computers-targets-roles-and-ssh-keys)
-6. [Running commands safely](#6-running-commands-safely)
+6. [Running commands safely](#6-running-commands-safely), including [Investigate](#61-investigate-this-computer-or-another-one)
 7. [Fix and install mode](#7-fix-and-install-mode)
 8. [Radio programming (CHIRP)](#8-radio-programming-chirp)
 9. [Radio reference library](#9-radio-reference-library)
@@ -109,7 +109,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 
 **The screen**
 - **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Account**, **Change password**.
-- **Chat box:** pick the model, the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Commands** with a target computer, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
+- **Chat box:** pick the model (each one shows its size and a short label), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
 **The `ember` command (on the P1)**
@@ -195,6 +195,22 @@ In a chat, tick **Commands**, pick a target and ask. The model must support tool
   - commands up to 2,000 characters
   - output stored up to 8,000 characters; the model sees 2,500
 - Known secrets are removed from output, and passwords and keys never reach the AI model.
+
+### 6.1 Investigate this computer or another one
+
+Turn on **Investigate** under the chat box. Use it for “look at this computer” or “connect to 192.168.1.177 and scan the network.” Ember plans, shows each command, and waits.
+
+- **Approve** runs the command shown. **Run edited** runs what you typed instead. **Deny** skips it.
+- **Allow changes** stays off. Ember can look (files, disks, `nmap`) but will not mount, write, install, or use sudo until you turn it on. A command it does not recognize counts as a change.
+- **Skip asking** can be set for looking around, network scans, changes, or sudo. Turning any of these on warns you. It is a bad idea.
+- **SSH key:** click **Make an SSH key** and copy the public key onto the other computer. That is the best login. **I already have a key** saves a private key encrypted. **Forget a saved key** is for when a computer was reinstalled.
+- **Passwords:** type `password: …` or `sudo password: …` in the chat only if you must. Ember refuses the first time and warns you. Send it again only if you mean to. It stays in memory for that chat and is never written into the chat history, the log, or the disk. Signing out or restarting Ember forgets it. A sudo password is passed to `sudo -S` on standard input, not on the command line.
+- Every signed-in account can use Investigate. It does not use the Command running switch.
+- Up to 8 steps, then Ember stops and summarizes. Looking around is limited to about 45 seconds, a network scan to about 3 minutes.
+
+No new settings in `ember.env`. The database updates itself to schema 6 on startup. No extra packages: SSH uses the library Ember already has (`paramiko`), not `sshpass`. `nmap` is already on the P1. Mounting a USB disk uses `udisksctl` when it is installed; if that command fails, Ember shows the error. `nmap -sn` and `nmap -sT` do not need root. A SYN scan (`nmap -sS`) does.
+
+Sudo from the Ember service needs the unit change in `deploy/ember.service` (`NoNewPrivileges` removed). On a machine that is already installed, copy that file to `~/.config/systemd/user/ember.service`, then `systemctl --user daemon-reload` and `ember restart`. Until then, sudo fails and Ember shows the error; looking around still works.
 
 ## 7. Fix and install mode
 
@@ -483,14 +499,15 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 
 ## 15. Security model
 
-- **Offline:** Ember only talks to Ollama and Qdrant on `127.0.0.1`, plus the computers and printer you add.
+- **Offline:** Ember only talks to Ollama and Qdrant on `127.0.0.1`. Commands use the computers you add. Investigate can also SSH to a host you name in the chat, after you approve the command.
 - **Passwords:** stored as argon2id hashes. A login locks for 5 minutes after 5 failures. Security answers are hashed the same way. Password and username recovery allows 5 tries per 15 minutes.
 - **Accounts:** open sign-up on the home LAN is intentional. A new account is not an admin. Commits pass the chosen name and email on that git command only. This version stores no GitHub tokens.
 - **Sessions:** random tokens, kept only as hashes. Cookies are HttpOnly, SameSite=Strict and Secure, and last 7 days.
 - **Web:** an `X-Ember: 1` header is required on every change, which blocks cross-site tricks. There's a strict content security policy with no outside scripts.
 - **Saved logins** (SSH keys, passwords, printer access codes) are encrypted with `~/.config/ember/secret.key`, which is kept outside the database. A copied database alone reveals nothing.
 - **Commands** run through argument lists (never `shell=True`) and are gated by the master switch, the user's permission, the risk checks and Confirm cards, with timeouts and output limits. SSH host keys are trusted on first use, and a changed key is refused.
-- **Service:** runs as your user (`systemd --user`) with a private file mask and `NoNewPrivileges`.
+- **Service:** runs as your user (`systemd --user`) with a private file mask. `NoNewPrivileges` is off so an approved Investigate `sudo -S` can run. The process is still not root.
+- **Investigate passwords** typed in a chat are kept in memory for that chat only. They are not written to the database, the log, or disk, and they are removed from the stored transcript. The first offer in a chat is refused.
 - **No secrets in the repo.** Coding rules are in `.cursor/rules/` (NASA Power of 10, SEI CERT, Bandit).
 
 ## 16. ColdBoot
@@ -649,6 +666,7 @@ EMBER_DEV=1 ./install.sh
   - `projects.py`, `dev_kb.py`
   - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`
   - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
+  - `investigate.py`, `invest_classify.py`, `invest_run.py`, `credmem.py`, `model_labels.py`: Investigate mode and model picker labels
   - `codework.py`, `routes_code.py`: the Code tab (plan, one step, commit and push)
   - `static/`: the web page, including `workshop.js` and `code.js`
 - `coldboot.sh` and `coldboot/` (pins, models, `buildhost/` installers, `parts-scad/`, `parts-seed.json`, `projects-seed.json`, `projects_cache.py`, `outpost2-template/`)
@@ -672,3 +690,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.6.0 | Small-model helpers: context budget and indicator, code index, project notes, small-step mode, rolling summary, trimmed build errors, edit-by-diff; `qwen3.5-9b-8k` with a measured speed sample and Models page; AMSAT pack (satellites, TLEs, Doppler, rig/rotator control, phased arrays, radar tracking, handoff, radar/ADS-B-cued steering, aircraft scatter and contests, NEC-modeled 2 m/70 cm Yagis, mmWave radar cueing with `mmwave_cue.py` and a radar/DF comparison) |
 | 0.7.0 | Code tab: pick a local git checkout, approve a short plan, apply one step at a time, then commit and push that branch to Jenkins. The dev deploy waits longer for a slow start and, if the rollout fails, prints `kubectl describe` and the pod logs. |
 | 0.8.0 | Accounts: open sign-up, forgot password and forgot username, a one-screen setup for commit name and project checkboxes, and Code commits with that name on the git command only. |
+| 0.9.0 | Investigate mode (this computer or any SSH host, approve each command, read-only until Allow changes, chat passwords kept in memory only) and model picker labels (size from Ollama plus a short label). Schema 6. |
