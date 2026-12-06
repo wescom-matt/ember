@@ -60,7 +60,7 @@
     $("app-view").classList.remove("hidden");
     $("me-name").textContent = me.username;
     $("admin-btn").classList.toggle("hidden", !me.is_admin);
-    await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker()]);
+    await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey()]);
     newChat();
   }
 
@@ -74,8 +74,14 @@
     sel.textContent = "";
     state.models.forEach(function (m) {
       var b = benchFor(m.name);
-      var o = el("option", "", m.name.replace(/:latest$/, "") + (m.name === state.defaultModel ? " (default)" : "") + (b ? " · ~" + b.short.gen_tok_s + " tok/s" : ""));
-      o.value = m.name; sel.appendChild(o);
+      var bits = [m.name.replace(/:latest$/, "")];
+      if (m.parameter_size) bits.push(m.parameter_size);
+      if (m.label) bits.push(m.label);
+      if (m.name === state.defaultModel) bits.push("default");
+      var o = el("option", "", bits.join(" · "));
+      o.value = m.name;
+      if (b && b.short) o.title = "about " + b.short.gen_tok_s + " tokens/s";
+      sel.appendChild(o);
     });
     sel.value = state.defaultModel;
     showModelWarn();
@@ -164,8 +170,11 @@
     $("model-select").value = state.defaultModel;
     $("kb-select").value = state.defaultKb || "none";
     $("exec-toggle").checked = false;
+    $("invest-toggle").checked = false;
+    $("invest-write").checked = false;
+    document.querySelectorAll("[data-auto]").forEach(function (box) { box.checked = false; });
     $("project-select").value = ""; $("steps-toggle").checked = false; showBudget(null);
-    syncExecControls(); showModelWarn();
+    syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
     closeSidebar();
     $("input").focus();
@@ -180,12 +189,21 @@
     if (state.models.some(function (m) { return m.name === d.conversation.model; })) $("model-select").value = d.conversation.model;
     $("kb-select").value = d.conversation.kb;
     $("exec-toggle").checked = !!d.conversation.exec_on && state.caps.exec;
+    state.restoring = true;
+    $("invest-toggle").checked = !!d.conversation.invest_on;
+    $("invest-write").checked = !!d.conversation.invest_write;
+    var investAutoOn = String(d.conversation.invest_auto || "").split(",").filter(Boolean);
+    document.querySelectorAll("[data-auto]").forEach(function (box) {
+      box.checked = investAutoOn.indexOf(box.dataset.auto) >= 0;
+    });
+    state.restoring = false;
     $("project-select").value = d.conversation.project || ""; $("steps-toggle").checked = !!d.conversation.small_steps;
     showBudget(null); showModelWarn();
     if (d.conversation.target_id && state.targets.some(function (t) { return t.id === d.conversation.target_id; })) {
       $("target-select").value = String(d.conversation.target_id);
     }
     syncExecControls();
+    syncInvest();
     var box = $("messages");
     box.textContent = "";
     $("empty").classList.toggle("hidden", d.messages.length > 0);
@@ -311,6 +329,10 @@
     else if (ev.type === "sources") a.sources = ev.sources || [];
     else if (ev.type === "notice") notice(ev.text, a.extra);
     else if (ev.type === "error") notice(ev.message, a.extra);
+    else if (ev.type === "redact_user") {
+      var bubbles = document.querySelectorAll("#messages .msg.user .bubble");
+      if (bubbles.length) bubbles[bubbles.length - 1].textContent = ev.content || "";
+    } else if (ev.type === "title" && ev.title) $("chat-title").textContent = ev.title;
     else if (ev.type === "action" || ev.type === "confirm") { a.status.textContent = ""; placeAction(a, ev.action); }
     else if (ev.type === "paused") { a.paused = true; a.status.textContent = ""; }
     else if (ev.type === "budget") showBudget(ev.usage, ev.code);
@@ -350,10 +372,11 @@
   }
 
   function streamReply(id, text) {
-    var execOn = state.caps.exec && $("exec-toggle").checked && !!$("target-select").value;
+    var investOn = $("invest-toggle").checked;
+    var execOn = !investOn && state.caps.exec && $("exec-toggle").checked && !!$("target-select").value;
     return streamInto("/api/conversations/" + id + "/messages", {
       content: text, model: $("model-select").value, kb: $("kb-select").value, think: $("think-toggle").checked,
-      exec: execOn, target_id: execOn ? Number($("target-select").value) : null,
+      exec: execOn, investigate: investOn, target_id: execOn ? Number($("target-select").value) : null,
       project: $("project-select").value, small_steps: execOn && $("steps-toggle").checked
     });
   }
@@ -394,11 +417,14 @@
     if (!$("model-select").value) { notice("No model available. Is Ollama running?"); return; }
     try {
       var id = await ensureChat();
+      if ($("invest-toggle").checked) await saveInvest();
       input.value = ""; autosize();
       $("empty").classList.add("hidden");
       addUser(text);
       scrollDown(true);
-      if (state.chats.every(function (c) { return c.id !== id; })) $("chat-title").textContent = text.slice(0, 60);
+      if (!$("invest-toggle").checked && state.chats.every(function (c) { return c.id !== id; })) {
+        $("chat-title").textContent = text.slice(0, 60);
+      }
       await streamReply(id, text);
     } catch (e) { notice(e.message); }
   }
@@ -529,6 +555,118 @@
     $("target-select").classList.toggle("hidden", !$("exec-toggle").checked);
   }
 
+  function investAuto() {
+    var names = [];
+    document.querySelectorAll("[data-auto]").forEach(function (box) { if (box.checked) names.push(box.dataset.auto); });
+    return names;
+  }
+
+  function syncInvest() {
+    var on = $("invest-toggle").checked;
+    $("invest-panel").classList.toggle("hidden", !on);
+    var autos = investAuto();
+    $("invest-warn").classList.toggle("hidden", !on || !autos.length);
+    $("invest-warn").textContent = "Auto-approve is on. Ember will run those commands in this chat without asking. That is a bad idea on a computer you care about.";
+    if (on) { $("exec-toggle").checked = false; syncExecControls(); }
+  }
+
+  function saveInvest() {
+    if (!state.current || state.restoring) return Promise.resolve();
+    return api("PUT", "/api/conversations/" + state.current + "/investigate", {
+      enabled: $("invest-toggle").checked, write_mode: $("invest-write").checked, auto: investAuto()
+    });
+  }
+
+  function onAutoChange(box) {
+    if (state.restoring) return;
+    if (box.checked && !window.confirm("Auto-approve is a bad idea. Ember will run these commands in this chat without asking you first. Turn it on anyway?")) {
+      box.checked = false;
+    }
+    syncInvest();
+    saveInvest().catch(function (e) { notice(e.message); });
+  }
+
+  async function loadSshKey() {
+    var d = await api("GET", "/api/me/ssh-key");
+    state.sshPublic = d.public_key || "";
+    $("invest-key-state").textContent = d.has_key ? "SSH key is ready. Copy it onto the other computer." : "No SSH key yet. A key is safer than a password.";
+    $("invest-pub").textContent = state.sshPublic;
+    $("invest-pub-wrap").classList.toggle("hidden", !d.has_key);
+    $("invest-key-btn").textContent = d.has_key ? "Make a new SSH key" : "Make an SSH key";
+  }
+
+  async function makeSshKey() {
+    if (state.sshPublic && !window.confirm("Replace the SSH key? Install the new public key on the other computer.")) return;
+    await api("POST", "/api/me/ssh-key", {});
+    await loadSshKey();
+  }
+
+  async function pasteSshKey() {
+    var text = $("invest-paste-key").value.trim();
+    if (text.length < 40) { notice("Paste the whole private key."); return; }
+    if (!window.confirm("Save this private key on this computer, encrypted? It is not a chat password.")) return;
+    await api("POST", "/api/me/ssh-key", { private_key: text });
+    $("invest-paste-key").value = "";
+    await loadSshKey();
+  }
+
+  async function forgetHost() {
+    var host = window.prompt("Forget the saved key for which computer? Type its name or IP.", "");
+    if (!host || !host.trim()) return;
+    await api("POST", "/api/me/ssh-known/forget", { host: host.trim(), port: 22 });
+    notice("Saved key forgotten for " + host.trim() + ".");
+  }
+
+  function investButtons(x) {
+    var btns = el("div", "act-btns");
+    var approve = el("button", "btn primary small", "Approve");
+    var edit = el("input", "act-edit");
+    edit.type = "text"; edit.value = x.command; edit.maxLength = 2000;
+    edit.setAttribute("aria-label", "Edit the command");
+    var runEdit = el("button", "btn small", "Run edited");
+    var deny = el("button", "btn small", "Deny");
+    approve.type = "button"; runEdit.type = "button"; deny.type = "button";
+    approve.addEventListener("click", function () { decideInvest(x.id, "approve", ""); });
+    runEdit.addEventListener("click", function () { decideInvest(x.id, "edit", edit.value); });
+    deny.addEventListener("click", function () { decideInvest(x.id, "deny", ""); });
+    btns.appendChild(approve); btns.appendChild(edit); btns.appendChild(runEdit); btns.appendChild(deny);
+    return btns;
+  }
+
+  async function decideInvest(id, decision, command) {
+    if (state.abort) return;
+    var btns = document.querySelector('.act[data-id="' + id + '"] .act-btns');
+    var a = addAssistant();
+    a.status.textContent = "Starting…";
+    state.abort = new AbortController();
+    setSending(true);
+    try {
+      var res = await fetch("/api/investigate/actions/" + id, {
+        method: "POST", credentials: "same-origin", signal: state.abort.signal,
+        headers: { "Content-Type": "application/json", "X-Ember": "1" },
+        body: JSON.stringify({ decision: decision, command: command || "" })
+      });
+      if (!res.ok) {
+        a.row.remove();
+        var d = await res.json().catch(function () { return {}; });
+        throw new Error(d.detail || ("error " + res.status));
+      }
+      if (btns) btns.remove();
+      await readStream(res, a);
+    } catch (e) {
+      if (e.name !== "AbortError") notice(e.message, a.row.parentNode ? a.extra : $("messages"));
+    } finally {
+      if (a.row.parentNode) {
+        if (a.paused && !a.text) { a.status.remove(); a.body.remove(); }
+        else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
+        else finishAssistant(a, a.text || "_(no reply)_", a.think, a.sources, $("model-select").value);
+      }
+      state.abort = null;
+      setSending(false);
+      scrollDown(false);
+    }
+  }
+
   function saveChatExec() {
     if (!state.current) return;
     api("PATCH", "/api/conversations/" + state.current, { exec_on: $("exec-toggle").checked, target_id: Number($("target-select").value) || null })
@@ -562,7 +700,9 @@
       dd.appendChild(pre); card.appendChild(dd);
     }
     if (x.risk === "risky" && x.risk_reasons && x.risk_reasons.length) card.appendChild(el("div", "act-risk", "Needs your OK: " + x.risk_reasons.join(", ")));
-    if (x.status === "pending") {
+    if (x.status === "pending" && x.kind === "investigate") {
+      card.appendChild(investButtons(x));
+    } else if (x.status === "pending") {
       var btns = el("div", "act-btns");
       var run = el("button", "btn primary small", "Run"), cancel = el("button", "btn small", "Cancel");
       run.type = "button"; cancel.type = "button";
@@ -780,7 +920,19 @@
     $("add-cred").addEventListener("submit", addCred);
     $("nt-kind").addEventListener("change", syncTargetForm);
     $("nc-kind").addEventListener("change", function () { $("nc-pass").classList.toggle("hidden", $("nc-kind").value !== "password"); });
-    $("exec-toggle").addEventListener("change", function () { syncExecControls(); saveChatExec(); });
+    $("exec-toggle").addEventListener("change", function () {
+      if ($("exec-toggle").checked) { $("invest-toggle").checked = false; syncInvest(); saveInvest().catch(function (e) { console.warn(e); }); }
+      syncExecControls(); saveChatExec();
+    });
+    $("invest-toggle").addEventListener("change", function () { syncInvest(); saveInvest().catch(function (e) { notice(e.message); }); });
+    $("invest-write").addEventListener("change", function () { saveInvest().catch(function (e) { notice(e.message); }); });
+    document.querySelectorAll("[data-auto]").forEach(function (box) {
+      box.addEventListener("change", function () { onAutoChange(box); });
+    });
+    $("invest-key-btn").addEventListener("click", function () { makeSshKey().catch(function (e) { notice(e.message); }); });
+    $("invest-paste-btn").addEventListener("click", function () { pasteSshKey().catch(function (e) { notice(e.message); }); });
+    $("invest-forget-btn").addEventListener("click", function () { forgetHost().catch(function (e) { notice(e.message); }); });
+    $("invest-copy-key").addEventListener("click", function () { copyText($("invest-pub").textContent, $("invest-copy-key")); });
     $("model-select").addEventListener("change", showModelWarn);
     $("target-select").addEventListener("change", saveChatExec);
     $("pw-btn").addEventListener("click", function () { $("pw-msg").textContent = ""; $("pw-dlg").showModal(); });

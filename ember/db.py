@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -172,6 +172,24 @@ CREATE TABLE IF NOT EXISTS user_repos (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email != '';
 """
 
+# Investigate: toggles live on the chat. The SSH private key is encrypted.
+# Passwords typed in a chat are NOT stored in any of these tables.
+SCHEMA_V6 = """
+CREATE TABLE IF NOT EXISTS user_ssh_keys (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    public_key TEXT NOT NULL,
+    secret_enc TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ssh_known (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    PRIMARY KEY (user_id, host, port)
+);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -248,7 +266,12 @@ def init_db(path: Path) -> None:
         _add_column(conn, "users", "see_all_repos", "INTEGER NOT NULL DEFAULT 1")
         _add_column(conn, "users", "may_see_all", "INTEGER NOT NULL DEFAULT 1")
         _add_column(conn, "users", "commit_as_user_id", "INTEGER")
+        _add_column(conn, "conversations", "invest_on", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "conversations", "invest_write", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "conversations", "invest_auto", "TEXT NOT NULL DEFAULT ''")
+        _add_column(conn, "conversations", "cred_warned", "INTEGER NOT NULL DEFAULT 0")
         conn.executescript(SCHEMA_V5)
+        conn.executescript(SCHEMA_V6)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),
@@ -282,6 +305,10 @@ _ALLOWED_COLUMNS = {
     ("users", "see_all_repos"),
     ("users", "may_see_all"),
     ("users", "commit_as_user_id"),
+    ("conversations", "invest_on"),
+    ("conversations", "invest_write"),
+    ("conversations", "invest_auto"),
+    ("conversations", "cred_warned"),
 }
 
 

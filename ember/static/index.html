@@ -137,11 +137,40 @@
           <label class="toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
           <label id="exec-wrap" class="toggle exec hidden" title="Let Ember run commands on the selected target"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
           <select id="target-select" class="hidden" title="Where commands run"></select>
+          <label id="invest-wrap" class="toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
           <select id="project-select" title="Project: loads its notes and relevant code"></select>
           <label class="toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
           <span class="spacer"></span>
           <button id="send-btn" type="submit" class="send" title="Send (Enter)"><svg class="ico"><use href="#i-up"/></svg></button>
         </div>
+      </div>
+      <div id="invest-panel" class="invest-panel hidden">
+        <p class="muted small-text">Ember looks, then asks before every command. Nothing is changed until you turn on Allow changes.</p>
+        <label class="toggle" title="Mount disks, write files, and use sudo in this chat"><input id="invest-write" type="checkbox"><span>Allow changes</span></label>
+        <div class="invest-auto">
+          <span class="muted small-text">Skip asking for:</span>
+          <label class="toggle"><input type="checkbox" data-auto="inspect"><span>Looking around</span></label>
+          <label class="toggle"><input type="checkbox" data-auto="network"><span>Network scans</span></label>
+          <label class="toggle"><input type="checkbox" data-auto="write"><span>Changes</span></label>
+          <label class="toggle"><input type="checkbox" data-auto="privileged"><span>Sudo</span></label>
+        </div>
+        <p id="invest-warn" class="invest-warn hidden"></p>
+        <div class="invest-keyline">
+          <button type="button" id="invest-key-btn" class="btn small">Make an SSH key</button>
+          <button type="button" id="invest-forget-btn" class="btn small ghost">Forget a saved key</button>
+          <span id="invest-key-state" class="muted small-text">No SSH key yet. A key is safer than a password.</span>
+        </div>
+        <div id="invest-pub-wrap" class="hidden">
+          <div id="invest-pub" class="invest-key"></div>
+          <button type="button" id="invest-copy-key" class="btn small">Copy public key</button>
+        </div>
+        <details class="invest-paste">
+          <summary>I already have a key</summary>
+          <p class="muted small-text">Paste the private key once. It is saved encrypted on this computer. A password typed in the chat is not saved.</p>
+          <textarea id="invest-paste-key" rows="3" maxlength="16000" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+          <button type="button" id="invest-paste-btn" class="btn small">Save this key</button>
+        </details>
+        <p class="muted small-text">To use a password, type <span class="mono">password: …</span> or <span class="mono">sudo password: …</span> in the chat. Ember refuses the first time. It keeps it for this chat only and never writes it down.</p>
       </div>
       <div id="model-warn" class="model-warn hidden"></div>
       <div id="budget" class="budget muted"></div>

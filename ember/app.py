@@ -13,16 +13,18 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ember import __version__, accounts, auth, config, ollama, projects, tools
+from ember import __version__, accounts, auth, config, credmem, ollama, projects, tools
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
+from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
 from ember.routes_account import register_account_routes
 from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
+from ember.routes_invest import register_invest_routes
 from ember.vault import Vault
 
 LOG = logging.getLogger("ember")
@@ -66,6 +68,7 @@ class MessageIn(BaseModel):
     target_id: int | None = None
     project: str = Field(default="", max_length=80)
     small_steps: bool = False
+    investigate: bool = False
 
 
 class UserIn(BaseModel):
@@ -103,7 +106,10 @@ def register_auth_routes(app: FastAPI) -> None:
     @app.post("/api/logout")
     def logout(request: Request, response: Response) -> dict[str, bool]:
         with connect(_db(request)) as conn:
+            row = auth.session_user(conn, request.cookies.get(COOKIE))
             auth.end_session(conn, request.cookies.get(COOKIE))
+        if row is not None:
+            credmem.drop_user(int(row["id"]))
         response.delete_cookie(COOKIE, path="/")
         return {"ok": True}
 
@@ -213,6 +219,7 @@ def register_chat_routes(app: FastAPI) -> None:
         with connect(_db(request)) as conn:
             _own_conversation(conn, conv_id, user["id"])
             conn.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
+        credmem.drop_chat(conv_id)
         return {"ok": True}
 
     @app.post("/api/conversations/{conv_id}/messages")
@@ -223,6 +230,15 @@ def register_chat_routes(app: FastAPI) -> None:
         think = body.think and _thinks(settings.ollama_url, model)
         if body.project and not any(p["name"] == body.project for p in projects.load(settings.data_dir)):
             raise HTTPException(status_code=400, detail="unknown project")
+        if body.investigate and body.exec:
+            raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
+        if body.investigate:
+            _require_room(request, conv_id, user["id"])
+            stream = start_invest(
+                settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model,
+                body.content,
+            )
+            return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
         with connect(_db(request)) as conn:
             conv = _own_conversation(conn, conv_id, user["id"])
             count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
@@ -254,6 +270,14 @@ def register_chat_routes(app: FastAPI) -> None:
         else:
             stream = run_turn(settings.db_path, settings.ollama_url, kb, turn)
         return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+
+
+def _require_room(request: Request, conv_id: int, user_id: int) -> None:
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user_id)
+        count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()
+        if count is not None and int(count[0]) >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
+            raise HTTPException(status_code=400, detail="this chat is full; start a new one")
 
 
 def _thinks(ollama_url: str, model: str) -> bool:
@@ -359,6 +383,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_chat_routes(app)
     register_admin_routes(app)
     register_exec_routes(app)
+    register_invest_routes(app)
     register_device_routes(app)
     register_code_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")

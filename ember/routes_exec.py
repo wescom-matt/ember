@@ -158,12 +158,14 @@ def _exec_stream(ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: st
 
 def _claim_action(conn: sqlite3.Connection, action_id: int, user_id: int) -> sqlite3.Row:
     row = conn.execute(
-        "SELECT a.id, a.conversation_id, a.target_id, a.context, a.status FROM actions a "
+        "SELECT a.id, a.conversation_id, a.target_id, a.context, a.status, a.kind FROM actions a "
         "JOIN conversations c ON c.id = a.conversation_id WHERE a.id = ? AND a.user_id = ? AND c.user_id = ?",
         (action_id, user_id, user_id),
     ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="action not found")
+    if str(row["kind"] or "") == "investigate":
+        raise HTTPException(status_code=409, detail="this command uses the Investigate buttons")
     cur = conn.execute(
         "UPDATE actions SET mode = 'confirmed' WHERE id = ? AND status = 'pending' AND mode = 'none' AND context != ''",
         (action_id,),
@@ -206,6 +208,13 @@ def register_user_exec_routes(app: FastAPI) -> None:
     def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
         settings = request.app.state.settings
         with connect(_db(request)) as conn:
+            preview = conn.execute(
+                "SELECT a.kind FROM actions a JOIN conversations c ON c.id = a.conversation_id "
+                "WHERE a.id = ? AND a.user_id = ? AND c.user_id = ?",
+                (action_id, user["id"], user["id"]),
+            ).fetchone()
+            if preview is not None and str(preview["kind"] or "") == "investigate":
+                raise HTTPException(status_code=409, detail="this command uses the Investigate buttons")
             if body.run and not tools.exec_allowed(conn, user["id"]):
                 raise HTTPException(status_code=403, detail="command running is turned off")
             row = _claim_action(conn, action_id, user["id"])

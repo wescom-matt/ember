@@ -203,7 +203,17 @@ input:focus, textarea:focus, select:focus { border-color: #4a4a52; }
 .fp { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .tab:focus:not(:focus-visible), .btn:focus:not(:focus-visible) { outline: none; }
 .composer select#target-select { max-width: 170px; }
-.composer select#model-select { max-width: 190px; }
+.composer select#model-select { max-width: 28rem; }
+.invest-panel { max-width: 780px; margin: 8px auto 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.invest-panel .toggle { margin: 4px 10px 4px 0; }
+.invest-auto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.invest-warn { color: #e0b070; font-size: 13px; margin: 8px 0 0; }
+.invest-keyline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.invest-key { font-family: var(--mono); font-size: 12px; word-break: break-all; margin-top: 8px; color: #b8b8bf; }
+.invest-paste { margin-top: 8px; }
+.invest-paste textarea { width: 100%; margin-top: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; color: inherit; padding: 8px; font-family: var(--mono); font-size: 12px; }
+.act-edit { flex: 1; min-width: 140px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: inherit; padding: 6px 8px; font-family: var(--mono); font-size: 12px; }
+.mono { font-family: var(--mono); }
 
 /* v0.4 workshop */
 .presets { display: inline-flex; gap: .25rem; flex-wrap: wrap; }

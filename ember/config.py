@@ -53,6 +53,15 @@ MAX_TARGETS = 50
 MAX_CREDENTIALS = 50
 MAX_CONTEXT_CHARS = 24_000
 
+# Investigate: one JSON step at a time, then stop. Passwords are not stored.
+INVEST_MAX_STEPS = 8
+INVEST_TIMEOUT_INSPECT = 45
+INVEST_TIMEOUT_NETWORK = 180
+INVEST_TIMEOUT_OTHER = 120
+INVEST_NOTE_CHARS = 800
+INVEST_MAX_NOTES = 8
+MAX_HELD_CHATS = 200
+
 
 def require_loopback_url(url: str, name: str) -> str:
     """Accept only http://127.0.0.1[:port] origins with no credentials or path."""
