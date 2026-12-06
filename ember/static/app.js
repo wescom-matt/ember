@@ -35,19 +35,27 @@
   window.EmberUI = {
     el: el, api: api,
     currentChat: function () { return state.current; },
-    isAdmin: function () { return !!(state.me && state.me.is_admin); }
+    isAdmin: function () { return !!(state.me && state.me.is_admin); },
+    showApp: showApp, showLogin: showLogin
   };
 
   /* ---------- views ---------- */
   function showLogin() {
     state.me = null;
     $("app-view").classList.add("hidden");
+    $("setup-view").classList.add("hidden");
     $("login-view").classList.remove("hidden");
-    $("login-user").focus();
+    if (window.EmberAccount && window.EmberAccount.openFromHash) window.EmberAccount.openFromHash();
+    else $("login-user").focus();
   }
 
   async function showApp(me) {
     state.me = me;
+    if (me && me.needs_setup && window.EmberAccount && window.EmberAccount.showSetup) {
+      await window.EmberAccount.showSetup();
+      return;
+    }
+    $("setup-view").classList.add("hidden");
     $("login-view").classList.add("hidden");
     $("app-view").classList.remove("hidden");
     $("me-name").textContent = me.username;
@@ -489,6 +497,7 @@
 
   async function logout() {
     try { await api("POST", "/api/logout"); } catch (e) { console.warn(e); }
+    if (window.history && window.history.replaceState) window.history.replaceState(null, "", location.pathname);
     showLogin();
   }
 

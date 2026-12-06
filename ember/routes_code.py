@@ -13,7 +13,7 @@ from typing import Any, cast
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ember import config, ollama, tools
+from ember import accounts, config, ollama, tools
 from ember.codework import (
     RISKY,
     CodeError,
@@ -216,9 +216,22 @@ def _repos(cfg: dict[str, str]) -> tuple[list[dict[str, str]], str]:
     if not cfg["repos_root"]:
         return [], "An admin needs to set the folder of projects."
     try:
-        return list_repos(check_repos_root(cfg["repos_root"])), ""
+        return list_repos(check_repos_root(cfg["repos_root"]), cfg["git_remote"]), ""
     except CodeError as exc:
         return [], str(exc)
+
+
+def _filter_repos(
+    repos: list[dict[str, str]], problem: str, allowed: set[str] | None,
+) -> tuple[list[dict[str, str]], str]:
+    if problem:
+        return [], problem
+    if allowed is None:
+        return repos, ""
+    chosen = [item for item in repos if item["name"] in allowed]
+    if not chosen:
+        return [], "No projects are selected for this account. Open Account to choose some."
+    return chosen, ""
 
 
 def _advance(steps: list[Any], index: int) -> tuple[int, str]:
@@ -240,12 +253,17 @@ def register_code_routes(app: FastAPI) -> None:
         with connect(_db(request)) as conn:
             cfg = _config(conn)
             caps = tools.capabilities(conn, user["id"])
-        repos, problem = _repos(cfg)
+            allowed = accounts.allowed_names(conn, user["id"])
+            commit_as = accounts.identity_label(conn, user["id"])
+        repos, problem = _filter_repos(*_repos(cfg), allowed)
         models = _model_list(request)
         shown = dict(cfg)
         if not shown["planner_model"]:
             shown["planner_model"] = request.app.state.settings.default_model
-        return {**shown, "repos": repos, "root_error": problem, "models": models, "is_admin": user["is_admin"], **caps}
+        return {
+            **shown, "repos": repos, "root_error": problem, "models": models,
+            "is_admin": user["is_admin"], "commit_as": commit_as, **caps,
+        }
 
     @app.put("/api/code/settings")
     def save_code_settings(body: CodeSettingsIn, admin: Admin, request: Request) -> dict[str, Any]:
@@ -269,6 +287,8 @@ def register_code_routes(app: FastAPI) -> None:
     def code_repo(name: str, user: User, request: Request) -> dict[str, Any]:
         try:
             with connect(_db(request)) as conn:
+                if not accounts.repo_visible(conn, user["id"], name):
+                    raise CodeError("that project is not in your list")
                 _root, repo, _remote = _root_repo(conn, name)
             branch = read_branch(repo)
             branches = local_branches(repo)
@@ -343,6 +363,8 @@ def _model_list(request: Request) -> list[dict[str, Any]]:
 def _create_job(body: JobIn, user: User, request: Request) -> dict[str, Any]:
     with connect(_db(request)) as conn:
         cfg = _config(conn)
+        if not accounts.repo_visible(conn, user["id"], body.repo):
+            raise CodeError("that project is not in your list")
     try:
         root = check_repos_root(cfg["repos_root"])
         repo = repo_path(root, body.repo)
@@ -554,9 +576,13 @@ def _commit(job_id: int, body: CommitIn, user: User, request: Request) -> dict[s
         plan, _steps_now, index = _steps(row)
         _root, repo, remote = _root_repo(conn, str(row["repo"]))
         summary = str(plan.get("summary") or row["summary"] or "")
+        try:
+            identity = accounts.commit_identity(conn, user["id"])
+        except ValueError as exc:
+            raise CodeError(str(exc)) from exc
     try:
         message = clean_message(body.message, summary)
-        note = commit_and_push(repo, remote, str(row["branch"]), message)
+        note = commit_and_push(repo, remote, str(row["branch"]), message, identity)
     except CodeError as exc:
         return _commit_failed(job_id, user, request, plan, index, exc)
     pushed = "" if note.startswith("Saved") else note

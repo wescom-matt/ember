@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.7.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.8.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -28,7 +28,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 1. [The system on the P1](#1-the-system-on-the-p1)
 2. [First-time setup (Matt runs these by hand)](#2-first-time-setup-matt-runs-these-by-hand)
 3. [Using Ember](#3-using-ember)
-4. [Users, admin and permissions](#4-users-admin-and-permissions)
+4. [Users, admin and permissions](#4-users-admin-and-permissions), including [Accounts](#accounts)
 5. [Computers (targets), roles and SSH keys](#5-computers-targets-roles-and-ssh-keys)
 6. [Running commands safely](#6-running-commands-safely)
 7. [Fix and install mode](#7-fix-and-install-mode)
@@ -108,7 +108,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 - **Tailscale (later):** this will be set up when you're home with the P1. It needs sudo and your Tailscale login. Ember stays the same; Tailscale only adds a private route to it from away. ColdBoot doesn't install or change Tailscale.
 
 **The screen**
-- **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Change password**.
+- **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Account**, **Change password**.
 - **Chat box:** pick the model, the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Commands** with a target computer, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
@@ -130,13 +130,27 @@ Passwords are never taken as command-line arguments, printed or logged.
 
 ## 4. Users, admin and permissions
 
-- Admins create accounts; there is no public sign-up. The limit is 50 users, and Ember always keeps at least one active admin.
+- Anyone on the home network can create an account from the sign-in page (see [Accounts](#accounts)). Admins can still add accounts. The limit is 50 users, and Ember always keeps at least one active admin.
 - **Users & admin → Users:** add users, make or remove admins, tick **Run commands**, disable accounts, reset passwords.
 - To run commands, use the Workshop or edit files, all of these must be on:
   1. the **master switch** (Command running; off by default)
   2. **Run commands** permission for that user (admins have it)
   3. the safety checks in section 6
 - **Audit log:** logins, failed logins and lockouts, user and admin changes, credential and target changes, and every command, file edit, radio action and printer action, with who did it, its risk, the decision and the result.
+
+### Accounts
+
+Ember runs on the home LAN. Anyone who can open the page can create an account, and it works immediately. There is no approval step. That is a deliberate low-security choice.
+
+**Create account** asks for a username, a password (10 or more characters, stored as an argon2id hash), a display name, an email (used on commits), and a security question and answer. Pick a question from the list or write your own. The answer is stored as an argon2id hash. Ember compares answers without caring about capital letters or spaces.
+
+**Forgot password** asks for the username, then the security question, then a new password. **Forgot username** asks for the email, then that account's security question, and then shows the username. A miss always says "That didn't match." After 5 tries in 15 minutes from the same computer, or for the same username or email, Ember asks you to wait.
+
+The first time you sign up, one screen asks you to confirm the name and email, choose whose name goes on commits (yours, or another account from the list), and tick the projects you work on. The list is the git checkouts already in the project folder, with the remote they already use. You do not type a remote. Change these later under **Account**. An account created before this, or by an admin, can set a security question there too. Until it has one, use **Forgot password** only after that, or run `ember reset-password` on the P1.
+
+**Code** shows only the projects that account picked. Admins, and accounts that already existed (such as `matt`), see every project until they narrow the list under Account. A commit uses the chosen name and email on that one git command. Ember does not change the computer's or the repo's git config, and this version does not add GitHub tokens. The push still goes to the remote the checkout already has (the Mint mirror).
+
+A new account can run commands when Command running is on. It is not an admin. Admins still manage users, computers, and the project folder.
 
 ## 5. Computers (targets), roles and SSH keys
 
@@ -312,7 +326,7 @@ How to use it:
 3. Read the numbered steps. Click **Approve the plan**, **Change the plan**, or **Stop**. If the model cannot make a plan, the box tells you, and you can type the steps yourself. Use lines like `1. edit src/main.py — what to change` or `2. run — pytest -q`.
 4. For each step, read the change. Click **Apply this change** or **Run this command**. If the step needs your OK, the screen says why. Risky steps use the same Command running switch as chat: turn it on under Users & admin, and the account needs **Run commands**.
 5. If a step fails, read the error and click **Ask for a fix**. Ember asks the planner for one fix and waits for **Use this fix**.
-6. When the steps are done, read the summary, edit the save message if you want, and click **Commit and send to Jenkins**. Ember commits and pushes that one branch to the remote you set. It does not force-push.
+6. When the steps are done, read the summary, edit the save message if you want, and click **Commit and send to Jenkins**. Ember commits as the name and email chosen under Account (yours, or another account) and pushes that one branch to the remote the checkout already has. It does not change git's saved name or email, and it does not force-push.
 
 Plans, approvals, applies and pushes are written to the audit log. Earlier jobs are listed at the bottom of Code.
 
@@ -470,7 +484,8 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 ## 15. Security model
 
 - **Offline:** Ember only talks to Ollama and Qdrant on `127.0.0.1`, plus the computers and printer you add.
-- **Passwords:** stored as argon2id hashes. A login locks for 5 minutes after 5 failures.
+- **Passwords:** stored as argon2id hashes. A login locks for 5 minutes after 5 failures. Security answers are hashed the same way. Password and username recovery allows 5 tries per 15 minutes.
+- **Accounts:** open sign-up on the home LAN is intentional. A new account is not an admin. Commits pass the chosen name and email on that git command only. This version stores no GitHub tokens.
 - **Sessions:** random tokens, kept only as hashes. Cookies are HttpOnly, SameSite=Strict and Secure, and last 7 days.
 - **Web:** an `X-Ember: 1` header is required on every change, which blocks cross-site tricks. There's a strict content security policy with no outside scripts.
 - **Saved logins** (SSH keys, passwords, printer access codes) are encrypted with `~/.config/ember/secret.key`, which is kept outside the database. A copied database alone reveals nothing.
@@ -576,7 +591,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 | Code chunks never show up | The project needs a mirror in `~/git` (section 13). Workshop → Projects shows "Code index: … chunks"; click **Re-index code**. Check `ember logs` for "code index". |
 | 8k model feels stuck | A full 8k turn takes about 1.5-2 minutes before the first word on the P1. Use 4k with **Small steps** for long jobs. |
 | Satellite frequencies or TLEs look old | `.venv/bin/python scripts/fetch_radio_kb.py --only amsat` while online. |
-| Forgot the Ember password | `ember reset-password matt` on the P1. |
+| Forgot the Ember password | On the sign-in page use **Forgot password** and the security question. Or on the P1: `ember reset-password matt`. |
 | Projects view says "no mirror" | Run `scripts\windows\mirror-repos.ps1` on Los Gatos while online, or `bash scripts/import-mirrors.sh /media/matt/USB/coldboot-cache/repos` on the P1. |
 | Developer reference empty | `.venv/bin/python scripts/fetch_dev_kb.py` on the P1 while online (needs `pdftotext`). |
 | Offline `pio run` tries to download | Set `PLATFORMIO_CORE_DIR=~/.platformio-envs/<core>` to the core for that env (see `projects/MANIFEST.json`) and copy the cached `libdeps` into `.pio/libdeps/`. |
@@ -633,6 +648,7 @@ EMBER_DEV=1 ./install.sh
   - `parts.py`
   - `projects.py`, `dev_kb.py`
   - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`
+  - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
   - `codework.py`, `routes_code.py`: the Code tab (plan, one step, commit and push)
   - `static/`: the web page, including `workshop.js` and `code.js`
 - `coldboot.sh` and `coldboot/` (pins, models, `buildhost/` installers, `parts-scad/`, `parts-seed.json`, `projects-seed.json`, `projects_cache.py`, `outpost2-template/`)
@@ -655,3 +671,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.5.0 | Off-grid project work: Projects view, repo mirrors and offline git, Outpost PlatformIO and package caches, developer reference (ESP32/LoRa, Heltec V4, AX.25/X.25), Outpost 2.0 (Heltec V4-R8) starter, general chat documented |
 | 0.6.0 | Small-model helpers: context budget and indicator, code index, project notes, small-step mode, rolling summary, trimmed build errors, edit-by-diff; `qwen3.5-9b-8k` with a measured speed sample and Models page; AMSAT pack (satellites, TLEs, Doppler, rig/rotator control, phased arrays, radar tracking, handoff, radar/ADS-B-cued steering, aircraft scatter and contests, NEC-modeled 2 m/70 cm Yagis, mmWave radar cueing with `mmwave_cue.py` and a radar/DF comparison) |
 | 0.7.0 | Code tab: pick a local git checkout, approve a short plan, apply one step at a time, then commit and push that branch to Jenkins. The dev deploy waits longer for a slow start and, if the rollout fails, prints `kubectl describe` and the pod logs. |
+| 0.8.0 | Accounts: open sign-up, forgot password and forgot username, a one-screen setup for commit name and project checkboxes, and Code commits with that name on the git command only. |

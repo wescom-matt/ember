@@ -13,12 +13,13 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ember import __version__, auth, config, ollama, projects, tools
+from ember import __version__, accounts, auth, config, ollama, projects, tools
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
-from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation
+from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
 from ember.kb import KnowledgeBase, build_registry, describe
+from ember.routes_account import register_account_routes
 from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
@@ -96,10 +97,7 @@ def register_auth_routes(app: FastAPI) -> None:
                 raise HTTPException(status_code=401, detail=str(exc)) from exc
             token = auth.new_session(conn, int(row["id"]))
             audit(conn, int(row["id"]), "login_ok")
-        response.set_cookie(
-            COOKIE, token, max_age=config.SESSION_HOURS * 3600, httponly=True,
-            samesite="strict", secure=settings.secure_cookies, path="/",
-        )
+        set_session_cookie(response, token, settings.secure_cookies)
         return {"username": row["username"], "is_admin": bool(row["is_admin"])}
 
     @app.post("/api/logout")
@@ -110,8 +108,10 @@ def register_auth_routes(app: FastAPI) -> None:
         return {"ok": True}
 
     @app.get("/api/me")
-    def me(user: User) -> dict[str, Any]:
-        return user
+    def me(user: User, request: Request) -> dict[str, Any]:
+        with connect(_db(request)) as conn:
+            extra = accounts.public_me(conn, user["id"])
+        return {**user, **extra}
 
     @app.post("/api/me/password")
     def change_password(body: PasswordIn, user: User, request: Request) -> dict[str, bool]:
@@ -355,6 +355,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
             return tools.capabilities(conn, user["id"])
 
     register_auth_routes(app)
+    register_account_routes(app)
     register_chat_routes(app)
     register_admin_routes(app)
     register_exec_routes(app)

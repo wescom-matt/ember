@@ -32,7 +32,7 @@ Step-by-step rebuild guide: [`COLDBOOT.md`](../COLDBOOT.md).
 ### Ember in more detail
 
 **Phase 1, chat (0.1.0)**
-- Logins with passwords. Admins add users; there is no public sign-up.
+- Logins with passwords. From 0.8.0 anyone on the home LAN can create an account; admins can still add users. Forgot password uses the security question, or `ember reset-password` on the P1.
 - Each person's chats are saved and private. You can rename, delete and search them.
 - Replies stream in as they are written. You can pick the model.
 - Pick **Nomad** as the knowledge base to get answers with sources from the library.

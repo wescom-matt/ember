@@ -7,9 +7,9 @@ import sqlite3
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 
-from ember import auth, ollama
+from ember import auth, config, ollama
 from ember.db import connect
 from ember.kb import KnowledgeBase
 
@@ -38,6 +38,13 @@ def admin_user(user: Annotated[dict[str, Any], Depends(current_user)]) -> dict[s
 
 User = Annotated[dict[str, Any], Depends(current_user)]
 Admin = Annotated[dict[str, Any], Depends(admin_user)]
+
+
+def set_session_cookie(response: Response, token: str, secure: bool) -> None:
+    response.set_cookie(
+        COOKIE, token, max_age=config.SESSION_HOURS * 3600, httponly=True,
+        samesite="strict", secure=secure, path="/",
+    )
 
 
 def _own_conversation(conn: sqlite3.Connection, conv_id: int, user_id: int) -> sqlite3.Row:
