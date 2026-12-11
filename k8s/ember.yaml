@@ -17,6 +17,10 @@ spec:
         app: ember
     spec:
       automountServiceAccountToken: false
+      # The Service is named "ember", so Kubernetes would inject EMBER_PORT=tcp://<ip>:8600
+      # (and EMBER_SERVICE_HOST etc.) into the pod. That overrides the image's EMBER_PORT=8600
+      # and Ember exits with "EMBER_PORT must be an integer". Do not inject service env vars.
+      enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
