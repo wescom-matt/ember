@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ember import config
+from ember.classifier_readonly import hidden_effect
 
 SAFE = "safe"
 RISKY = "risky"
@@ -429,6 +430,9 @@ def _linux_segment(seg: list[str], home: str, risk: Risk) -> None:
     if cmd not in LINUX_KNOWN:
         risk.flag(f"unknown command '{cmd[:40]}'")
         return
+    reason = hidden_effect(cmd, args)
+    if reason:
+        risk.flag(reason)
     _linux_args(cmd, args, home, risk)
 
 

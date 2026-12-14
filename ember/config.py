@@ -43,7 +43,6 @@ OLLAMA_MAX_STREAM_LINES = 50_000
 MAX_HTTP_BYTES = 2_000_000
 
 # Phase 2 command execution limits.
-MAX_TOOL_STEPS = 4
 COMMAND_TIMEOUT_SEC = 120
 SSH_CONNECT_TIMEOUT_SEC = 10
 MAX_COMMAND_CHARS = 2_000
@@ -52,6 +51,8 @@ MAX_OUTPUT_TO_MODEL = 2_500
 MAX_TARGETS = 50
 MAX_CREDENTIALS = 50
 MAX_CONTEXT_CHARS = 24_000
+# Tool and code work: the model recipes' loose sampling garbles commands.
+PRECISE_OPTIONS = {"temperature": 0.2, "presence_penalty": 0.0}
 
 # Investigate: one JSON step at a time, then stop. Passwords are not stored.
 INVEST_MAX_STEPS = 8
@@ -94,6 +95,10 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
     if value < low or value > high:
         raise ValueError(f"{name} must be between {low} and {high}")
     return value
+
+
+# Raise on a faster machine or a better model; no code change needed.
+MAX_TOOL_STEPS = _env_int("EMBER_MAX_TOOL_STEPS", 4, 1, 32)
 
 
 @dataclass(frozen=True)

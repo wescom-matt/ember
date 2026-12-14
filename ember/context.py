@@ -106,7 +106,7 @@ def prepare(
     system: str,
     kb_context: str | None,
 ) -> Prepared:
-    plan = budget.plan(model)
+    plan = budget.plan(model, ollama.declared_context(ollama_url, model))
     system = budget.fit(system, plan.chars("system"))
     note_text = ""
     if project:

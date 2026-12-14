@@ -70,6 +70,44 @@ def test_budget_by_context_size() -> None:
     assert budget.fit("line\n" * 100, 50).endswith("…")
 
 
+def test_declared_context_beats_the_name() -> None:
+    assert budget.context_size("big-model", 32768) == 32768
+    assert budget.context_size("x-8k", 4096) == 4096
+    assert budget.context_size("x-8k", None) == 8192
+    assert budget.context_size("x", 10_000_000) == budget.MAX_CTX
+
+
+def test_declared_context_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    reply = {"parameters": "temperature 1\nnum_ctx                        16384"}
+    monkeypatch.setattr(ollama, "call_json", lambda *_a: reply)
+    assert ollama.declared_context("http://127.0.0.1:11434", "m") == 16384
+    reply.clear()
+    assert ollama.declared_context("http://127.0.0.1:11434", "m") is None
+
+
+def test_limits_scale_up_but_never_down() -> None:
+    assert budget.scale(2_500, 2048) == 2_500
+    assert budget.scale(2_500, 4096) == 2_500
+    assert budget.scale(2_500, 16384) == 10_000
+
+
+@pytest.mark.parametrize(
+    ("tools", "role", "precise"), [([{"type": "function"}], "user", True), (None, "tool", True), (None, "user", False)]
+)
+def test_precise_sampling_for_tool_work(
+    monkeypatch: pytest.MonkeyPatch, tools: list[dict[str, object]] | None, role: str, precise: bool
+) -> None:
+    sent: dict[str, object] = {}
+
+    def fake(_url: str, payload: dict[str, object], *_a: object) -> list[dict[str, object]]:
+        sent.update(payload)
+        return [{"done": True}]
+
+    monkeypatch.setattr(ollama, "stream_ndjson", fake)
+    list(ollama.stream_chat("http://127.0.0.1:11434", "m", [{"role": role, "content": "x"}], False, tools))
+    assert ("options" in sent) is precise
+
+
 # ---------- build errors ----------
 def test_trim_gcc_with_source_lines() -> None:
     out = "Compiling .pio/build/x/src/main.cpp.o\n" * 40 + (

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import build_errors, code_index, config, notes, ollama, patching, printer, targets, tools
+from ember import budget, build_errors, code_index, config, notes, ollama, patching, printer, targets, tools
 from ember.budget import fit, plan
 from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
@@ -116,7 +116,7 @@ def to_context(ctx: AgentCtx) -> str:
             "sources": ctx.sources, "step": ctx.step, "model": ctx.model, "think": ctx.think, "hosts": ctx.hosts,
             **{k: getattr(ctx, k) for k in STATE_KEYS}}
     raw = json.dumps(data, ensure_ascii=False)
-    if len(raw) > config.MAX_CONTEXT_CHARS:
+    if len(raw) > budget.scale(config.MAX_CONTEXT_CHARS, _window(ctx)):
         ctx.messages = ctx.messages[:1] + ctx.messages[-6:]
         data["messages"] = ctx.messages
         raw = json.dumps(data, ensure_ascii=False)
@@ -176,7 +176,11 @@ def _record(ctx: AgentCtx, spec: TargetSpec | LocalSpec, act: dict[str, Any], ri
         return int(cur.lastrowid or 0)
 
 
-def _result_text(result: RunResult, secrets: list[str]) -> tuple[str, str]:
+def _window(ctx: AgentCtx) -> int:
+    return budget.context_size(ctx.model, ollama.declared_context(ctx.ollama_url, ctx.model))
+
+
+def _result_text(result: RunResult, secrets: list[str], window: int) -> tuple[str, str]:
     """Return (stored output, text for the model). Both capped and redacted."""
     body = result.output
     if result.error:
@@ -184,7 +188,7 @@ def _result_text(result: RunResult, secrets: list[str]) -> tuple[str, str]:
     clean = redact(body, secrets)
     stored = cap(clean, config.MAX_OUTPUT_STORE)
     code = "none" if result.exit_code is None else str(result.exit_code)
-    return stored, f"exit code: {code}\n{cap(clean, config.MAX_OUTPUT_TO_MODEL)}"
+    return stored, f"exit code: {code}\n{cap(clean, budget.scale(config.MAX_OUTPUT_TO_MODEL, window))}"
 
 
 def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, Any], str]:
@@ -216,7 +220,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
     else:
         result = run_ssh(spec, secret, str(row["command"]), config.COMMAND_TIMEOUT_SEC)
     secrets = [secret.value] if secret else []
-    stored, for_model = _result_text(result, secrets)
+    stored, for_model = _result_text(result, secrets, _window(ctx))
     if kind == "command":
         short = build_errors.trim(redact(result.output, secrets), result.exit_code, _source_lookup(ctx))
         if short:

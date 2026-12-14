@@ -13,7 +13,7 @@ from dataclasses import dataclass
 CHARS_PER_TOKEN = 3.5
 DEFAULT_CTX = 4096
 MIN_CTX = 2048
-MAX_CTX = 32768
+MAX_CTX = 131072
 # Shares of the window per part. The rest of system's share covers tool schemas.
 SHARES = {
     4096: {"system": 0.25, "notes": 0.08, "refs": 0.20, "history": 0.22, "reply": 0.25},
@@ -31,16 +31,23 @@ class Budget:
         return int(self.tokens[part] * CHARS_PER_TOKEN)
 
 
-def context_size(model: str) -> int:
-    """Window size from the model name ('qwen3.5-9b-8k' -> 8192); 4096 if the name doesn't say."""
+def context_size(model: str, declared: int | None = None) -> int:
+    """Window size: what the model server declares, else the name ('x-8k' -> 8192), else 4096."""
+    if declared is not None:
+        return max(MIN_CTX, min(MAX_CTX, declared))
     m = re.search(r"-(\d{1,2})k(?::|$)", model.lower())
     if not m:
         return DEFAULT_CTX
     return max(MIN_CTX, min(MAX_CTX, int(m.group(1)) * 1024))
 
 
-def plan(model: str) -> Budget:
-    ctx = context_size(model)
+def scale(limit: int, ctx: int) -> int:
+    """Grow a limit tuned for the 4k window in step with a bigger one; never shrink it."""
+    return limit * max(ctx, DEFAULT_CTX) // DEFAULT_CTX
+
+
+def plan(model: str, declared: int | None = None) -> Budget:
+    ctx = context_size(model, declared)
     shares = SHARES[8192] if ctx >= 8192 else SHARES[4096]
     return Budget(ctx, {p: int(ctx * shares[p]) for p in PARTS})
 

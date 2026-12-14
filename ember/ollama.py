@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from collections.abc import Iterator
 from typing import Any
 
 from ember import config
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
+
+LOG = logging.getLogger("ember.ollama")
 
 
 def list_models(base_url: str) -> list[dict[str, Any]]:
@@ -37,6 +41,18 @@ def model_capabilities(base_url: str, model: str) -> set[str]:
     return {str(c) for c in caps[:20]}
 
 
+def declared_context(base_url: str, model: str) -> int | None:
+    """num_ctx set on the model itself, or None if it sets none or can't be asked."""
+    try:
+        data = call_json(f"{base_url}/api/show", {"model": model}, config.OLLAMA_CONNECT_TIMEOUT_SEC)
+    except (RuntimeError, ValueError) as exc:
+        LOG.warning("can't read the context size of %s: %s", model, exc)
+        return None
+    params = data.get("parameters")
+    found = re.search(r"^num_ctx\s+(\d{1,7})\s*$", params, re.MULTILINE) if isinstance(params, str) else None
+    return int(found.group(1)) if found else None
+
+
 def supports_thinking(base_url: str, model: str) -> bool:
     return "thinking" in model_capabilities(base_url, model)
 
@@ -54,6 +70,8 @@ def stream_chat(
     }
     if tools:
         payload["tools"] = tools
+    if tools or any(m.get("role") == "tool" for m in messages):
+        payload["options"] = dict(config.PRECISE_OPTIONS)
     stream = stream_ndjson(
         f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC, config.OLLAMA_MAX_STREAM_LINES
     )
@@ -84,7 +102,7 @@ def complete(
     schema is sent as Ollama's format grammar so the reply is JSON. Callers still
     validate it; a schema is not trusted by itself.
     """
-    options: dict[str, Any] = {"num_predict": max_tokens}
+    options: dict[str, Any] = {"num_predict": max_tokens, **config.PRECISE_OPTIONS}
     payload: dict[str, Any] = {
         "model": model, "messages": messages, "stream": False, "think": False,
         "keep_alive": "10m", "options": options,
