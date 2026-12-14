@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.9.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.10.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -691,3 +691,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.7.0 | Code tab: pick a local git checkout, approve a short plan, apply one step at a time, then commit and push that branch to Jenkins. The dev deploy waits longer for a slow start and, if the rollout fails, prints `kubectl describe` and the pod logs. |
 | 0.8.0 | Accounts: open sign-up, forgot password and forgot username, a one-screen setup for commit name and project checkboxes, and Code commits with that name on the git command only. |
 | 0.9.0 | Investigate mode (this computer or any SSH host, approve each command, read-only until Allow changes, chat passwords kept in memory only) and model picker labels (size from Ollama plus a short label). Schema 6. |
+| 0.10.0 | Context size read from the model and output limits scaled to it; precise sampling for tool work; curl, wget, awk, sed and program-running flags need a confirm unless plainly read-only. |
