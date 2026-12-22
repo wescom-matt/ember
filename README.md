@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.10.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.10.1** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -20,6 +20,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 |---|---|
 | [COLDBOOT.md](COLDBOOT.md) | Step-by-step rebuild guide: USB contents, fresh install, sudo steps, troubleshooting |
 | [docs/RECOVERY-PLAN.md](docs/RECOVERY-PLAN.md) | Plain description of the system and what to do in each disaster |
+| [docs/CAPA-stream-hardening.md](docs/CAPA-stream-hardening.md) | 21 Dec 2026 stalled-stream incident, root causes, and invariants |
 | [coldboot/Modelfiles.md](coldboot/Modelfiles.md) | Recipes for the custom 4k models |
 
 ---
@@ -666,6 +667,7 @@ EMBER_DEV=1 ./install.sh
   - `projects.py`, `dev_kb.py`
   - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`
   - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
+  - `gate.py`, `pump.py`, `textcheck.py`: one reply at a time, cancel/timeouts, and message cleaning
   - `investigate.py`, `invest_classify.py`, `invest_run.py`, `credmem.py`, `model_labels.py`: Investigate mode and model picker labels
   - `codework.py`, `routes_code.py`: the Code tab (plan, one step, commit and push)
   - `static/`: the web page, including `workshop.js` and `code.js`
@@ -692,3 +694,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.8.0 | Accounts: open sign-up, forgot password and forgot username, a one-screen setup for commit name and project checkboxes, and Code commits with that name on the git command only. |
 | 0.9.0 | Investigate mode (this computer or any SSH host, approve each command, read-only until Allow changes, chat passwords kept in memory only) and model picker labels (size from Ollama plus a short label). Schema 6. |
 | 0.10.0 | Context size read from the model and output limits scaled to it; precise sampling for tool work; curl, wget, awk, sed and program-running flags need a confirm unless plainly read-only. |
+| 0.10.1 | One reply at a time per chat; Stop/refresh closes the Ollama stream; idle and wall-clock timeouts; safer handling of empty or odd prompts; weak Nomad hits such as user-profile pages are dropped. |

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from ember import config
+from ember.gate import check_cancel, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
@@ -72,10 +73,25 @@ def stream_chat(
         payload["tools"] = tools
     if tools or any(m.get("role") == "tool" for m in messages):
         payload["options"] = dict(config.PRECISE_OPTIONS)
-    stream = stream_ndjson(
-        f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC, config.OLLAMA_MAX_STREAM_LINES
-    )
+    with ollama_slot():
+        stream = stream_ndjson(
+            f"{base_url}/api/chat",
+            payload,
+            config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC,
+            config.OLLAMA_MAX_STREAM_LINES,
+            config.OLLAMA_STREAM_WALL_TIMEOUT_SEC,
+        )
+        try:
+            yield from _read_chat(stream)
+        finally:
+            closer = getattr(stream, "close", None)
+            if closer is not None:
+                closer()
+
+
+def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
     for item in stream:
+        check_cancel()
         if item.get("error"):
             raise RuntimeError(f"Ollama: {str(item['error'])[:200]}")
         msg = item.get("message")
@@ -110,7 +126,9 @@ def complete(
     if schema is not None:
         options["temperature"] = 0
         payload["format"] = schema
-    data = call_json(f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC)
+    with ollama_slot():
+        check_cancel()
+        data = call_json(f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC)
     msg = data.get("message")
     text = msg.get("content") if isinstance(msg, dict) else None
     if not isinstance(text, str):

@@ -24,6 +24,7 @@ from ember.budget import fit, plan
 from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
 from ember.db import connect, now
+from ember.gate import Cancelled, check_cancel
 from ember.ollama import stream_chat
 from ember.runner import (
     RunResult,
@@ -322,20 +323,27 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
     if ctx.text and not ctx.text.endswith("\n\n"):
         ctx.text += "\n\n"
     offered = tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project)) if allow_tools else None
-    for kind, piece in stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered):
-        if kind == "tool_calls":
-            calls.extend(piece)
-            continue
-        if len(ctx.text) + len(ctx.thinking) + len(piece) > config.MAX_REPLY_CHARS:
-            yield _event("notice", text="Reply hit the length limit and was cut off.")
-            return
-        if kind == "content":
-            step_text.append(piece)
-            ctx.text += piece
-            yield _event("token", t=piece)
-        else:
-            ctx.thinking += piece
-            yield _event("think", t=piece)
+    stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
+    try:
+        for kind, piece in stream:
+            check_cancel()
+            if kind == "tool_calls":
+                calls.extend(piece)
+                continue
+            if len(ctx.text) + len(ctx.thinking) + len(piece) > config.MAX_REPLY_CHARS:
+                yield _event("notice", text="Reply hit the length limit and was cut off.")
+                return
+            if kind == "content":
+                step_text.append(piece)
+                ctx.text += piece
+                yield _event("token", t=piece)
+            else:
+                ctx.thinking += piece
+                yield _event("think", t=piece)
+    finally:
+        closer = getattr(stream, "close", None)
+        if closer is not None:
+            closer()
     if calls:
         ctx.messages.append({"role": "assistant", "content": "".join(step_text), "tool_calls": calls[:1]})
 
@@ -440,6 +448,10 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
             yield from more
             if ctx.step_idx >= len(ctx.steps):
                 break
+        yield _event("done")
+    except Cancelled:
+        LOG.info("agent turn stopped for conversation %s", ctx.conversation_id)
+        yield _event("notice", text="Stopped.")
         yield _event("done")
     except (RuntimeError, ValueError, VaultError) as exc:
         LOG.warning("agent turn failed: %s", exc)

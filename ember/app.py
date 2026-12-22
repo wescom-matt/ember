@@ -18,13 +18,16 @@ from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
+from ember.gate import GATE
 from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
+from ember.pump import begin_or_409, pump
 from ember.routes_account import register_account_routes
 from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.routes_invest import register_invest_routes
+from ember.textcheck import clean_message
 from ember.vault import Vault
 
 LOG = logging.getLogger("ember")
@@ -197,7 +200,9 @@ def register_chat_routes(app: FastAPI) -> None:
             item = dict(r)
             item["sources"] = json.loads(r["sources"] or "[]")
             messages.append(item)
-        return {"conversation": dict(conv), "messages": messages, "actions": actions}
+        conv_out = dict(conv)
+        conv_out["busy"] = GATE.is_busy(conv_id)
+        return {"conversation": conv_out, "messages": messages, "actions": actions}
 
     @app.patch("/api/conversations/{conv_id}")
     def patch_conversation(conv_id: int, body: ConversationPatch, user: User, request: Request) -> dict[str, Any]:
@@ -223,56 +228,92 @@ def register_chat_routes(app: FastAPI) -> None:
         credmem.drop_chat(conv_id)
         return {"ok": True}
 
+    @app.post("/api/conversations/{conv_id}/stop")
+    def stop_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
+        with connect(_db(request)) as conn:
+            _own_conversation(conn, conv_id, user["id"])
+        stopped = GATE.stop(conv_id)
+        return {"ok": True, "stopped": stopped}
+
     @app.post("/api/conversations/{conv_id}/messages")
-    def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
-        settings: Settings = request.app.state.settings
+    async def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
+        try:
+            content = clean_message(body.content)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         kb = _check_kb(request, body.kb)
         model = _check_model(request, body.model)
+        settings: Settings = request.app.state.settings
         think = body.think and _thinks(settings.ollama_url, model)
         if body.project and not any(p["name"] == body.project for p in projects.load(settings.data_dir)):
             raise HTTPException(status_code=400, detail="unknown project")
         if body.investigate and body.exec:
             raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
-        if body.investigate:
-            _require_room(request, conv_id, user["id"])
-            _save_survival(request, conv_id, user["id"], body.survival)
-            stream = start_invest(
-                settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model,
-                body.content,
-            )
-            return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
-        with connect(_db(request)) as conn:
-            conv = _own_conversation(conn, conv_id, user["id"])
-            count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
-            if count >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
-                raise HTTPException(status_code=400, detail="this chat is full; start a new one")
-            t = now()
-            cur = conn.execute(
-                "INSERT INTO messages(conversation_id, role, content, model, created_at) VALUES (?, 'user', ?, ?, ?)",
-                (conv_id, body.content, model, t),
-            )
-            user_msg_id = int(cur.lastrowid or 0)
-            conn.execute(
-                "UPDATE actions SET status = 'expired', context = '' WHERE conversation_id = ? AND status = 'pending'",
-                (conv_id,),
-            )
-            title = conv["title"]
-            if title == "New chat":
-                title = " ".join(body.content.split())[:60] or "New chat"
-            conn.execute(
-                "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
-                "project = ?, small_steps = ?, survival = ? WHERE id = ?",
-                (title, model, body.kb, int(body.exec), body.target_id, t, body.project, int(body.small_steps),
-                 int(body.survival), conv_id),
-            )
-        turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=body.content,
-                    project=body.project, small_steps=body.small_steps, survival=body.survival,
-                    data_dir=settings.data_dir)
-        if body.exec:
-            stream = start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id)
-        else:
-            stream = run_turn(settings.db_path, settings.ollama_url, kb, turn)
-        return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+        begin_or_409(conv_id)
+        try:
+            stream = _start_turn(request, user, conv_id, body, content, kb, model, think)
+        except Exception:
+            GATE.release(conv_id)
+            raise
+        return StreamingResponse(
+            pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+        )
+
+
+def _start_turn(
+    request: Request,
+    user: dict[str, Any],
+    conv_id: int,
+    body: MessageIn,
+    content: str,
+    kb: Any,
+    model: str,
+    think: bool,
+) -> Any:
+    settings: Settings = request.app.state.settings
+    if body.investigate:
+        _require_room(request, conv_id, user["id"])
+        _save_survival(request, conv_id, user["id"], body.survival)
+        return start_invest(
+            settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model, content,
+        )
+    user_msg_id = _store_user_turn(request, user["id"], conv_id, body, content, model)
+    turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=content,
+                project=body.project, small_steps=body.small_steps, survival=body.survival,
+                data_dir=settings.data_dir)
+    if body.exec:
+        return start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id)
+    return run_turn(settings.db_path, settings.ollama_url, kb, turn)
+
+
+def _store_user_turn(
+    request: Request, user_id: int, conv_id: int, body: MessageIn, content: str, model: str
+) -> int:
+    with connect(_db(request)) as conn:
+        conv = _own_conversation(conn, conv_id, user_id)
+        count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
+        if count >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
+            raise HTTPException(status_code=400, detail="this chat is full; start a new one")
+        t = now()
+        cur = conn.execute(
+            "INSERT INTO messages(conversation_id, role, content, model, created_at) VALUES (?, 'user', ?, ?, ?)",
+            (conv_id, content, model, t),
+        )
+        user_msg_id = int(cur.lastrowid or 0)
+        conn.execute(
+            "UPDATE actions SET status = 'expired', context = '' WHERE conversation_id = ? AND status = 'pending'",
+            (conv_id,),
+        )
+        title = conv["title"]
+        if title == "New chat":
+            title = " ".join(content.split())[:60] or "New chat"
+        conn.execute(
+            "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
+            "project = ?, small_steps = ?, survival = ? WHERE id = ?",
+            (title, model, body.kb, int(body.exec), body.target_id, t, body.project, int(body.small_steps),
+             int(body.survival), conv_id),
+        )
+    return user_msg_id
 
 
 def _save_survival(request: Request, conv_id: int, user_id: int, survival: bool) -> None:

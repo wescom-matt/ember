@@ -11,6 +11,7 @@ from ember import auth, ollama
 from ember.app import create_app
 from ember.config import Settings
 from ember.db import connect
+from ember.gate import GATE
 
 ADMIN_PW = "admin-pass-1234"
 USER_PW = "user-pass-12345"
@@ -83,6 +84,7 @@ def kb() -> FakeKB:
 def client(settings: Settings, fake_ollama: dict[str, Any], kb: FakeKB) -> TestClient:
     auth.THROTTLE.reset()
     auth.RECOVERY.reset()
+    GATE.reset()
     app = create_app(settings, kbs={"nomad": kb})
     with connect(settings.db_path) as conn:
         auth.create_user(conn, "matt", ADMIN_PW, is_admin=True)

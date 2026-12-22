@@ -9,10 +9,13 @@ automatically because every question queries Qdrant live.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Protocol
 
+from ember import config
 from ember.dev_kb import DevKB
+from ember.gate import ollama_slot
 from ember.httpjson import call_json
 from ember.parts import PartsKB
 from ember.radio_kb import RadioKB
@@ -26,6 +29,15 @@ MAX_QUERY_CHARS = 500
 MAX_SNIPPET_CHARS = 700
 DEFAULT_TOP_K = 4
 MAX_TOP_K = 8
+_PROFILE_TITLE = re.compile(r"^user\s+\S+", re.IGNORECASE)
+_PROFILE_PATH = re.compile(r"/users/\d+", re.IGNORECASE)
+_STOP = frozenset(
+    {
+        "a", "an", "the", "to", "of", "and", "or", "for", "in", "on", "at", "is", "it", "me", "my",
+        "we", "you", "i", "can", "could", "would", "should", "help", "please", "how", "what", "why",
+        "when", "who", "with", "from", "this", "that", "do", "does", "did", "fix",
+    }
+)
 
 
 class KnowledgeBase(Protocol):
@@ -47,7 +59,8 @@ class NomadKB:
 
     def _embed(self, query: str) -> list[float]:
         payload = {"model": NOMAD_EMBED_MODEL, "prompt": NOMAD_QUERY_PREFIX + query, "keep_alive": "5m"}
-        data = call_json(f"{self._ollama}/api/embeddings", payload, KB_TIMEOUT_SEC)
+        with ollama_slot():
+            data = call_json(f"{self._ollama}/api/embeddings", payload, KB_TIMEOUT_SEC)
         vector = data.get("embedding")
         if not isinstance(vector, list) or len(vector) != NOMAD_VECTOR_SIZE:
             raise RuntimeError("unexpected embedding size")
@@ -71,7 +84,50 @@ class NomadKB:
         result = call_json(url, payload, KB_TIMEOUT_SEC).get("result")
         if not isinstance(result, list):
             raise RuntimeError("Qdrant search returned no result list")
-        return _dedupe([_snippet(h) for h in result if isinstance(h, dict)], k)
+        snippets = [_snippet(h) for h in result if isinstance(h, dict)]
+        return _dedupe(_keep_hits(clean, snippets), k)
+
+
+def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop profile pages, empty snippets, and weak matches on vague queries."""
+    kept: list[dict[str, Any]] = []
+    words = _content_words(query)
+    vague = len(words) <= 2
+    for item in items[:12]:
+        if _low_signal(item):
+            continue
+        score = float(item.get("score") or 0.0)
+        if score < config.MIN_NOMAD_SCORE:
+            continue
+        if vague and not _overlaps(words, item):
+            continue
+        kept.append(item)
+    return kept
+
+
+def _low_signal(item: dict[str, Any]) -> bool:
+    title = str(item.get("title") or "")
+    path = str(item.get("path") or "")
+    text = str(item.get("text") or "").strip()
+    source = str(item.get("source") or "")
+    if not text:
+        return True
+    if _PROFILE_TITLE.match(title) or _PROFILE_PATH.search(path) or _PROFILE_PATH.search(source):
+        return True
+    blob = f"{title}\n{text[:240]}".casefold()
+    return "member for" in blob and "last seen" in blob
+
+
+def _content_words(query: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]{3,}", query.casefold())
+    return [w for w in words if w not in _STOP][:12]
+
+
+def _overlaps(words: list[str], item: dict[str, Any]) -> bool:
+    if not words:
+        return False
+    blob = f"{item.get('title', '')} {item.get('text', '')}".casefold()
+    return any(w in blob for w in words)
 
 
 def _dedupe(items: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:

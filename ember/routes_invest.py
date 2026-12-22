@@ -15,9 +15,11 @@ from pydantic import BaseModel, Field
 from ember import config, credmem
 from ember.db import audit, connect
 from ember.deps import User, _db, _own_conversation
+from ember.gate import GATE
 from ember.invest_classify import CATEGORY_LABEL, PRIVILEGED, WRITE, classify
 from ember.invest_db import clear_fp, load_flags, save_key, set_flags
 from ember.investigate import Plan, continue_after, plan_from, refuse_reason, state_from
+from ember.pump import begin_or_409, pump
 from ember.vault import Vault, VaultError, generate_ssh_key
 
 LOG = logging.getLogger("ember.investigate")
@@ -144,7 +146,7 @@ def register_invest_routes(app: FastAPI) -> None:
         return {"ok": True, "removed": removed}
 
     @app.post("/api/investigate/actions/{action_id}")
-    def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
+    async def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
         settings = request.app.state.settings
         vault: Vault = request.app.state.vault
         with connect(_db(request)) as conn:
@@ -167,12 +169,20 @@ def register_invest_routes(app: FastAPI) -> None:
                 raise HTTPException(status_code=409, detail="this command was already handled or has expired")
             if body.decision == "edit":
                 _save_edit(conn, action_id, command, plan)
+            conv_id = int(row["conversation_id"])
             state = state_from(
                 str(row["context"]), settings.db_path, settings.ollama_url, vault, user["id"],
-                int(row["conversation_id"]), int(row["after_message_id"]), settings.default_model,
+                conv_id, int(row["after_message_id"]), settings.default_model,
             )
-        stream = continue_after(state, action_id, body.decision != "deny", command, plan)
-        return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+        begin_or_409(conv_id)
+        try:
+            stream = continue_after(state, action_id, body.decision != "deny", command, plan)
+        except Exception:
+            GATE.release(conv_id)
+            raise
+        return StreamingResponse(
+            pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+        )
 
 
 def _own_action(conn: sqlite3.Connection, action_id: int, user_id: int) -> sqlite3.Row:

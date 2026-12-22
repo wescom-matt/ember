@@ -20,8 +20,10 @@ from ember.chat import Turn, _chunk_ref, _event, _retrieve, run_turn
 from ember.context import prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
+from ember.gate import GATE
 from ember.kb import KnowledgeBase
 from ember.prompts import system_prompt
+from ember.pump import begin_or_409, pump
 from ember.runner import cap, redact, run_local, run_ssh
 from ember.vault import Vault, VaultError
 
@@ -205,7 +207,7 @@ def register_user_exec_routes(app: FastAPI) -> None:
             return {"hosts": roles.chat_hosts(conn, conv_id)}
 
     @app.post("/api/actions/{action_id}/decide")
-    def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
+    async def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
         settings = request.app.state.settings
         with connect(_db(request)) as conn:
             preview = conn.execute(
@@ -227,8 +229,16 @@ def register_user_exec_routes(app: FastAPI) -> None:
         with connect(_db(request)) as conn:
             after = conn.execute("SELECT after_message_id FROM actions WHERE id = ?", (action_id,)).fetchone()
         ctx.after_message_id = int(after["after_message_id"])
-        stream = resume(ctx, action_id, body.run)
-        return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+        conv_id = ctx.conversation_id
+        begin_or_409(conv_id)
+        try:
+            stream = resume(ctx, action_id, body.run)
+        except Exception:
+            GATE.release(conv_id)
+            raise
+        return StreamingResponse(
+            pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+        )
 
 
 def register_admin_exec_routes(app: FastAPI) -> None:
