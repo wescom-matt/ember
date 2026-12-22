@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -172,6 +172,19 @@ CREATE TABLE IF NOT EXISTS user_repos (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email != '';
 """
 
+# Per-user durable notes. Passwords and keys are rejected before insert.
+SCHEMA_V7 = """
+CREATE TABLE IF NOT EXISTS user_memory (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_memory_user ON user_memory(user_id, id);
+"""
+
 # Investigate: toggles live on the chat. The SSH private key is encrypted.
 # Passwords typed in a chat are NOT stored in any of these tables.
 SCHEMA_V6 = """
@@ -271,8 +284,12 @@ def init_db(path: Path) -> None:
         _add_column(conn, "conversations", "invest_auto", "TEXT NOT NULL DEFAULT ''")
         _add_column(conn, "conversations", "cred_warned", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "survival", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "conversations", "host_pin", "TEXT NOT NULL DEFAULT 'auto'")
+        _add_column(conn, "actions", "duration_ms", "INTEGER")
+        _add_column(conn, "actions", "truncated", "INTEGER NOT NULL DEFAULT 0")
         conn.executescript(SCHEMA_V5)
         conn.executescript(SCHEMA_V6)
+        conn.executescript(SCHEMA_V7)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),
@@ -311,6 +328,9 @@ _ALLOWED_COLUMNS = {
     ("conversations", "invest_auto"),
     ("conversations", "cred_warned"),
     ("conversations", "survival"),
+    ("conversations", "host_pin"),
+    ("actions", "duration_ms"),
+    ("actions", "truncated"),
 }
 
 

@@ -307,7 +307,7 @@ def test_write_file_shows_diff_and_needs_confirm(
 def test_run_command_on_unset_radio_host(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     monkeypatch.setattr(agent, "stream_chat", ToolScript([("run_command", {"command": "ls", "on": "radio"}), "ok"]))
     ran: list[str] = []
-    monkeypatch.setattr(agent, "run_local", lambda c, t: ran.append(c) or RunResult(0, ""))
+    monkeypatch.setattr("ember.exec_cmd.run_local", lambda c, t: ran.append(c) or RunResult(0, ""))
     events = _send(exec_client, "list", exec_client.target_id)  # type: ignore[attr-defined]
     assert ran == [] and events[-1]["type"] == "done"
 

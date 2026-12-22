@@ -14,16 +14,32 @@ import json
 import logging
 import re
 import tempfile
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import budget, build_errors, code_index, config, notes, ollama, patching, printer, targets, tools
+from ember import (
+    budget,
+    build_errors,
+    code_index,
+    config,
+    credmem,
+    hostpick,
+    notes,
+    ollama,
+    patching,
+    printer,
+    targets,
+    toolparse,
+    tools,
+)
 from ember.budget import fit, plan
 from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
 from ember.db import connect, now
+from ember.exec_cmd import run_on_target
 from ember.gate import Cancelled, check_cancel
 from ember.ollama import stream_chat
 from ember.runner import (
@@ -34,8 +50,6 @@ from ember.runner import (
     fetch_file,
     push_file,
     redact,
-    run_local,
-    run_ssh,
 )
 from ember.vault import Vault, VaultError
 
@@ -68,6 +82,8 @@ class AgentCtx:
     step_results: list[str] = field(default_factory=list)
     base_system: str = ""
     step_text_at: int = 0
+    bad_tools: int = 0
+    host_pin: str = "auto"
 
 
 MAX_FILE_CHARS = 64_000
@@ -102,10 +118,11 @@ def tool_prompt(spec: TargetSpec | None, names: dict[str, str]) -> str:
         "One command at a time; read the result first. Check before changing: `command -v pio arduino-cli "
         "esptool.py chirpc`, ports `ls /dev/ttyUSB* /dev/ttyACM*`. Build: `pio run`, `arduino-cli compile`. "
         "Fixing: `journalctl -u NAME -n 100 --no-pager`, `systemctl status NAME`; to restart or install use "
-        "`sudo -n ...` (fails if a password is needed: then write a script for the user to run). "
+        "one `sudo ...` command. If sudo needs a password, ask the user to type sudo password in chat. "
         "Change existing files with edit_file (small SEARCH/REPLACE blocks; read the file first); write_file only "
         "for new files. The user sees a diff. Radio uploads are done on the Radio screen. "
-        "Flashing, installs, restarts and printer start/cancel ask the user. Never ask for passwords. "
+        "Flashing, installs, restarts, sudo and printer start/cancel ask the user. Never put a password "
+        "in a command. Be short and plain. Never claim a command ran unless the tool result says so. "
         f"At most {config.MAX_TOOL_STEPS} steps, then summarize."
     )
 
@@ -121,6 +138,7 @@ def target_home(spec: TargetSpec) -> str:
 def to_context(ctx: AgentCtx) -> str:
     data = {"messages": ctx.messages, "text": ctx.text, "thinking": ctx.thinking,
             "sources": ctx.sources, "step": ctx.step, "model": ctx.model, "think": ctx.think, "hosts": ctx.hosts,
+            "bad_tools": ctx.bad_tools, "host_pin": ctx.host_pin,
             **{k: getattr(ctx, k) for k in STATE_KEYS}}
     raw = json.dumps(data, ensure_ascii=False)
     if len(raw) > budget.scale(config.MAX_CONTEXT_CHARS, _window(ctx)):
@@ -146,19 +164,12 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.step_results = [str(x) for x in list(data.get("step_results") or [])[:MAX_PLAN_STEPS]]
     ctx.base_system = str(data.get("base_system") or "")
     ctx.step_text_at = int(data.get("step_text_at") or 0)
+    ctx.bad_tools = int(data.get("bad_tools") or 0)
+    ctx.host_pin = str(data.get("host_pin") or "auto")[:40]
 
 
-def _parse_call(call: Any) -> tuple[str, dict[str, Any]]:
-    fn = call.get("function") if isinstance(call, dict) else None
-    if not isinstance(fn, dict) or fn.get("name") not in TOOL_NAMES:
-        return "", {}
-    args = fn.get("arguments")
-    if isinstance(args, str):
-        try:
-            args = json.loads(args)
-        except json.JSONDecodeError:
-            return "", {}
-    return (str(fn["name"]), args) if isinstance(args, dict) else ("", {})
+def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
+    return toolparse.parse_call(call)
 
 
 @dataclass(frozen=True)
@@ -208,25 +219,16 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         kind = str(row["kind"] or "command")
     if kind == "notes":
         return _save_notes(ctx, action_id, mode, json.loads(row["payload"] or "{}"))
-    with connect(ctx.db_path) as conn:
-        try:
-            spec, secret = targets.resolve(conn, ctx.vault, int(row["target_id"]), for_commands=kind != "printer")
-        except (ValueError, VaultError) as exc:
-            spec, secret, err = None, None, str(exc)
+    spec, secret, err = _load_target(ctx, int(row["target_id"] or 0), kind)
     if not allowed or spec is None:
         status, text = ("blocked", "Command running is turned off.") if not allowed else ("failed", err)
         _finish(ctx, action_id, status, mode, None, text)
         return {"id": action_id, "status": status, "exit_code": None, "output": text}, f"error: {text}"
     payload = json.loads(row["payload"] or "{}")
-    if kind == "printer":
-        result = _run_printer(spec, secret.value if secret else "", payload)
-    elif kind == "write_file":
-        result = _write_file(spec, secret, str(payload.get("path")), str(payload.get("content")))
-    elif spec.kind == "local":
-        result = run_local(str(row["command"]), config.COMMAND_TIMEOUT_SEC)
-    else:
-        result = run_ssh(spec, secret, str(row["command"]), config.COMMAND_TIMEOUT_SEC)
-    secrets = [secret.value] if secret else []
+    started = time.monotonic()
+    result = _run_kind(ctx, spec, secret, kind, str(row["command"]), payload)
+    duration_ms = int((time.monotonic() - started) * 1000)
+    secrets = _held_secrets(ctx, secret)
     stored, for_model = _result_text(result, secrets, _window(ctx))
     if kind == "command":
         short = build_errors.trim(redact(result.output, secrets), result.exit_code, _source_lookup(ctx))
@@ -234,12 +236,45 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
             for_model = short
     del secret, secrets
     status = "ran" if result.exit_code is not None else "failed"
+    truncated = int(len(stored) < len(result.output or "") or "[chars cut]" in stored)
     with connect(ctx.db_path) as conn:
-        if result.new_fingerprint:
+        if result.new_fingerprint and spec.id:
             targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
-    _finish(ctx, action_id, status, mode, result.exit_code, stored)
-    event = {"id": action_id, "status": status, "exit_code": result.exit_code, "output": stored}
+    _finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated)
+    event = {"id": action_id, "status": status, "exit_code": result.exit_code, "output": stored,
+             "duration_ms": duration_ms, "truncated": bool(truncated),
+             "preview_chars": config.OUTPUT_PREVIEW_CHARS}
     return event, for_model
+
+
+def _load_target(ctx: AgentCtx, target_id: int, kind: str) -> tuple[TargetSpec | None, Any, str]:
+    if target_id <= 0 and kind != "printer":
+        return hostpick.implicit_local(), None, ""
+    with connect(ctx.db_path) as conn:
+        try:
+            spec, secret = targets.resolve(conn, ctx.vault, target_id, for_commands=kind != "printer")
+        except (ValueError, VaultError) as exc:
+            return None, None, str(exc)
+    return spec, secret, ""
+
+
+def _held_secrets(ctx: AgentCtx, secret: Any) -> list[str]:
+    ssh_pw, sudo_pw = credmem.snapshot(ctx.user_id, ctx.conversation_id)
+    values = credmem.secret_values(ssh_pw, sudo_pw)
+    if secret is not None and secret.value and secret.value not in values:
+        values.append(secret.value)
+    return values
+
+
+def _run_kind(
+    ctx: AgentCtx, spec: TargetSpec, secret: Any, kind: str, command: str, payload: dict[str, Any],
+) -> RunResult:
+    if kind == "printer":
+        return _run_printer(spec, secret.value if secret else "", payload)
+    if kind == "write_file":
+        return _write_file(spec, secret, str(payload.get("path")), str(payload.get("content")))
+    _ssh, sudo_password = credmem.snapshot(ctx.user_id, ctx.conversation_id)
+    return run_on_target(spec, secret, command, config.COMMAND_TIMEOUT_SEC, sudo_password)
 
 
 def _source_lookup(ctx: AgentCtx) -> Any:
@@ -309,11 +344,15 @@ def file_diff(spec: TargetSpec, secret: Any, path: str, content: str) -> str:
     return cap(text, MAX_DIFF_CHARS)
 
 
-def _finish(ctx: AgentCtx, action_id: int, status: str, mode: str, code: int | None, output: str) -> None:
+def _finish(
+    ctx: AgentCtx, action_id: int, status: str, mode: str, code: int | None, output: str,
+    duration_ms: int | None = None, truncated: int = 0,
+) -> None:
     with connect(ctx.db_path) as conn:
         conn.execute(
-            "UPDATE actions SET status = ?, mode = ?, exit_code = ?, output = ?, context = '', finished_at = ? "
-            "WHERE id = ?", (status, mode, code, output, now(), action_id),
+            "UPDATE actions SET status = ?, mode = ?, exit_code = ?, output = ?, context = '', finished_at = ?, "
+            "duration_ms = ?, truncated = ? WHERE id = ?",
+            (status, mode, code, output, now(), duration_ms, truncated, action_id),
         )
 
 
@@ -344,6 +383,8 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
         closer = getattr(stream, "close", None)
         if closer is not None:
             closer()
+    if not calls:
+        calls.extend(toolparse.calls_from_text("".join(step_text)))
     if calls:
         ctx.messages.append({"role": "assistant", "content": "".join(step_text), "tool_calls": calls[:1]})
 
@@ -371,11 +412,12 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
                {"action": action, "file": file_name}}
         return spec, act, risk
     on = str(args.get("on") or "chat")
-    target_id = ctx.target_id if on == "chat" else ctx.hosts.get(on, 0)
-    if not target_id:
-        raise ValueError(f"no {on} host is set; ask the user to pick one")
     with connect(ctx.db_path) as conn:
-        spec, secret = targets.resolve(conn, ctx.vault, target_id)
+        target_id = hostpick.resolve_on(conn, on, ctx.target_id, ctx.hosts)
+        if target_id <= 0:
+            spec, secret = hostpick.implicit_local(), None
+        else:
+            spec, secret = targets.resolve(conn, ctx.vault, target_id)
     if name == "edit_file":
         path = check_remote_path(str(args.get("path") or ""))
         old = read_file(spec, secret, path)
@@ -401,17 +443,21 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
     command = str(args.get("command") or "").strip()
     if not command or len(command) > config.MAX_COMMAND_CHARS:
         raise ValueError("invalid command")
+    if credmem.contains_secret(command, _held_secrets(ctx, secret)):
+        raise ValueError("the command contained a password")
     return spec, {"kind": "command", "command": command}, classify(command, spec.os, target_home(spec))
 
 
 def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
     """Classify and run (or pause on) one tool call. Returns (events, paused)."""
-    name, args = _parse_call(call)
+    name, args, parse_err = _parse_call(call)
     ctx.step += 1
     try:
-        if not name:
-            raise ValueError("unknown tool")
+        if parse_err or not name:
+            ctx.bad_tools += 1
+            raise ValueError(parse_err or toolparse.RETRY_HINT)
         spec, act, risk = _plan(ctx, name, args)
+        ctx.bad_tools = 0
     except (ValueError, VaultError, printer.PrinterError) as exc:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})
         return [], False
@@ -436,6 +482,9 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
                 calls: list[Any] = []
                 yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
                 if not calls or ctx.step >= config.MAX_TOOL_STEPS:
+                    break
+                if ctx.bad_tools >= config.MAX_BAD_TOOL_CALLS:
+                    ctx.messages.append({"role": "user", "content": toolparse.RETRY_HINT})
                     break
                 events, paused = _handle_call(ctx, calls[0])
                 yield from events
@@ -539,15 +588,19 @@ def _save_final(ctx: AgentCtx) -> None:
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (t, ctx.conversation_id))
 
 
-def resume(ctx: AgentCtx, action_id: int, run: bool) -> Iterator[bytes]:
-    """Continue a paused turn after the user clicks Run or Cancel."""
+def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "") -> Iterator[bytes]:
+    """Continue a paused turn after Approve, Run edited, or Deny."""
     with connect(ctx.db_path) as conn:
         row = conn.execute(
-            "SELECT target_name, command, reason, risk, risk_reasons, context, kind, diff FROM actions WHERE id = ?",
+            "SELECT target_name, command, reason, risk, risk_reasons, context, kind, diff, target_id "
+            "FROM actions WHERE id = ?",
             (action_id,),
         ).fetchone()
     from_context(ctx, row["context"])
-    card = {"id": action_id, "target": row["target_name"], "command": row["command"], "reason": row["reason"],
+    shown = str(row["command"])
+    if run and command.strip() and str(row["kind"] or "command") == "command":
+        shown = _apply_edit(ctx, action_id, command, int(row["target_id"] or 0))
+    card = {"id": action_id, "target": row["target_name"], "command": shown, "reason": row["reason"],
             "risk": row["risk"], "risk_reasons": [r for r in row["risk_reasons"].split("; ") if r],
             "kind": row["kind"], "diff": row["diff"]}
     tool_name = {"write_file": "write_file", "printer": "printer", "notes": "update_notes"}.get(
@@ -561,3 +614,22 @@ def resume(ctx: AgentCtx, action_id: int, run: bool) -> Iterator[bytes]:
         yield _event("action", action={**card, "status": "cancelled", "exit_code": None, "output": ""})
     ctx.messages.append({"role": "tool", "tool_name": tool_name, "content": for_model})
     yield from run_agent(ctx)
+
+
+def _apply_edit(ctx: AgentCtx, action_id: int, command: str, target_id: int) -> str:
+    text = command.strip()
+    if not text or "\x00" in text or len(text) > config.MAX_COMMAND_CHARS:
+        raise ValueError("invalid edited command")
+    secrets = _held_secrets(ctx, None)
+    if credmem.contains_secret(text, secrets):
+        raise ValueError("that command contains a password; take it out")
+    spec, _secret, err = _load_target(ctx, target_id, "command")
+    if spec is None:
+        raise ValueError(err or "target is missing")
+    risk = classify(text, spec.os, target_home(spec))
+    with connect(ctx.db_path) as conn:
+        conn.execute(
+            "UPDATE actions SET command = ?, risk = ?, risk_reasons = ? WHERE id = ?",
+            (text, risk.level, "; ".join(risk.reasons), action_id),
+        )
+    return text

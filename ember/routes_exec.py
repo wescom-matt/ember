@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ember import config, ollama, printer, projects, roles, targets, tools
+from ember import config, hostpick, memory, ollama, printer, projects, roles, targets, tools
 from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
 from ember.budget import fit, plan
 from ember.chat import Turn, _chunk_ref, _event, _retrieve, run_turn
@@ -30,7 +30,7 @@ from ember.vault import Vault, VaultError
 LOG = logging.getLogger("ember.exec")
 ACTION_COLS = (
     "id, after_message_id, target_name, command, reason, risk, risk_reasons, status, mode, exit_code, output, "
-    "kind, diff, created_at"
+    "kind, diff, created_at, duration_ms, truncated"
 )
 
 
@@ -66,7 +66,9 @@ class TargetPatch(BaseModel):
 
 
 class DecideIn(BaseModel):
-    run: bool
+    run: bool | None = None
+    decision: str = Field(default="", max_length=16)
+    command: str = Field(default="", max_length=config.MAX_COMMAND_CHARS)
 
 
 def list_actions(conn: sqlite3.Connection, conv_id: int) -> list[dict[str, Any]]:
@@ -79,6 +81,8 @@ def list_actions(conn: sqlite3.Connection, conv_id: int) -> list[dict[str, Any]]
         item = dict(r)
         item["target"] = item.pop("target_name")
         item["risk_reasons"] = [x for x in str(item["risk_reasons"]).split("; ") if x]
+        item["truncated"] = bool(item.get("truncated"))
+        item["preview_chars"] = config.OUTPUT_PREVIEW_CHARS
         out.append(item)
     return out
 
@@ -95,22 +99,23 @@ def _fallback(turn: Turn, kb: KnowledgeBase | None, request: Request, why: str) 
 
 
 def start_exec_turn(
-    request: Request, user_id: int, turn: Turn, kb: KnowledgeBase | None, target_id: int | None, after_id: int
+    request: Request, user_id: int, turn: Turn, kb: KnowledgeBase | None, target_id: int | None, after_id: int,
+    host_pin: str = "auto",
 ) -> Iterator[bytes]:
     settings = request.app.state.settings
     with connect(_db(request)) as conn:
         allowed = tools.exec_allowed(conn, user_id)
         hosts = roles.chat_hosts(conn, turn.conversation_id)
         names = {r: _target_name(conn, tid) for r, tid in hosts.items() if tid}
-        try:
-            spec, _secret = targets.resolve(conn, _vault(request), int(target_id or 0))
-            del _secret
-        except (ValueError, VaultError):
-            spec = None
+        pin = host_pin or "auto"
+        if target_id and pin == "auto":
+            pin = str(target_id)
+        picked_id, label, used = hostpick.pick(conn, pin, turn.question, target_id)
+        spec = _spec_for(conn, _vault(request), picked_id)
+        facts = memory.prompt_text(conn, user_id)
+        pills = hostpick.pill_choices(conn)
     if not allowed:
         return _fallback(turn, kb, request, "Command running is off (admin switch or your account). Answering only.")
-    if spec is None and not (hosts.get("radio") or hosts.get("build")):
-        return _fallback(turn, kb, request, "Pick a target or a radio/build host first. Answering only.")
     try:
         caps = ollama.model_capabilities(settings.ollama_url, turn.model)
     except RuntimeError:
@@ -120,9 +125,23 @@ def start_exec_turn(
         return _fallback(turn, kb, request, why)
     ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
                    after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
-                   data_dir=str(settings.data_dir))
+                   data_dir=str(settings.data_dir), host_pin=used)
     prompt = tool_prompt(spec, names) + projects.prompt_text(settings.data_dir, turn.project)
-    return _exec_stream(ctx, kb, turn, prompt)
+    if facts:
+        prompt = f"{prompt}\n\n{facts}"
+    host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
+    return _exec_stream(ctx, kb, turn, prompt, host)
+
+
+def _spec_for(conn: Any, vault: Vault, target_id: int) -> Any:
+    if target_id <= 0:
+        return hostpick.implicit_local()
+    try:
+        spec, secret = targets.resolve(conn, vault, target_id)
+        del secret
+        return spec
+    except (ValueError, VaultError):
+        return hostpick.implicit_local()
 
 
 def _target_name(conn: sqlite3.Connection, target_id: int) -> str:
@@ -130,7 +149,11 @@ def _target_name(conn: sqlite3.Connection, target_id: int) -> str:
     return str(row["name"]) if row else ""
 
 
-def _exec_stream(ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: str) -> Iterator[bytes]:
+def _exec_stream(
+    ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: str, host: dict[str, Any] | None = None,
+) -> Iterator[bytes]:
+    if host is not None:
+        yield _event("host", **host)
     if kb is not None:
         yield _event("status", text=f"Searching {kb.label}…")
     hits, context, kb_error = _retrieve(kb, turn.question)
@@ -178,6 +201,30 @@ def _claim_action(conn: sqlite3.Connection, action_id: int, user_id: int) -> sql
     return claimed
 
 
+def _check_edit_command(conn: sqlite3.Connection, action_id: int, user_id: int, command: str) -> None:
+    text = command.strip()
+    if not text or "\x00" in text:
+        raise HTTPException(status_code=400, detail="type the command to run")
+    row = conn.execute(
+        "SELECT kind FROM actions WHERE id = ? AND user_id = ?", (action_id, user_id),
+    ).fetchone()
+    if row is None or str(row["kind"] or "command") != "command":
+        raise HTTPException(status_code=400, detail="only a shell command can be edited")
+
+
+def _decide_run(body: DecideIn) -> tuple[bool, str]:
+    decision = (body.decision or "").strip().lower()
+    if decision:
+        if decision not in ("approve", "deny", "edit"):
+            raise HTTPException(status_code=400, detail="decision must be approve, edit, or deny")
+        if decision == "edit" and not body.command.strip():
+            raise HTTPException(status_code=400, detail="type the command to run")
+        return decision != "deny", body.command if decision == "edit" else ""
+    if body.run is None:
+        raise HTTPException(status_code=400, detail="run or decision is required")
+    return bool(body.run), ""
+
+
 def register_user_exec_routes(app: FastAPI) -> None:
     @app.get("/api/targets")
     def user_targets(user: User, request: Request) -> dict[str, Any]:
@@ -185,8 +232,9 @@ def register_user_exec_routes(app: FastAPI) -> None:
             caps = tools.capabilities(conn, user["id"])
             items = targets.list_targets(conn, enabled_only=True) if caps["can_exec"] else []
             active = {r: roles.global_active(conn, r) for r in roles.ACTIVE_ROLES}
+            pills = hostpick.pill_choices(conn) if caps["can_exec"] else [{"id": "auto", "label": "Auto"}]
         public = [{k: t[k] for k in ("id", "name", "kind", "os", "host", "roles")} for t in items]
-        return {"targets": public, "active": active, **caps}
+        return {"targets": public, "active": active, "hosts": pills, **caps}
 
     @app.get("/api/conversations/{conv_id}/hosts")
     def chat_hosts(conv_id: int, user: User, request: Request) -> dict[str, Any]:
@@ -217,13 +265,16 @@ def register_user_exec_routes(app: FastAPI) -> None:
             ).fetchone()
             if preview is not None and str(preview["kind"] or "") == "investigate":
                 raise HTTPException(status_code=409, detail="this command uses the Investigate buttons")
-            if body.run and not tools.exec_allowed(conn, user["id"]):
+            run, edited = _decide_run(body)
+            if run and not tools.exec_allowed(conn, user["id"]):
                 raise HTTPException(status_code=403, detail="command running is turned off")
+            if edited:
+                _check_edit_command(conn, action_id, user["id"], edited)
             row = _claim_action(conn, action_id, user["id"])
             _own_conversation(conn, int(row["conversation_id"]), user["id"])
             model = str(json.loads(row["context"]).get("model") or settings.default_model)
             think = bool(json.loads(row["context"]).get("think"))
-            audit(conn, user["id"], "command_confirmed" if body.run else "command_cancelled", f"action={action_id}")
+            audit(conn, user["id"], "command_confirmed" if run else "command_cancelled", f"action={action_id}")
         ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user["id"],
                        int(row["conversation_id"]), 0, model, think, int(row["target_id"] or 0))
         with connect(_db(request)) as conn:
@@ -232,7 +283,7 @@ def register_user_exec_routes(app: FastAPI) -> None:
         conv_id = ctx.conversation_id
         begin_or_409(conv_id)
         try:
-            stream = resume(ctx, action_id, body.run)
+            stream = resume(ctx, action_id, run, edited)
         except Exception:
             GATE.release(conv_id)
             raise

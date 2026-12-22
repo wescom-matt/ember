@@ -107,7 +107,9 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
 
 
 # Raise on a faster machine or a better model; no code change needed.
-MAX_TOOL_STEPS = _env_int("EMBER_MAX_TOOL_STEPS", 4, 1, 32)
+MAX_TOOL_STEPS = _env_int("EMBER_MAX_TOOL_STEPS", 8, 1, 32)
+MAX_BAD_TOOL_CALLS = 2
+OUTPUT_PREVIEW_CHARS = 400
 
 
 @dataclass(frozen=True)

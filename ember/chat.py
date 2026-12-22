@@ -15,6 +15,7 @@ from ember.context import prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
+from ember.memory import for_conversation
 from ember.ollama import stream_chat
 from ember.prompts import system_prompt
 
@@ -120,6 +121,7 @@ def _prepare_turn(
     if turn.data_dir is None:
         with connect(db_path) as conn:
             messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
+            _inject_memory(conn, turn.conversation_id, messages)
         return hits, messages, events
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
@@ -130,7 +132,16 @@ def _prepare_turn(
     if prep.summarized:
         events.append(_event("notice", text="Older messages were summarized to fit the model's memory."))
     events.append(_event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks]))
+    with connect(db_path) as conn:
+        _inject_memory(conn, turn.conversation_id, prep.messages)
     return hits, prep.messages, events
+
+
+def _inject_memory(conn: Any, conversation_id: int, messages: list[dict[str, Any]]) -> None:
+    block = for_conversation(conn, conversation_id)
+    if not block or not messages:
+        return
+    messages[0]["content"] = f"{messages[0]['content']}\n\n{block}"
 
 
 def _stream_reply(

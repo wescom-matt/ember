@@ -33,6 +33,7 @@ from ember.invest_classify import (
 )
 from ember.invest_db import load_flags, load_fp, load_key, save_fp, set_warned
 from ember.invest_run import perform
+from ember.memory import for_conversation
 from ember.prompts import SURVIVAL_PROMPT
 from ember.runner import cap
 from ember.vault import Vault, VaultError
@@ -255,6 +256,10 @@ def _survival_on(state: InvestState) -> bool:
 
 def _invest_system(state: InvestState, live: Live) -> str:
     base = PROMPT + _status(live)
+    with connect(state.db_path) as conn:
+        facts = for_conversation(conn, state.conv_id)
+    if facts:
+        base = f"{base}\n{facts}"
     if _survival_on(state):
         return f"{SURVIVAL_PROMPT}\n{base}\nStill reply with one JSON object only."
     return base

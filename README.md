@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.10.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.11.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -109,8 +109,8 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 - **Tailscale (later):** this will be set up when you're home with the P1. It needs sudo and your Tailscale login. Ember stays the same; Tailscale only adds a private route to it from away. ColdBoot doesn't install or change Tailscale.
 
 **The screen**
-- **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Account**, **Change password**.
-- **Chat box:** pick the model (each one shows its size and a short label), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
+- **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Memory**, **Account**, **Change password**.
+- **Chat box:** pick the model (each one shows its size and a short label), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
 **The `ember` command (on the P1)**
@@ -178,10 +178,10 @@ Ember never installs anything on other computers by itself. Their tools come fro
 
 ## 6. Running commands safely
 
-In a chat, tick **Commands**, pick a target and ask. The model must support tools; the default `qwen3.5-9b-4k` does.
+When Command running is on, plain chat can use the local P1 and any enabled saved SSH computer. Ask in ordinary words (“check disk usage on the P1”, “log into Mint and check its logs”). The host pill shows Auto or the pinned computer. Tick **Commands** only if you want the old target dropdown. The model must support tools; the default `qwen3.5-9b-4k` does.
 
 - **Safe commands** (read-only, like `ls`, `cat`, `journalctl`, `systemctl status`) run straight away.
-- **Risky commands** show a card with the reason and wait for **Run** or **Cancel**. Risky includes:
+- **Risky commands** show a card with the host, the exact command, and the reason, then wait for **Approve**, **Edit / Run edited**, or **Deny**. Risky includes:
   - recursive delete, `dd`, `mkfs`, shutdown or reboot
   - `sudo`, package installs, recursive chmod or chown
   - writes outside your home folder, command substitution
@@ -191,11 +191,14 @@ In a chat, tick **Commands**, pick a target and ask. The model must support tool
   - PowerShell `Remove-Item -Recurse`, `Format-*`, `Stop-Computer`
   - anything unknown or that can't be parsed
 - Limits:
-  - 4 actions per reply
+  - 8 actions per reply
   - 120 seconds per command
   - commands up to 2,000 characters
   - output stored up to 8,000 characters; the model sees 2,500
+- Each command card shows the host, command, exit code, duration, and stdout/stderr. Long output is shortened until you expand it.
 - Known secrets are removed from output, and passwords and keys never reach the AI model.
+- Password `sudo` works on the P1 and on SSH computers. Type `sudo password: …` in the chat. Ember refuses the first time, then keeps it in memory for that chat only and passes it to `sudo -S` on stdin.
+- **Memory** (sidebar) stores short facts for this account: hardware roles, SSH quirks, standing rules. Ember adds them to later chats. Notes stay in the local SQLite database. Passwords and keys are rejected.
 
 ### 6.1 Investigate this computer or another one
 
@@ -209,7 +212,7 @@ Turn on **Investigate** under the chat box. Use it for “look at this computer�
 - Every signed-in account can use Investigate. It does not use the Command running switch.
 - Up to 8 steps, then Ember stops and summarizes. Looking around is limited to about 45 seconds, a network scan to about 3 minutes.
 
-No new settings in `ember.env`. The database updates itself to schema 6 on startup. No extra packages: SSH uses the library Ember already has (`paramiko`), not `sshpass`. `nmap` is already on the P1. Mounting a USB disk uses `udisksctl` when it is installed; if that command fails, Ember shows the error. `nmap -sn` and `nmap -sT` do not need root. A SYN scan (`nmap -sS`) does.
+No new settings in `ember.env`. The database updates itself to schema 7 on startup. No extra packages: SSH uses the library Ember already has (`paramiko`), not `sshpass`. `nmap` is already on the P1. Mounting a USB disk uses `udisksctl` when it is installed; if that command fails, Ember shows the error. `nmap -sn` and `nmap -sT` do not need root. A SYN scan (`nmap -sS`) does.
 
 Sudo from the Ember service needs the unit change in `deploy/ember.service` (`NoNewPrivileges` removed). On a machine that is already installed, copy that file to `~/.config/systemd/user/ember.service`, then `systemctl --user daemon-reload` and `ember restart`. Until then, sudo fails and Ember shows the error; looking around still works.
 
@@ -218,7 +221,7 @@ Sudo from the Ember service needs the unit change in `deploy/ember.service` (`No
 Ask Ember to fix or set up something in a chat with **Commands** on. It will:
 - **read logs** with `journalctl -u NAME` and status commands (safe, automatic)
 - **edit files** with `write_file`. This always shows a Confirm card with the exact diff. The old file is kept as `<file>.bak-ember`.
-- **restart services** and **install packages**. These are always confirmed. Sudo only works where `sudo -n` is allowed without a password. Otherwise Ember gives you the commands to run yourself.
+- **restart services** and **install packages**. These are always confirmed. If sudo needs a password, type `sudo password: …` in the chat (see section 6).
 
 ## 8. Radio programming (CHIRP)
 
@@ -669,6 +672,7 @@ EMBER_DEV=1 ./install.sh
   - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
   - `gate.py`, `pump.py`, `textcheck.py`: one reply at a time, cancel/timeouts, and message cleaning
   - `investigate.py`, `invest_classify.py`, `invest_run.py`, `credmem.py`, `model_labels.py`: Investigate mode and model picker labels
+  - `hostpick.py`, `memory.py`, `toolparse.py`, `exec_cmd.py`, `routes_memory.py`: unified host routing, local memory, 9B tool-call recovery, password sudo
   - `codework.py`, `routes_code.py`: the Code tab (plan, one step, commit and push)
   - `static/`: the web page, including `workshop.js` and `code.js`
 - `coldboot.sh` and `coldboot/` (pins, models, `buildhost/` installers, `parts-scad/`, `parts-seed.json`, `projects-seed.json`, `projects_cache.py`, `outpost2-template/`)
@@ -696,3 +700,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.10.0 | Context size read from the model and output limits scaled to it; precise sampling for tool work; curl, wget, awk, sed and program-running flags need a confirm unless plainly read-only. |
 | 0.10.1 | One reply at a time per chat; Stop/refresh closes the Ollama stream; idle and wall-clock timeouts; safer handling of empty or odd prompts; weak Nomad hits such as user-profile pages are dropped. |
 | 0.10.2 | A dropped mobile stream no longer cancels a long reply; only Stop does. Failed logins keep their audit rows. Auth hashes and mobile form errors are cleaned up. |
+| 0.11.0 | Unified chat can work on the P1 or a saved SSH computer without toggling modes. Host pill, inline command cards, Approve/Edit/Deny, password sudo on every target, and local Memory notes. Schema 7. |

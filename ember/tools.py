@@ -17,14 +17,14 @@ from ember.db import get_setting, set_setting
 
 EXEC_KEY = "exec_enabled"
 
-ON_HOST = {"type": "string", "enum": ["chat", "radio", "build"],
-           "description": "Which computer: chat (this chat's target), radio (radio host), build (build host)"}
+ON_HOST = {"type": "string",
+           "description": "Which computer: chat (active host), local, a saved name such as Mint, radio, or build"}
 
 RUN_COMMAND_TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
         "name": "run_command",
-        "description": "Run one shell command (bash on Linux, PowerShell on Windows). Risky ones wait for the user.",
+        "description": "Run one shell command. Read-only may run now. Changes and sudo wait for Approve.",
         "parameters": {
             "type": "object",
             "properties": {

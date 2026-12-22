@@ -108,6 +108,7 @@
       <button id="code-btn" class="btn ghost wide left">Code</button>
       <button id="ws-btn" class="btn ghost wide left">Workshop: radio, printer, parts, projects</button>
       <button id="admin-btn" class="btn ghost wide left hidden">Users &amp; admin</button>
+      <button id="memory-btn" class="btn ghost wide left">Memory</button>
       <button id="account-btn" class="btn ghost wide left">Account</button>
       <button id="pw-btn" class="btn ghost wide left">Change password</button>
       <div class="me-row"><span id="me-name" class="me-name"></span><button id="logout-btn" class="btn ghost small">Sign out</button></div>
@@ -136,7 +137,8 @@
           <select id="kb-select" title="Knowledge base"></select>
           <label class="toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
           <label class="toggle survival" title="Survival / Recovery: worst-case off-grid recovery. Direct field-expedient designs."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
-          <label id="exec-wrap" class="toggle exec hidden" title="Let Ember run commands on the selected target"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
+          <select id="host-pill" class="host-pill hidden" title="Which computer Ember is acting on"></select>
+          <label id="exec-wrap" class="toggle exec hidden" title="Pin Commands mode to the target dropdown"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
           <select id="target-select" class="hidden" title="Where commands run"></select>
           <label id="invest-wrap" class="toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
           <select id="project-select" title="Project: loads its notes and relevant code"></select>
@@ -276,6 +278,18 @@
     <table class="users"><thead><tr><th>Role</th><th>Default</th><th>This chat</th></tr></thead><tbody id="hs-body"></tbody></table>
   </section>
   <p id="ws-msg" class="muted small-text" role="status"></p>
+</dialog>
+
+<dialog id="memory-dlg" class="dlg">
+  <div class="dlg-head"><h3>Memory</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <p class="muted small-text">Facts Ember remembers across chats. Stored only on this computer. Do not put passwords or keys here.</p>
+  <div id="memory-list"></div>
+  <form id="memory-form" class="add-user">
+    <input id="mem-title" placeholder="title (e.g. P1 role)" maxlength="80" required>
+    <input id="mem-body" placeholder="note" maxlength="400" required>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+  <p id="memory-msg" class="muted small-text" role="status"></p>
 </dialog>
 
 <dialog id="account-dlg" class="dlg">
