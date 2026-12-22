@@ -94,7 +94,7 @@ def cmd_serve() -> int:
         ssl_keyfile=key or None,
         proxy_headers=False,
         server_header=False,
-        access_log=False,
+        access_log=False,  # app middleware logs method/path/status/ip only
         timeout_keep_alive=10,
         limit_concurrency=32,
     )

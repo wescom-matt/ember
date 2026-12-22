@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, NoReturn
 
 from ember.config import (
     MAX_HTTP_BYTES,
@@ -56,11 +57,19 @@ def _set_read_timeout(response: Any, timeout_sec: float) -> None:
         sock.settimeout(timeout_sec)
 
 
+_CLOSED_READ = (OSError, ValueError, AttributeError, http.client.IncompleteRead, http.client.HTTPException)
+
+
 def _close_response(response: Any) -> None:
     try:
         response.close()
-    except OSError:
+    except (OSError, ValueError, AttributeError):
         return
+
+
+def _raise_read_error(exc: BaseException, prefix: str) -> NoReturn:
+    check_cancel()
+    raise RuntimeError(f"{prefix}: {exc}") from exc
 
 
 def _open(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> Any:
@@ -92,9 +101,8 @@ def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> byt
             if time.monotonic() - last > idle_sec:
                 raise RuntimeError("request timed out") from None
             continue
-        except OSError as exc:
-            check_cancel()
-            raise RuntimeError(f"request failed: {exc}") from exc
+        except _CLOSED_READ as exc:
+            _raise_read_error(exc, "request failed")
         if not piece:
             return b"".join(chunks)
         last = time.monotonic()
@@ -168,9 +176,8 @@ def _read_ndjson(response: Any, idle_sec: int, wall_sec: int, max_lines: int) ->
             if time.monotonic() - last > idle_sec:
                 raise RuntimeError("request timed out") from None
             continue
-        except OSError as exc:
-            check_cancel()
-            raise RuntimeError(f"stream failed: {exc}") from exc
+        except _CLOSED_READ as exc:
+            _raise_read_error(exc, "stream failed")
         if not line:
             return
         last = time.monotonic()

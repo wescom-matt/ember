@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.10.1** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.10.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -695,3 +695,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.9.0 | Investigate mode (this computer or any SSH host, approve each command, read-only until Allow changes, chat passwords kept in memory only) and model picker labels (size from Ollama plus a short label). Schema 6. |
 | 0.10.0 | Context size read from the model and output limits scaled to it; precise sampling for tool work; curl, wget, awk, sed and program-running flags need a confirm unless plainly read-only. |
 | 0.10.1 | One reply at a time per chat; Stop/refresh closes the Ollama stream; idle and wall-clock timeouts; safer handling of empty or odd prompts; weak Nomad hits such as user-profile pages are dropped. |
+| 0.10.2 | A dropped mobile stream no longer cancels a long reply; only Stop does. Failed logins keep their audit rows. Auth hashes and mobile form errors are cleaned up. |

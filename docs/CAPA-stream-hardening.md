@@ -22,7 +22,7 @@ Earlier in the same chat, the vague question `can you help me fix a system?` ret
 
 - One in-flight turn per conversation (`ember.gate.TurnGate`). A second send, including an identical resend, returns HTTP 409 with a Stop/wait message and does not insert another user row.
 - One process-wide Ollama slot. A second chat waits briefly, then fails with a busy error instead of opening another upstream stream.
-- `POST /api/conversations/{id}/stop` plus disconnect detection cancel the turn, close the Ollama socket, and release the lock.
+- `POST /api/conversations/{id}/stop` cancels the turn, closes the Ollama socket, and releases the lock. A dropped browser stream does not cancel generation.
 - Stream reads poll about once a second, honor cancel, keep the idle timeout, and add a 600 s wall-clock timeout.
 - `finally` paths always close generators, save a partial reply or `_(stopped)_` / error stub, and release locks.
 - The composer ignores a second click while a send is starting, Stop calls the server, and a refresh of a busy chat shows “Still answering… Press Stop to cancel.”
@@ -33,7 +33,7 @@ Earlier in the same chat, the vague question `can you help me fix a system?` ret
 
 1. At most one generation may run for a conversation. Acquire the lock before inserting the user message.
 2. At most one Ember→Ollama chat/embed/complete call may run at a time on this single-slot host.
-3. Stop, abort, refresh, tab close, and disconnect must set cancel and close the upstream socket. Do not keep generating in the background.
+3. Only explicit Stop (or idle/wall-clock timeout) may cancel generation and close the upstream socket. A browser disconnect, refresh, or tab close must let the turn finish and save; the client reloads or polls the busy chat.
 4. Every stream path (chat, Commands, Investigate, action resume) must release the conversation lock in `finally`, including error and timeout paths.
 5. Every Ollama stream needs an idle timeout **and** a wall-clock timeout. A slow trickle must not run forever.
 6. A hung, cancelled, or failed turn must still leave a saved assistant stub so history stays paired and the chat is usable.
@@ -45,7 +45,7 @@ Earlier in the same chat, the vague question `can you help me fix a system?` ret
 ## Manual P1 verification
 
 1. Open a chat, send a prompt, and immediately click Send again. The second click must Stop or be ignored. The chat must not show two live replies.
-2. Send a prompt, refresh the page while it is writing. The chat should show the still-answering state with Stop, or the saved partial/stopped reply. A new send must work after Stop.
+2. Send a prompt, refresh the page while it is writing. Generation should keep running. The chat should show the still-answering state with Stop, then the saved reply. A new send must work after Stop or after the reply finishes.
 3. Open the same chat in a second tab and send while the first tab is waiting. The second tab must get the busy message, not a second Ollama stream.
 4. Click Stop mid-reply. Within a couple of seconds Ollama should drop the `:11434` connection (`ss -tn | grep 11434`), and the chat should accept a new message.
 5. Ask `can you help me fix a system?` with Nomad selected. Sources must not include a `User …` profile page. If nothing relevant remains, the reply should proceed without those sources.

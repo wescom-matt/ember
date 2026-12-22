@@ -112,13 +112,13 @@ def _room_for_user(conn: sqlite3.Connection) -> None:
 
 def _name_free(conn: sqlite3.Connection, name: str) -> None:
     if conn.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone():
-        raise ValueError("that username is taken")
+        raise ValueError("that username is taken. Sign in, or use Forgot password.")
 
 
 def _email_free(conn: sqlite3.Connection, email: str, user_id: int) -> None:
     row = conn.execute("SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id)).fetchone()
     if row is not None:
-        raise ValueError("that email is already used")
+        raise ValueError("that email is already used. Sign in, or use Forgot username.")
 
 
 def gate(ip: str, subject: str) -> None:
@@ -347,7 +347,7 @@ def _write_profile(
             (name, email, target, int(see_all), user_id),
         )
     except sqlite3.IntegrityError as exc:
-        raise ValueError("that email is already used") from exc
+        raise ValueError("that email is already used. Sign in, or use Forgot username.") from exc
 
 
 def _replace_repos(conn: sqlite3.Connection, user_id: int, names: list[str]) -> None:

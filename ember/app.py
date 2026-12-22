@@ -97,15 +97,24 @@ def register_auth_routes(app: FastAPI) -> None:
     @app.post("/api/login")
     def login(body: LoginIn, request: Request, response: Response) -> dict[str, Any]:
         settings: Settings = request.app.state.settings
+        fail = ""
+        issued = ""
+        username = ""
+        is_admin = False
         with connect(_db(request)) as conn:
             try:
                 row = auth.authenticate(conn, body.username, body.password)
             except auth.AuthError as exc:
-                raise HTTPException(status_code=401, detail=str(exc)) from exc
-            token = auth.new_session(conn, int(row["id"]))
-            audit(conn, int(row["id"]), "login_ok")
-        set_session_cookie(response, token, settings.secure_cookies)
-        return {"username": row["username"], "is_admin": bool(row["is_admin"])}
+                fail = str(exc)
+            else:
+                issued = auth.new_session(conn, int(row["id"]))
+                audit(conn, int(row["id"]), "login_ok")
+                username = str(row["username"])
+                is_admin = bool(row["is_admin"])
+        if fail:
+            raise HTTPException(status_code=401, detail=fail)
+        set_session_cookie(response, issued, settings.secure_cookies)
+        return {"username": username, "is_admin": is_admin}
 
     @app.post("/api/logout")
     def logout(request: Request, response: Response) -> dict[str, bool]:
@@ -396,6 +405,20 @@ def _apply_user_patch(conn: sqlite3.Connection, user_id: int, body: UserPatch) -
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _client_ip(request: Request) -> str:
+    if request.client is None or not request.client.host:
+        return "unknown"
+    return request.client.host[:64]
+
+
+def _log_http(request: Request, status: int) -> None:
+    """Log method, path, status, and client IP. Never bodies, cookies, or tokens."""
+    path = request.url.path[:200]
+    if not path.startswith("/api/") and path != "/":
+        return
+    LOG.info("http method=%s path=%s status=%s ip=%s", request.method, path, status, _client_ip(request))
+
+
 def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) -> FastAPI:
     init_db(settings.db_path)
     app = FastAPI(title="Ember", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
@@ -409,7 +432,9 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     async def guard(request: Request, call_next: Any) -> Response:
         is_write = request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD")
         if is_write and request.headers.get(CSRF_HEADER) != "1":
-            return JSONResponse({"detail": "missing request header"}, status_code=403)
+            denied = JSONResponse({"detail": "missing request header"}, status_code=403)
+            _log_http(request, 403)
+            return denied
         response: Response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -417,6 +442,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
         response.headers["X-Frame-Options"] = "DENY"
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
+        _log_http(request, response.status_code)
         return response
 
     @app.get("/api/version")

@@ -7,6 +7,19 @@
   var questions = [];
   var CARDS = { "login-form": "", "signup-form": "#create-account", "forgot-pw-form": "#forgot-password", "forgot-user-form": "#forgot-username" };
 
+  function showAuthError(id, text) {
+    var node = $(id);
+    if (!node) return;
+    node.textContent = text;
+    if (node.scrollIntoView) node.scrollIntoView({ block: "nearest" });
+  }
+
+  function clearAuthHash() {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+
   function showCard(id) {
     Object.keys(CARDS).forEach(function (formId) {
       $(formId).classList.toggle("hidden", formId !== id);
@@ -76,8 +89,8 @@
       $("su-pass").value = "";
       $("su-answer").value = "";
       return api("GET", "/api/me");
-    }).then(function (me) { return U.showApp(me); }, function (err) {
-      $("signup-error").textContent = err.message;
+    }).then(function (me) { clearAuthHash(); return U.showApp(me); }, function (err) {
+      showAuthError("signup-error", err.message);
     });
   }
 
@@ -90,7 +103,7 @@
         $("fp-step2").classList.remove("hidden");
         $("fp-submit").textContent = "Set new password";
         $("fp-answer").focus();
-      }, function (err) { $("fp-error").textContent = err.message; });
+      }, function (err) { showAuthError("fp-error", err.message); });
       return;
     }
     api("POST", "/api/recover/password", {
@@ -102,7 +115,7 @@
       $("fp-submit").textContent = "Continue";
       go("", "login-form");
       $("login-error").textContent = "Password changed. Sign in with the new one.";
-    }, function (err) { $("fp-error").textContent = err.message; });
+    }, function (err) { showAuthError("fp-error", err.message); });
   }
 
   function forgotUsername(ev) {
@@ -115,14 +128,14 @@
         $("fu-step2").classList.remove("hidden");
         $("fu-submit").textContent = "Show username";
         $("fu-answer").focus();
-      }, function (err) { $("fu-error").textContent = err.message; });
+      }, function (err) { showAuthError("fu-error", err.message); });
       return;
     }
     api("POST", "/api/recover/username", { email: $("fu-email").value.trim(), answer: $("fu-answer").value }).then(function (data) {
       $("fu-answer").value = "";
       $("fu-result").textContent = "Username: " + data.username;
       $("fu-submit").classList.add("hidden");
-    }, function (err) { $("fu-error").textContent = err.message; });
+    }, function (err) { showAuthError("fu-error", err.message); });
   }
 
   function fillIdentity(sel, identities, current) {
