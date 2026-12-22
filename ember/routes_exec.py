@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from ember import config, followup, hostpick, memory, ollama, printer, projects, roles, targets, taskstate, tools
 from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
 from ember.budget import fit, plan
-from ember.chat import Turn, _chunk_ref, _event, _retrieve, kb_query_for, run_turn
+from ember.chat import Turn, _chunk_ref, _event, _retrieve, attach_and_strip, kb_query_for, run_turn
 from ember.context import pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
@@ -128,7 +128,7 @@ def start_exec_turn(
     ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
                    after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
                    data_dir=str(settings.data_dir), host_pin=used, question=turn.question,
-                   commands_on=commands_on, offer_tools=use_tools)
+                   commands_on=commands_on, offer_tools=use_tools, vision=turn.vision)
     prompt = ""
     if use_tools:
         prompt = tool_prompt(spec, names) + projects.prompt_text(settings.data_dir, turn.project)
@@ -180,6 +180,7 @@ def _exec_stream(
         window = ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
         ctx.base_system = fit(system, plan(ctx.model, window).chars("system"))
         yield from begin_small_steps(ctx, turn.question)
+        ctx.messages = attach_and_strip(ctx.db_path, turn, ctx.messages)
     else:
         if turn.project:
             yield _event("status", text=f"Loading {turn.project} notes and code…")
@@ -190,7 +191,7 @@ def _exec_stream(
         if prep.summarized:
             yield _event("notice", text="Older messages were summarized to fit the model's memory.")
         yield _event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks])
-        ctx.messages = prep.messages
+        ctx.messages = attach_and_strip(ctx.db_path, turn, prep.messages)
     yield _event("status", text="Working…")
     yield from run_agent(ctx)
 

@@ -90,7 +90,7 @@ class NomadKB:
 
 
 def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Drop profile pages, empty snippets, and weak matches on vague queries."""
+    """Drop profile pages, empty snippets, weak scores, and off-topic borderline hits."""
     kept: list[dict[str, Any]] = []
     words = _content_words(query)
     vague = len(words) <= 2
@@ -100,10 +100,21 @@ def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         score = float(item.get("score") or 0.0)
         if score < config.MIN_NOMAD_SCORE:
             continue
-        if vague and not _overlaps(words, item):
+        overlap = _overlap_count(words, item)
+        if vague and overlap < 1:
+            continue
+        if score < config.BORDERLINE_NOMAD_SCORE and not _borderline_ok(words, overlap):
             continue
         kept.append(item)
     return kept
+
+
+def _borderline_ok(words: list[str], overlap: int) -> bool:
+    """Borderline scores stay only with real lexical overlap, stronger on longer queries."""
+    if not words:
+        return False
+    need = 2 if len(words) >= 3 else 1
+    return overlap >= need
 
 
 def _low_signal(item: dict[str, Any]) -> bool:
@@ -125,10 +136,14 @@ def _content_words(query: str) -> list[str]:
 
 
 def _overlaps(words: list[str], item: dict[str, Any]) -> bool:
+    return _overlap_count(words, item) > 0
+
+
+def _overlap_count(words: list[str], item: dict[str, Any]) -> int:
     if not words:
-        return False
+        return 0
     blob = f"{item.get('title', '')} {item.get('text', '')}".casefold()
-    return any(w in blob for w in words)
+    return sum(1 for w in words if w in blob)
 
 
 def _fetch_limit(k: int) -> int:

@@ -11,7 +11,7 @@ _KEEP = frozenset({"\t", "\n"})
 MAX_IDENTICAL_RUN = 400
 
 
-def clean_message(raw: object) -> str:
+def clean_message(raw: object, allow_empty: bool = False) -> str:
     """Return a safe chat message or raise ValueError with a user-facing reason."""
     if not isinstance(raw, str):
         raise ValueError("message must be text")
@@ -19,6 +19,8 @@ def clean_message(raw: object) -> str:
         raise ValueError("message is too long")
     cleaned = _strip_controls(raw).strip()
     if not cleaned:
+        if allow_empty:
+            return ""
         raise ValueError("type a message first")
     if _longest_run(cleaned) > MAX_IDENTICAL_RUN:
         raise ValueError("message looks like repeated spam; shorten it")

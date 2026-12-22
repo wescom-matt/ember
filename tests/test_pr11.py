@@ -261,7 +261,7 @@ def test_schema_7_is_idempotent(tmp_path: Path) -> None:
     init_db(db)
     with connect(db) as conn:
         version = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "8"
+        assert version["value"] == "9"
         cols = {row[1] for row in conn.execute("PRAGMA table_info(conversations)")}
         assert "host_pin" in cols
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}

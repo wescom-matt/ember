@@ -18,7 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from ember import bench, budget, code_index, notes, parts, printer, projects, radio, roles, targets, tools
+from ember import bench, budget, code_index, notes, ollama, parts, printer, projects, radio, roles, targets, tools
 from ember.db import audit, connect, now
 from ember.deps import Admin, User, _db
 from ember.runner import (
@@ -599,8 +599,18 @@ def register_helper_routes(app: FastAPI) -> None:
 
     @app.get("/api/models/info")
     def models_info(user: User, request: Request) -> dict[str, Any]:
-        data = bench.load(_settings(request).data_dir)
-        return {**data, "running": _BENCH["running"], "budgets": {
+        settings = _settings(request)
+        data = bench.load(settings.data_dir)
+        hints: dict[str, Any] = {}
+        try:
+            listed = ollama.list_models(settings.ollama_url)
+            hints = {
+                str(m["name"]): {k: m[k] for k in ("vision", "ctx", "fit") if k in m}
+                for m in ollama.enrich_models(settings.ollama_url, listed)
+            }
+        except RuntimeError:
+            hints = {}
+        return {**data, "running": _BENCH["running"], "hints": hints, "budgets": {
             m: budget.plan(m).tokens | {"ctx": budget.plan(m).ctx} for m in bench.MODELS}}
 
     @app.post("/api/admin/models/bench")

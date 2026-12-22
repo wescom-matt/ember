@@ -49,7 +49,9 @@ STREAM_PUT_TIMEOUT_SEC = 30
 STREAM_DISCONNECT_POLL_SEC = 0.4
 STREAM_HEARTBEAT_SEC = 5
 STREAM_WORKER_JOIN_SEC = 8
-MIN_NOMAD_SCORE = 0.42
+MIN_NOMAD_SCORE = 0.55
+# Borderline Nomad hits below this need lexical overlap with the question.
+BORDERLINE_NOMAD_SCORE = 0.72
 
 # Phase 2 command execution limits.
 COMMAND_TIMEOUT_SEC = 120

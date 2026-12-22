@@ -113,7 +113,7 @@ def history(
         if picked and len(text) > room:
             break
         text = text if len(text) <= room else text[: room // 2] + "\n…\n" + text[-room // 2 :]
-        picked.append({"role": r["role"], "content": text})
+        picked.append({"role": r["role"], "content": text, "id": r.get("id", "")})
         room -= len(text)
     picked.reverse()
     return summary, picked, did

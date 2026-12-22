@@ -43,6 +43,7 @@ from ember.classifier import RISKY, SAFE, Risk, classify
 from ember.db import connect, now
 from ember.exec_cmd import run_on_target
 from ember.gate import Cancelled, check_cancel
+from ember.images import attach_latest_user, attach_to_history, strip_ids
 from ember.ollama import stream_chat
 from ember.runner import (
     RunResult,
@@ -77,6 +78,7 @@ class AgentCtx:
     hosts: dict[str, int] = field(default_factory=dict)  # role -> target id (radio, build, printer)
     project: str = ""
     data_dir: str = ""
+    vision: bool = False
     # small-step mode: the task, its steps, where we are and a one-line result per finished step
     task: str = ""
     steps: list[str] = field(default_factory=list)
@@ -103,7 +105,7 @@ PLAN_PROMPT = (
 )
 STATE_KEYS = (
     "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "step_text_at",
-    "question", "commands_on", "offer_tools", "degenerate_retried",
+    "question", "commands_on", "offer_tools", "degenerate_retried", "vision",
 )
 MAX_DIFF_CHARS = 12_000
 
@@ -145,7 +147,8 @@ def target_home(spec: TargetSpec) -> str:
 
 
 def to_context(ctx: AgentCtx) -> str:
-    data = {"messages": ctx.messages, "text": ctx.text, "thinking": ctx.thinking,
+    stored = [{k: v for k, v in m.items() if k != "images"} for m in ctx.messages]
+    data = {"messages": stored, "text": ctx.text, "thinking": ctx.thinking,
             "sources": ctx.sources, "step": ctx.step, "model": ctx.model, "think": ctx.think, "hosts": ctx.hosts,
             "bad_tools": ctx.bad_tools, "host_pin": ctx.host_pin,
             **{k: getattr(ctx, k) for k in STATE_KEYS}}
@@ -179,6 +182,7 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.commands_on = bool(data.get("commands_on"))
     ctx.offer_tools = bool(data.get("offer_tools", True))
     ctx.degenerate_retried = bool(data.get("degenerate_retried"))
+    ctx.vision = bool(data.get("vision"))
 
 
 def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -205,6 +209,16 @@ def _record(ctx: AgentCtx, spec: TargetSpec | LocalSpec, act: dict[str, Any], ri
         )
         conn.execute("DELETE FROM actions WHERE id <= (SELECT MAX(id) FROM actions) - ?", (20_000,))
         return int(cur.lastrowid or 0)
+
+
+def _attach_ctx_images(ctx: AgentCtx) -> None:
+    if not ctx.vision or not ctx.data_dir:
+        ctx.messages = strip_ids(ctx.messages)
+        return
+    with connect(ctx.db_path) as conn:
+        attach_to_history(conn, Path(ctx.data_dir), ctx.messages, True)
+        attach_latest_user(conn, Path(ctx.data_dir), ctx.conversation_id, ctx.messages, True)
+    ctx.messages = strip_ids(ctx.messages)
 
 
 def _window(ctx: AgentCtx) -> int:
@@ -379,6 +393,7 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
         tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project))
         if allow_tools and ctx.offer_tools else None
     )
+    _attach_ctx_images(ctx)
     stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
     try:
         for kind, piece in stream:

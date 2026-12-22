@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.13.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.14.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -10,7 +10,7 @@
 4. **Config changer, installer and fixer:** reads logs, edits config files, restarts services and installs packages on the P1 and your other computers.
 
 5. **Off-grid project work:** keeps Outpost and the other `wescom-matt` projects buildable with no internet: repo mirrors, cached toolchains and packages, a developer reference library and a Projects view (section 13).
-6. **Small-model helpers:** a context budget, code index, project notes, small-step mode, rolling chat summary, trimmed build errors and edit-by-diff help the small local models do real project work; switch to the slower `qwen3.5-9b-8k` when 4k runs out (section 14).
+6. **Small-model helpers:** a context budget, code index, project notes, small-step mode, rolling chat summary, trimmed build errors and edit-by-diff help the small local models do real project work; switch to the slower `qwen3.5-9b-8k` when 4k runs out (section 14). Small models such as `llama3.2:1b` can use a 16k window. Chat can attach photos for vision models.
 
 Ember is also a **general-purpose chat assistant**. Ask it anything: it answers from the local AI model, and when it helps it searches and cites the Nomad library, the radio and developer references or the parts library. Offline it is slower than an online assistant, and the small local model knows less, so check anything important. Ember never contacts the internet.
 
@@ -39,7 +39,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 11. [3D printer: ELEGOO Centauri Carbon 2](#11-3d-printer-elegoo-centauri-carbon-2)
 12. [Parts library](#12-parts-library)
 13. [Off-grid project work](#13-off-grid-project-work)
-14. [Small-model helpers (4k and 8k)](#14-small-model-helpers-4k-and-8k)
+14. [Small-model helpers (4k, 8k and 16k)](#14-small-model-helpers-4k-8k-and-16k)
 15. [Security model](#15-security-model)
 16. [ColdBoot](#16-coldboot)
 17. [Where things live](#17-where-things-live)
@@ -110,7 +110,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 
 **The screen**
 - **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Memory**, **Account**, **Change password**.
-- **Chat box:** pick the model (each one shows its size and a short label), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Under the box: a context indicator and, for the 8k model, a speed warning.
+- **Chat box:** pick the model (each one shows its size, a short label, **Vision** when it can see images, the context cap, and a P1 fit hint: **Fast / GPU**, **Partial RAM**, or **Slow / RAM**), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Attach up to 4 photos with the image button, the phone camera/gallery, or paste. Ember shrinks each photo in the browser (about 1024 px, JPEG) before upload. Vision models such as Qwen 3.5 or Gemma 4 can read them; other models ask you to pick a vision model. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
 **The `ember` command (on the P1)**
@@ -474,15 +474,15 @@ Build or refresh it online: `.venv/bin/python scripts/fetch_dev_kb.py [--rebuild
 5. Mint and Zorin: `sudo apt install build-essential cmake` for Outpost's native tests.
 6. Refresh the USB: `./coldboot.sh cache /media/matt/USB/coldboot-cache`.
 
-## 14. Small-model helpers (4k and 8k)
+## 14. Small-model helpers (4k, 8k and 16k)
 
-The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (roughly 14,000 characters) for the whole turn. Ember 0.6 packs that memory carefully so project work still goes well.
+The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (roughly 14,000 characters) for the whole turn. Ember 0.6 packs that memory carefully so project work still goes well. On the P1, 7B–9B models stay capped at 8k. Small models (about 4.5B parameters or a GGUF of 3.8 GB or less, for example `llama3.2:1b` or `qwen3.5:4b`) may use 16k unless the model name ends in `-4k`.
 
 **Pick a project** in the chat box (the **Project** list). Ember then adds the project's notes and the most relevant code to each turn. Turn on **Small steps** (needs **Commands**) for bigger jobs.
 
 | Helper | What it does |
 |---|---|
-| **Context budget** | Splits the model's memory per turn: 4k = system 25%, notes 8%, code/references 20%, history 22%, reply 25%; 8k gives code and history more room. The line under the chat box shows what this turn used, for example `Context ~2.9k / 4.1k tokens: sys 900 · notes 310 · code/refs 780 · history 870 · reply 1.0k · code: main.cpp:120`. |
+| **Context budget** | Splits the model's memory per turn: 4k = system 25%, notes 8%, code/references 20%, history 22%, reply 25%; 8k and 16k give code and history more room. The line under the chat box shows what this turn used, for example `Context ~2.9k / 4.1k tokens: sys 900 · notes 310 · code/refs 780 · history 870 · reply 1.0k · code: main.cpp:120`. |
 | **Code index** | Splits each project's source (C/C++/Arduino, Python, Dart, C#, JS/TS) into function-sized chunks, embeds them with `nomic-embed-text` and pulls the best 3-5 chunks that fit the budget into each turn. It reads the repo mirror in `~/git` (offline; may lag work not yet pushed from the build host), skips generated code, and re-indexes changed files in the background when the mirror's HEAD changes. Outpost: 133 files, ~800 chunks. **Re-index code** in Workshop → Projects forces it. |
 | **Project notes** | A short summary per project (purpose, board, pins, commands, key decisions), loaded first. Auto-drafted from the Projects entry and the repo (README, `platformio.ini`, pin `#define`s) with no model call; edit and save it in Workshop → Projects → Project notes (admin). The agent can propose changes with `update_notes`; you see the diff and confirm. The last 5 versions are kept. |
 | **Small steps** | The model first plans the task as up to 6 tiny steps. Each step then runs with a fresh, minimal context: notes + code for that step + the step + one line per finished step. The plan shows in the reply and each step is ticked off as it finishes. Risky actions still stop for **Run**. |
@@ -669,7 +669,7 @@ EMBER_DEV=1 ./install.sh
   - `printer.py`
   - `parts.py`
   - `projects.py`, `dev_kb.py`
-  - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`
+  - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`, `images.py` (chat photo validation and storage)
   - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
   - `gate.py`, `pump.py`, `textcheck.py`: one reply at a time, cancel/timeouts, and message cleaning
   - `investigate.py`, `invest_classify.py`, `invest_run.py`, `credmem.py`, `model_labels.py`: Investigate mode and model picker labels
@@ -678,7 +678,7 @@ EMBER_DEV=1 ./install.sh
   - `static/`: the web page, including `workshop.js` and `code.js`
 - `coldboot.sh` and `coldboot/` (pins, models, `buildhost/` installers, `parts-scad/`, `parts-seed.json`, `projects-seed.json`, `projects_cache.py`, `outpost2-template/`)
 - `docs/amsat/`: Ember's satellite and phased-array guides (indexed into the radio library)
-- `scripts/`: previews, radio (with AMSAT) and developer library fetch, parts import, mirror import/sync, `windows/` scripts for Los Gatos
+- `scripts/`: previews, radio (with AMSAT) and developer library fetch, parts import, mirror import/sync, `eval_smoke.py` (live prompt checks against local Ollama), `windows/` scripts for Los Gatos
 - `tests/`
 - `docs/RECOVERY-PLAN.md`
 
@@ -704,3 +704,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.11.0 | Unified chat can work on the P1 or a saved SSH computer without toggling modes. Host pill, inline command cards, Approve/Edit/Deny, password sudo on every target, and local Memory notes. Schema 7. |
 | 0.12.0 | Plain chat no longer forces Llama-style tool JSON. Short replies stay conversational, a per-chat task scratchpad is pinned in context, recent actions feed the next turn, and Ember uses the model's real `num_ctx`. Schema 8. |
 | 0.13.0 | Plain questions stay in prose unless code or hardware design is asked for. Duplicate Nomad passages are dropped so distinct hits fill the top-k. Task scratchpad fields trim at word boundaries. |
+| 0.14.0 | Chat image uploads with browser resize for vision models. Small models can use a 16k context; the picker shows Vision, context cap, and P1 GPU fit. Unrelated Nomad hits below the relevance bar are dropped. `scripts/eval_smoke.py` checks live prompts. Schema 9. |

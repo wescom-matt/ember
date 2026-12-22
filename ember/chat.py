@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, followup, taskstate, toolparse
+from ember import config, followup, images, taskstate, toolparse
 from ember.context import pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -33,30 +33,31 @@ class Turn:
     small_steps: bool = False
     survival: bool = False
     data_dir: Path | None = None
+    vision: bool = False
 
 
-def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, str]]:
+def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, Any]]:
     """Most recent turns that fit the character budget, oldest first."""
     rows = conn.execute(
-        "SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?",
+        "SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?",
         (conversation_id, config.HISTORY_MAX_TURNS * 2),
     ).fetchall()
-    picked: list[dict[str, str]] = []
+    picked: list[dict[str, Any]] = []
     used = 0
     for row in rows:
         size = len(row["content"])
         if picked and used + size > config.HISTORY_CHAR_BUDGET:
             break
         content = row["content"][-config.HISTORY_CHAR_BUDGET :]
-        picked.append({"role": row["role"], "content": content})
+        picked.append({"role": row["role"], "content": content, "id": int(row["id"])})
         used += len(content)
     picked.reverse()
     return picked
 
 
 def build_messages(
-    past: list[dict[str, str]], context: str | None, survival: bool = False
-) -> list[dict[str, str]]:
+    past: list[dict[str, Any]], context: str | None, survival: bool = False
+) -> list[dict[str, Any]]:
     system = system_prompt(survival)
     if context is not None:
         system = f"{system}\n\n{context}"
@@ -139,7 +140,8 @@ def _prepare_turn(
         with connect(db_path) as conn:
             messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
             _pin_plain(conn, turn, messages)
-        return hits, messages, events
+            _attach_turn_images(conn, turn, messages)
+        return hits, images.strip_ids(messages), events
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
     prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
@@ -149,7 +151,20 @@ def _prepare_turn(
     if prep.summarized:
         events.append(_event("notice", text="Older messages were summarized to fit the model's memory."))
     events.append(_event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks]))
-    return hits, prep.messages, events
+    return hits, attach_and_strip(db_path, turn, prep.messages), events
+
+
+def attach_and_strip(db_path: Any, turn: Turn, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    with connect(db_path) as conn:
+        _attach_turn_images(conn, turn, messages)
+    return images.strip_ids(messages)
+
+
+def _attach_turn_images(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
+    if turn.data_dir is None or not turn.vision:
+        return
+    images.attach_to_history(conn, turn.data_dir, messages, True)
+    images.attach_latest_user(conn, turn.data_dir, turn.conversation_id, messages, True)
 
 
 def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:

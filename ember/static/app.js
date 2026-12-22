@@ -14,7 +14,10 @@
   var SEND_GAP_MS = 400;
   var BUSY_POLL_MS = 800;
   var BUSY_POLL_MAX = 800;
-  var state = { caps: { exec: false }, targets: [], hosts: [], hostPin: "auto", me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
+  var MAX_ATTACH = 4;
+  var MAX_EDGE = 1024;
+  var JPEG_QUALITY = 0.82;
+  var state = { caps: { exec: false }, targets: [], hosts: [], hostPin: "auto", me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0, pendingImages: [] };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -102,10 +105,17 @@
       var bits = [m.name.replace(/:latest$/, "")];
       if (m.parameter_size) bits.push(m.parameter_size);
       if (m.label) bits.push(m.label);
+      if (m.vision) bits.push("Vision");
+      if (m.ctx) bits.push((m.ctx / 1024) + "k");
+      if (m.fit) bits.push(m.fit);
       if (m.name === state.defaultModel) bits.push("default");
       var o = el("option", "", bits.join(" · "));
       o.value = m.name;
-      if (b && b.short) o.title = "about " + b.short.gen_tok_s + " tokens/s";
+      var hint = [];
+      if (b && b.short) hint.push("about " + b.short.gen_tok_s + " tokens/s");
+      if (m.fit) hint.push(m.fit);
+      if (m.vision) hint.push("Vision");
+      if (hint.length) o.title = hint.join(" · ");
       sel.appendChild(o);
     });
     sel.value = state.defaultModel;
@@ -200,6 +210,7 @@
     document.querySelectorAll("[data-auto]").forEach(function (box) { box.checked = false; });
     $("project-select").value = ""; $("steps-toggle").checked = false;
     $("survival-toggle").checked = false; showBudget(null);
+    clearAttach();
     state.hostPin = "auto"; fillHostPill();
     syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
@@ -249,7 +260,7 @@
     var actions = d.actions || [];
     d.messages.forEach(function (m) {
       if (m.role === "user") {
-        addUser(m.content);
+        addUser(m.content, m.images, d.conversation.id);
         var mine = actions.filter(function (x) { return x.after_message_id === m.id; });
         if (mine.length) {
           var holder = el("div", "msg assistant");
@@ -327,10 +338,29 @@
     (parent || $("messages")).appendChild(n);
   }
 
-  function addUser(text) {
+  function addUser(text, pics, convId) {
     var row = el("div", "msg user");
-    row.appendChild(el("div", "bubble", text));
+    var bubble = el("div", "bubble");
+    if (pics && pics.length) bubble.appendChild(msgPics(pics, convId || state.current));
+    if (text) bubble.appendChild(document.createTextNode(text));
+    row.appendChild(bubble);
     $("messages").appendChild(row);
+  }
+
+  function msgPics(pics, convId) {
+    var box = el("div", "msg-pics");
+    (pics || []).slice(0, MAX_ATTACH).forEach(function (p) {
+      var a = el("a");
+      a.href = "/api/conversations/" + convId + "/images/" + p.id;
+      a.target = "_blank";
+      a.rel = "noopener";
+      var img = el("img");
+      img.alt = "Attached image";
+      img.src = a.href;
+      a.appendChild(img);
+      box.appendChild(a);
+    });
+    return box;
   }
 
   function addAssistant() {
@@ -459,12 +489,15 @@
     var canRun = !investOn && !!state.caps.exec;
     var commandsOn = canRun && $("exec-toggle").checked && !!$("target-select").value;
     var pin = $("host-pill").value || state.hostPin || "auto";
+    var pics = (state.pendingImages || []).slice(0, MAX_ATTACH).map(function (p) {
+      return { mime: p.mime, data: p.data };
+    });
     return streamInto("/api/conversations/" + id + "/messages", {
       content: text, model: $("model-select").value, kb: $("kb-select").value, think: $("think-toggle").checked,
       exec: commandsOn, investigate: investOn, host_pin: pin,
       target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
       project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
-      survival: $("survival-toggle").checked
+      survival: $("survival-toggle").checked, images: pics
     }, true);
   }
 
@@ -544,7 +577,8 @@
     var now = Date.now();
     if (now - state.lastSend < SEND_GAP_MS) return;
     var input = $("input"), text = input.value.trim();
-    if (!text) return;
+    var pending = state.pendingImages || [];
+    if (!text && !pending.length) return;
     if (text.length > 16000) { notice("That message is too long."); return; }
     if (!$("model-select").value) { notice("No model available. Is Ollama running?"); return; }
     state.sending = true;
@@ -554,12 +588,16 @@
       if ($("invest-toggle").checked) await saveInvest();
       input.value = ""; autosize();
       $("empty").classList.add("hidden");
-      addUser(text);
+      addUser(text || "[image]", pending.map(function (p, i) { return { id: "local-" + i, mime: p.mime, preview: p.preview }; }), id);
+      var lastPics = document.querySelectorAll("#messages .msg.user .msg-pics img");
+      pending.forEach(function (p, i) { if (lastPics[lastPics.length - pending.length + i]) lastPics[lastPics.length - pending.length + i].src = p.preview; });
       scrollDown(true);
       if (!$("invest-toggle").checked && state.chats.every(function (c) { return c.id !== id; })) {
-        $("chat-title").textContent = text.slice(0, 60);
+        $("chat-title").textContent = (text || "Image").slice(0, 60);
       }
-      await streamReply(id, text);
+      var reply = streamReply(id, text);
+      clearAttach();
+      await reply;
     } catch (e) {
       state.sending = false;
       setSending(false);
@@ -578,6 +616,81 @@
     var t = $("input");
     t.style.height = "auto";
     t.style.height = Math.min(t.scrollHeight, 220) + "px";
+  }
+
+  function clearAttach() {
+    state.pendingImages = [];
+    renderAttach();
+  }
+
+  function renderAttach() {
+    var row = $("attach-row");
+    if (!row) return;
+    row.textContent = "";
+    var pics = state.pendingImages || [];
+    row.classList.toggle("hidden", !pics.length);
+    pics.forEach(function (p, i) {
+      var box = el("div", "attach-thumb");
+      var img = el("img"); img.alt = "Attached image"; img.src = p.preview;
+      var rm = el("button", "", "×"); rm.type = "button"; rm.title = "Remove image";
+      rm.addEventListener("click", function () { state.pendingImages.splice(i, 1); renderAttach(); });
+      box.appendChild(img); box.appendChild(rm); row.appendChild(box);
+    });
+  }
+
+  function onPaste(ev) {
+    var items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    var files = [];
+    for (var i = 0; i < items.length && i < 8; i++) {
+      if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        var f = items[i].getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length) { ev.preventDefault(); takeFiles(files); }
+  }
+
+  async function takeFiles(list) {
+    var files = Array.prototype.slice.call(list || [], 0, MAX_ATTACH);
+    for (var i = 0; i < files.length; i++) {
+      if ((state.pendingImages || []).length >= MAX_ATTACH) { notice("At most 4 images."); break; }
+      try { state.pendingImages.push(await resizeImage(files[i])); }
+      catch (e) { notice(e.message || "Could not read that image."); }
+    }
+    renderAttach();
+  }
+
+  function resizeImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || (file.type && file.type.indexOf("image/") !== 0 && file.type !== "")) {
+        reject(new Error("Attach a JPEG, PNG, or WebP image.")); return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try { resolve(drawResized(img)); }
+        catch (e) { reject(e); }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Could not read that image.")); };
+      img.src = url;
+    });
+  }
+
+  function drawResized(img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) throw new Error("Could not read that image.");
+    var scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = cw; canvas.height = ch;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not resize that image.");
+    ctx.drawImage(img, 0, 0, cw, ch);
+    var dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    var comma = dataUrl.indexOf(",");
+    return { mime: "image/jpeg", data: dataUrl.slice(comma + 1), preview: dataUrl };
   }
 
   /* ---------- admin ---------- */
@@ -1109,6 +1222,9 @@
     $("logout-btn").addEventListener("click", logout);
     $("new-chat").addEventListener("click", newChat);
     $("composer").addEventListener("submit", send);
+    $("attach-btn").addEventListener("click", function () { $("attach-file").click(); });
+    $("attach-file").addEventListener("change", function () { takeFiles($("attach-file").files); $("attach-file").value = ""; });
+    $("input").addEventListener("paste", onPaste);
     window.addEventListener("pagehide", function () { if (state.abort) state.abort.abort(); });
     $("input").addEventListener("input", autosize);
     $("input").addEventListener("keydown", function (ev) {
