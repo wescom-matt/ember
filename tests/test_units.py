@@ -67,9 +67,14 @@ def test_system_prompt_is_practical_and_short() -> None:
         assert phrase not in text
     assert SCOPE_LINE in SYSTEM_PROMPT
     assert "skilled technician" in SCOPE_LINE and "generator controls" in SCOPE_LINE
-    for needed in ("CHIRP", "ESP32", "LoRa", "galvanic isolation", "dry contacts", "Nomad", "[1]"):
+    for needed in (
+        "CHIRP", "ESP32", "LoRa", "galvanic isolation", "dry contacts", "Nomad", "[1]",
+        "RadioLib", "MCCI LMIC", "US915", "last-resort", "anything the user directs",
+        "hardware interfaces", "emergency workarounds", "power, comms, machines, and tools",
+        "local machine", "rebuild access", "host/IP", "SSH key or login",
+    ):
         assert needed in SYSTEM_PROMPT
-    assert budget.estimate(SYSTEM_PROMPT) <= 300
+    assert budget.estimate(SYSTEM_PROMPT) <= 330
     bare = build_messages([{"role": "user", "content": "wire the transfer switch"}], None)
     assert bare[0]["content"] == SYSTEM_PROMPT
 
