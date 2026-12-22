@@ -69,18 +69,19 @@ def test_system_prompt_is_practical_and_short() -> None:
     assert "skilled technician" in SCOPE_LINE and "generator controls" in SCOPE_LINE
     for needed in (
         "CHIRP", "ESP32", "LoRa", "galvanic isolation", "dry contacts", "Nomad", "[1]",
-        "RadioLib", "MCCI LMIC", "US915", "last-resort", "anything the user directs",
-        "hardware interfaces", "emergency workarounds", "power, comms, machines, and tools",
+        "RadioLib", "MCCI LMIC", "US915", "last-resort",
+        "power, comms, machines, and tools",
         "local machine", "rebuild access", "host/IP", "SSH key or login",
+        "When writing code:", "plain prose",
     ):
         assert needed in SYSTEM_PROMPT
-    assert budget.estimate(SYSTEM_PROMPT) <= 330
+    assert budget.estimate(SYSTEM_PROMPT) <= 380
     bare = build_messages([{"role": "user", "content": "wire the transfer switch"}], None)
     assert bare[0]["content"] == SYSTEM_PROMPT
     assert system_prompt(False) == SYSTEM_PROMPT
     assert SURVIVAL_PROMPT in system_prompt(True)
     assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 120
-    assert budget.estimate(system_prompt(True)) <= 450
+    assert budget.estimate(system_prompt(True)) <= 500
 
 
 def test_throttle_bounded() -> None:

@@ -29,6 +29,7 @@ MAX_QUERY_CHARS = 500
 MAX_SNIPPET_CHARS = 700
 DEFAULT_TOP_K = 4
 MAX_TOP_K = 8
+MAX_CANDIDATES = 32
 _PROFILE_TITLE = re.compile(r"^user\s+\S+", re.IGNORECASE)
 _PROFILE_PATH = re.compile(r"/users/\d+", re.IGNORECASE)
 _STOP = frozenset(
@@ -75,7 +76,7 @@ class NomadKB:
         k = max(1, min(int(top_k), MAX_TOP_K))
         payload = {
             "vector": self._embed(clean),
-            "limit": min(k + 4, 12),
+            "limit": _fetch_limit(k),
             "with_payload": True,
             "with_vector": False,
             "filter": {"must": [{"key": "active", "match": {"value": True}}]},
@@ -84,7 +85,7 @@ class NomadKB:
         result = call_json(url, payload, KB_TIMEOUT_SEC).get("result")
         if not isinstance(result, list):
             raise RuntimeError("Qdrant search returned no result list")
-        snippets = [_snippet(h) for h in result if isinstance(h, dict)]
+        snippets = [_snippet(h) for h in result[:MAX_CANDIDATES] if isinstance(h, dict)]
         return _dedupe(_keep_hits(clean, snippets), k)
 
 
@@ -93,7 +94,7 @@ def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     kept: list[dict[str, Any]] = []
     words = _content_words(query)
     vague = len(words) <= 2
-    for item in items[:12]:
+    for item in items[:MAX_CANDIDATES]:
         if _low_signal(item):
             continue
         score = float(item.get("score") or 0.0)
@@ -130,17 +131,34 @@ def _overlaps(words: list[str], item: dict[str, Any]) -> bool:
     return any(w in blob for w in words)
 
 
+def _fetch_limit(k: int) -> int:
+    """Over-fetch so duplicate chunks can be dropped and top-k distinct hits still fill."""
+    return min(max(k * 4, k + 8), MAX_CANDIDATES)
+
+
+def _norm_field(value: object) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
 def _dedupe(items: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
+    """Keep the first copy of each passage; rank the distinct hits 1..k."""
     out: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for item in items:
-        key = item["path"] or (item["title"] + "\n" + item["text"][:80])
-        if key in seen:
+    seen_text: set[str] = set()
+    seen_pair: set[tuple[str, str]] = set()
+    cap = max(1, min(int(k), MAX_TOP_K))
+    for item in items[:MAX_CANDIDATES]:
+        title = _norm_field(item.get("title"))
+        text = _norm_field(item.get("text"))
+        pair = (title, text)
+        if not text:
             continue
-        seen.add(key)
+        if text in seen_text or pair in seen_pair:
+            continue
+        seen_text.add(text)
+        seen_pair.add(pair)
         item["rank"] = len(out) + 1
         out.append(item)
-        if len(out) >= k:
+        if len(out) >= cap:
             break
     return out
 
