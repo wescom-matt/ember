@@ -19,6 +19,7 @@ from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
 from ember.gate import GATE
+from ember.invest_db import load_flags, set_warned
 from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
 from ember.pump import begin_or_409, pump
@@ -27,6 +28,7 @@ from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.routes_invest import register_invest_routes
+from ember.routes_memory import register_memory_routes
 from ember.textcheck import clean_message
 from ember.vault import Vault
 
@@ -60,6 +62,7 @@ class ConversationPatch(BaseModel):
     kb: str | None = Field(default=None, max_length=32)
     exec_on: bool | None = None
     target_id: int | None = None
+    host_pin: str | None = Field(default=None, max_length=40)
 
 
 class MessageIn(BaseModel):
@@ -73,6 +76,7 @@ class MessageIn(BaseModel):
     small_steps: bool = False
     investigate: bool = False
     survival: bool = False
+    host_pin: str = Field(default="auto", max_length=40)
 
 
 class UserIn(BaseModel):
@@ -222,10 +226,12 @@ def register_chat_routes(app: FastAPI) -> None:
             title = body.title.strip() if body.title else conv["title"]
             exec_on = conv["exec_on"] if body.exec_on is None else int(body.exec_on)
             target_id = conv["target_id"] if body.target_id is None else body.target_id
+            host_pin = conv["host_pin"] if body.host_pin is None else (body.host_pin.strip() or "auto")[:40]
             conn.execute(
-                "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ? WHERE id = ?",
+                "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, host_pin = ? "
+                "WHERE id = ?",
                 (title or conv["title"], body.model or conv["model"], body.kb or conv["kb"],
-                 exec_on, target_id, conv_id),
+                 exec_on, target_id, host_pin, conv_id),
             )
         return {"ok": True}
 
@@ -286,12 +292,19 @@ def _start_turn(
         return start_invest(
             settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model, content,
         )
-    user_msg_id = _store_user_turn(request, user["id"], conv_id, body, content, model)
-    turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=content,
+    with connect(_db(request)) as conn:
+        unified = tools.exec_allowed(conn, user["id"])
+    stored, refused, warning = content, False, ""
+    if body.exec or unified:
+        stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
+    user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model)
+    turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=stored,
                 project=body.project, small_steps=body.small_steps, survival=body.survival,
                 data_dir=settings.data_dir)
-    if body.exec:
-        return start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id)
+    if refused:
+        return _refuse_secret(settings.db_path, turn, stored, content, warning)
+    if body.exec or unified:
+        return start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin)
     return run_turn(settings.db_path, settings.ollama_url, kb, turn)
 
 
@@ -318,9 +331,9 @@ def _store_user_turn(
             title = " ".join(content.split())[:60] or "New chat"
         conn.execute(
             "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
-            "project = ?, small_steps = ?, survival = ? WHERE id = ?",
+            "project = ?, small_steps = ?, survival = ?, host_pin = ? WHERE id = ?",
             (title, model, body.kb, int(body.exec), body.target_id, t, body.project, int(body.small_steps),
-             int(body.survival), conv_id),
+             int(body.survival), (body.host_pin or "auto")[:40], conv_id),
         )
     return user_msg_id
 
@@ -337,6 +350,53 @@ def _require_room(request: Request, conv_id: int, user_id: int) -> None:
         count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()
         if count is not None and int(count[0]) >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
             raise HTTPException(status_code=400, detail="this chat is full; start a new one")
+
+
+def _scan_secrets(request: Request, user_id: int, conv_id: int, content: str) -> tuple[str, bool, str]:
+    scanned = credmem.scan(content)
+    held_ssh, held_sudo = credmem.snapshot(user_id, conv_id)
+    text = credmem.scrub(scanned.redacted, credmem.secret_values(held_ssh, held_sudo))
+    with connect(_db(request)) as conn:
+        flags = load_flags(conn, conv_id)
+        if scanned.private_key:
+            if scanned.found:
+                set_warned(conn, conv_id)
+            audit(conn, user_id, "invest_cred_refused", "private key pasted in chat")
+            return text, True, credmem.KEY_WARNING
+        if scanned.found and not flags.warned:
+            set_warned(conn, conv_id)
+            audit(conn, user_id, "invest_cred_refused", "password offered and refused")
+            return text, True, credmem.CRED_WARNING
+        if scanned.found:
+            credmem.remember(user_id, conv_id, scanned.ssh_password, scanned.sudo_password)
+            kind = "sudo" if scanned.sudo_password and not scanned.ssh_password else "ssh"
+            if scanned.ssh_password and scanned.sudo_password:
+                kind = "ssh,sudo"
+            audit(conn, user_id, "invest_cred_accepted", kind)
+    return text, False, ""
+
+
+def _refuse_secret(db_path: Any, turn: Turn, stored: str, raw: str, warning: str) -> Any:
+    def stream() -> Any:
+        if stored != raw:
+            yield _event_line("redact_user", content=stored)
+        text = warning.strip() or "Done."
+        yield _event_line("token", t=text)
+        with connect(db_path) as conn:
+            stamp = now()
+            conn.execute(
+                "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "
+                "VALUES (?, 'assistant', ?, '', '[]', ?, ?)",
+                (turn.conversation_id, text, turn.model, stamp),
+            )
+            conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (stamp, turn.conversation_id))
+        yield _event_line("done")
+
+    return stream()
+
+
+def _event_line(kind: str, **fields: Any) -> bytes:
+    return (json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def _thinks(ollama_url: str, model: str) -> bool:
@@ -460,6 +520,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_admin_routes(app)
     register_exec_routes(app)
     register_invest_routes(app)
+    register_memory_routes(app)
     register_device_routes(app)
     register_code_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")

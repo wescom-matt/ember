@@ -14,7 +14,7 @@
   var SEND_GAP_MS = 400;
   var BUSY_POLL_MS = 800;
   var BUSY_POLL_MAX = 800;
-  var state = { caps: { exec: false }, targets: [], me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
+  var state = { caps: { exec: false }, targets: [], hosts: [], hostPin: "auto", me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -85,7 +85,7 @@
     $("app-view").classList.remove("hidden");
     $("me-name").textContent = me.username;
     $("admin-btn").classList.toggle("hidden", !me.is_admin);
-    await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey()]);
+    await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey(), loadMemory()]);
     newChat();
   }
 
@@ -200,6 +200,7 @@
     document.querySelectorAll("[data-auto]").forEach(function (box) { box.checked = false; });
     $("project-select").value = ""; $("steps-toggle").checked = false;
     $("survival-toggle").checked = false; showBudget(null);
+    state.hostPin = "auto"; fillHostPill();
     syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
     closeSidebar();
@@ -226,6 +227,8 @@
     state.restoring = false;
     $("project-select").value = d.conversation.project || ""; $("steps-toggle").checked = !!d.conversation.small_steps;
     $("survival-toggle").checked = !!d.conversation.survival;
+    state.hostPin = d.conversation.host_pin || "auto";
+    fillHostPill();
     showBudget(null); showModelWarn();
     if (d.conversation.target_id && state.targets.some(function (t) { return t.id === d.conversation.target_id; })) {
       $("target-select").value = String(d.conversation.target_id);
@@ -407,6 +410,7 @@
       var bubbles = document.querySelectorAll("#messages .msg.user .bubble");
       if (bubbles.length) bubbles[bubbles.length - 1].textContent = ev.content || "";
     } else if (ev.type === "title" && ev.title) $("chat-title").textContent = ev.title;
+    else if (ev.type === "host") { showHostEvent(ev); }
     else if (ev.type === "action" || ev.type === "confirm") { a.status.textContent = ""; placeAction(a, ev.action); }
     else if (ev.type === "paused") { a.paused = true; a.status.textContent = ""; }
     else if (ev.type === "budget") showBudget(ev.usage, ev.code);
@@ -452,11 +456,14 @@
 
   function streamReply(id, text) {
     var investOn = $("invest-toggle").checked;
-    var execOn = !investOn && state.caps.exec && $("exec-toggle").checked && !!$("target-select").value;
+    var canRun = !investOn && !!state.caps.exec;
+    var commandsOn = canRun && $("exec-toggle").checked && !!$("target-select").value;
+    var pin = $("host-pill").value || state.hostPin || "auto";
     return streamInto("/api/conversations/" + id + "/messages", {
       content: text, model: $("model-select").value, kb: $("kb-select").value, think: $("think-toggle").checked,
-      exec: execOn, investigate: investOn, target_id: execOn ? Number($("target-select").value) : null,
-      project: $("project-select").value, small_steps: execOn && $("steps-toggle").checked,
+      exec: commandsOn, investigate: investOn, host_pin: pin,
+      target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
+      project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
       survival: $("survival-toggle").checked
     }, true);
   }
@@ -672,7 +679,7 @@
   async function loadTargets() {
     var d;
     try { d = await api("GET", "/api/targets"); } catch (e) { d = { targets: [], exec: false }; }
-    state.caps = d; state.targets = d.targets || [];
+    state.caps = d; state.targets = d.targets || []; state.hosts = d.hosts || [];
     var sel = $("target-select");
     sel.textContent = "";
     state.targets.forEach(function (t) {
@@ -682,7 +689,39 @@
     var show = !!d.exec && state.targets.length > 0;
     $("exec-wrap").classList.toggle("hidden", !show);
     if (!show) $("exec-toggle").checked = false;
+    fillHostPill();
     syncExecControls();
+  }
+
+  function fillHostPill() {
+    var sel = $("host-pill");
+    if (!sel) return;
+    var show = !!state.caps.exec;
+    sel.classList.toggle("hidden", !show);
+    if (!show) return;
+    var keep = state.hostPin || "auto";
+    sel.textContent = "";
+    (state.hosts.length ? state.hosts : [{ id: "auto", label: "Auto" }]).forEach(function (h) {
+      var o = el("option", "", h.id === "auto" ? "Auto" : h.label);
+      o.value = String(h.id); sel.appendChild(o);
+    });
+    sel.value = keep;
+    if (!sel.value) sel.value = "auto";
+    state.hostPin = sel.value;
+  }
+
+  function showHostEvent(ev) {
+    if (ev.choices) state.hosts = ev.choices;
+    if (ev.pin) state.hostPin = String(ev.pin);
+    fillHostPill();
+    if (ev.label) $("host-pill").title = "Acting on " + ev.label;
+  }
+
+  function saveHostPin() {
+    state.hostPin = $("host-pill").value || "auto";
+    if (!state.current) return;
+    api("PATCH", "/api/conversations/" + state.current, { host_pin: state.hostPin })
+      .catch(function (e) { console.warn(e); });
   }
 
   function syncExecControls() {
@@ -811,7 +850,11 @@
 
   function statusText(x) {
     if (x.status === "pending") return "waiting for you";
-    if (x.status === "ran") return "exit " + x.exit_code + (x.mode === "confirmed" ? " · confirmed" : " · auto");
+    if (x.status === "ran") {
+      var bit = "exit " + x.exit_code + (x.mode === "confirmed" ? " · confirmed" : " · auto");
+      if (x.duration_ms || x.duration_ms === 0) bit += " · " + x.duration_ms + " ms";
+      return bit;
+    }
     return x.status;
   }
 
@@ -839,21 +882,49 @@
     if (x.status === "pending" && x.kind === "investigate") {
       card.appendChild(investButtons(x));
     } else if (x.status === "pending") {
-      var btns = el("div", "act-btns");
-      var run = el("button", "btn primary small", "Run"), cancel = el("button", "btn small", "Cancel");
-      run.type = "button"; cancel.type = "button";
-      run.addEventListener("click", function () { decide(x.id, true); });
-      cancel.addEventListener("click", function () { decide(x.id, false); });
-      btns.appendChild(run); btns.appendChild(cancel); card.appendChild(btns);
+      card.appendChild(commandButtons(x));
     }
-    if (x.output) {
-      var det = el("details");
-      det.appendChild(el("summary", "", "Output"));
-      det.appendChild(el("pre", "", x.output));
-      if (x.output.length < 400) det.open = true;
-      card.appendChild(det);
-    }
+    if (x.output) card.appendChild(outputBlock(x));
     return card;
+  }
+
+  function commandButtons(x) {
+    var btns = el("div", "act-btns");
+    var approve = el("button", "btn primary small", "Approve");
+    var edit = el("input", "act-edit");
+    edit.type = "text"; edit.value = x.command; edit.maxLength = 2000;
+    edit.setAttribute("aria-label", "Edit the command");
+    var runEdit = el("button", "btn small", "Run edited");
+    var deny = el("button", "btn small", "Deny");
+    approve.type = "button"; runEdit.type = "button"; deny.type = "button";
+    approve.addEventListener("click", function () { decideCmd(x.id, "approve", ""); });
+    runEdit.addEventListener("click", function () { decideCmd(x.id, "edit", edit.value); });
+    deny.addEventListener("click", function () { decideCmd(x.id, "deny", ""); });
+    btns.appendChild(approve); btns.appendChild(edit); btns.appendChild(runEdit); btns.appendChild(deny);
+    return btns;
+  }
+
+  function outputBlock(x) {
+    var det = el("details");
+    var preview = Number(x.preview_chars || 400);
+    var longOut = x.output.length > preview || x.truncated;
+    det.appendChild(el("summary", "", longOut ? "Output (expand)" : "Output"));
+    var pre = el("pre", "", longOut ? x.output.slice(0, preview) : x.output);
+    det.appendChild(pre);
+    if (longOut) {
+      var more = el("button", "btn small ghost", "Show full output"); more.type = "button";
+      more.addEventListener("click", function () { pre.textContent = x.output; more.remove(); });
+      det.appendChild(more);
+    }
+    if (x.output.length < preview) det.open = true;
+    return det;
+  }
+
+  async function decideCmd(id, decision, command) {
+    if (state.abort || state.sending) return;
+    var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
+    if (card) card.remove();
+    await streamInto("/api/actions/" + id + "/decide", { decision: decision, command: command || "" }, false);
   }
 
   async function decide(id, run) {
@@ -1072,6 +1143,9 @@
     $("invest-copy-key").addEventListener("click", function () { copyText($("invest-pub").textContent, $("invest-copy-key")); });
     $("model-select").addEventListener("change", showModelWarn);
     $("target-select").addEventListener("change", saveChatExec);
+    $("host-pill").addEventListener("change", saveHostPin);
+    $("memory-btn").addEventListener("click", function () { $("memory-dlg").showModal(); loadMemory().catch(function (e) { $("memory-msg").textContent = e.message; }); });
+    $("memory-form").addEventListener("submit", saveMemory);
     $("pw-btn").addEventListener("click", function () { $("pw-msg").textContent = ""; $("pw-dlg").showModal(); });
     $("add-user").addEventListener("submit", addUserSubmit);
     $("pw-form").addEventListener("submit", changePassword);
@@ -1082,6 +1156,55 @@
       b.addEventListener("click", function () { $("input").value = c; autosize(); $("input").focus(); });
       $("chips").appendChild(b);
     });
+  }
+
+  async function loadMemory() {
+    var box = $("memory-list");
+    if (!box) return;
+    var d = await api("GET", "/api/memory");
+    box.textContent = "";
+    if (!d.items.length) box.appendChild(el("div", "muted small-text", "No saved notes yet."));
+    d.items.forEach(function (item) { box.appendChild(memoryRow(item)); });
+  }
+
+  function memoryRow(item) {
+    var row = el("div", "mem-item");
+    row.appendChild(el("strong", "", item.title));
+    row.appendChild(el("div", "", item.body));
+    var acts = el("div", "acts");
+    var edit = el("button", "btn small", "Edit"); edit.type = "button";
+    var del = el("button", "btn small danger", "Delete"); del.type = "button";
+    edit.addEventListener("click", function () { editMemory(item); });
+    del.addEventListener("click", function () { deleteMemory(item); });
+    acts.appendChild(edit); acts.appendChild(del); row.appendChild(acts);
+    return row;
+  }
+
+  async function saveMemory(ev) {
+    ev.preventDefault();
+    try {
+      await api("POST", "/api/memory", { title: $("mem-title").value.trim(), body: $("mem-body").value.trim() });
+      $("memory-form").reset();
+      $("memory-msg").textContent = "Saved.";
+      await loadMemory();
+    } catch (e) { $("memory-msg").textContent = e.message; }
+  }
+
+  async function editMemory(item) {
+    var title = window.prompt("Title", item.title);
+    if (title === null) return;
+    var body = window.prompt("Note", item.body);
+    if (body === null) return;
+    try {
+      await api("PATCH", "/api/memory/" + item.id, { title: title.trim(), body: body.trim() });
+      await loadMemory();
+    } catch (e) { $("memory-msg").textContent = e.message; }
+  }
+
+  async function deleteMemory(item) {
+    if (!window.confirm("Delete this memory note?")) return;
+    try { await api("DELETE", "/api/memory/" + item.id); await loadMemory(); }
+    catch (e) { $("memory-msg").textContent = e.message; }
   }
 
   async function boot() {

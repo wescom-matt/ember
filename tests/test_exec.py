@@ -218,7 +218,7 @@ def test_risky_command_needs_confirm_then_cancel(exec_client: TestClient, monkey
     script = Script([{"command": "rm -rf ~/ember-should-not-exist"}, "OK, I won't."])
     monkeypatch.setattr(agent, "stream_chat", script)
     ran: list[str] = []
-    monkeypatch.setattr(agent, "run_local", lambda cmd, t: ran.append(cmd) or RunResult(0, ""))
+    monkeypatch.setattr("ember.exec_cmd.run_local", lambda cmd, t: ran.append(cmd) or RunResult(0, ""))
     events = _send(exec_client, "clean up", exec_client.target_id)  # type: ignore[attr-defined]
     confirm = next(e["action"] for e in events if e["type"] == "confirm")
     assert confirm["risk"] == "risky" and "recursive delete (rm -r)" in confirm["risk_reasons"]
@@ -234,7 +234,7 @@ def test_risky_command_confirmed_runs(exec_client: TestClient, monkeypatch: pyte
     script = Script([{"command": "esptool.py --port /dev/ttyUSB0 write_flash 0x0 fw.bin"}, "Flashed."])
     monkeypatch.setattr(agent, "stream_chat", script)
     ran: list[str] = []
-    monkeypatch.setattr(agent, "run_local", lambda cmd, t: ran.append(cmd) or RunResult(0, "Hash verified."))
+    monkeypatch.setattr("ember.exec_cmd.run_local", lambda cmd, t: ran.append(cmd) or RunResult(0, "Hash verified."))
     events = _send(exec_client, "flash it", exec_client.target_id)  # type: ignore[attr-defined]
     confirm = next(e["action"] for e in events if e["type"] == "confirm")
     r = exec_client.post(f"/api/actions/{confirm['id']}/decide", json={"run": True})
@@ -249,7 +249,7 @@ def test_step_limit(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) ->
     script = Script([{"command": "echo 1"}] * 10)
     monkeypatch.setattr(agent, "stream_chat", script)
     events = _send(exec_client, "loop", exec_client.target_id)  # type: ignore[attr-defined]
-    assert sum(1 for e in events if e["type"] == "action") == 4
+    assert sum(1 for e in events if e["type"] == "action") == 8
     assert script.tools_offered[-1] is False
 
 
@@ -316,7 +316,7 @@ def test_password_never_logged_stored_or_sent_to_model(
         seen_secret.append(secret.value)
         return RunResult(0, f"leaked {SECRET_PW} in output", new_fingerprint="SHA256:test")
 
-    monkeypatch.setattr(agent, "run_ssh", fake_ssh)
+    monkeypatch.setattr("ember.exec_cmd.run_ssh", fake_ssh)
     script = Script([{"command": "ls ~"}, "Done."])
     monkeypatch.setattr(agent, "stream_chat", script)
     events = _send(exec_client, "list files", t["id"])
