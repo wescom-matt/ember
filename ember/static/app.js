@@ -13,14 +13,33 @@
   ];
   var SEND_GAP_MS = 400;
   var BUSY_POLL_MS = 800;
-  var BUSY_POLL_MAX = 40;
-  var state = { caps: { exec: false }, targets: [], me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
+  var BUSY_POLL_MAX = 800;
+  var state = { caps: { exec: false }, targets: [], me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text !== undefined && text !== null) n.textContent = text;
     return n;
+  }
+
+  function errorDetail(data, status) {
+    if (data && typeof data.detail === "string") return data.detail;
+    if (data && Array.isArray(data.detail)) {
+      return data.detail.map(function (item) {
+        var loc = (item && item.loc) || [];
+        var field = loc.filter(function (part) { return part !== "body"; }).join(".");
+        var msg = (item && item.msg) || "invalid";
+        return field ? (field + ": " + msg) : msg;
+      }).join("; ") || ("request failed (" + status + ")");
+    }
+    return "request failed (" + status + ")";
+  }
+
+  function apiError(data, status) {
+    var err = new Error(errorDetail(data, status));
+    err.status = status;
+    return err;
   }
 
   async function api(method, path, body) {
@@ -31,7 +50,7 @@
     var data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("sign in required"); }
-    if (!res.ok) throw new Error((data && typeof data.detail === "string") ? data.detail : "request failed (" + res.status + ")");
+    if (!res.ok) throw apiError(data, res.status);
     return data;
   }
 
@@ -54,6 +73,9 @@
 
   async function showApp(me) {
     state.me = me;
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", location.pathname + location.search);
+    }
     if (me && me.needs_setup && window.EmberAccount && window.EmberAccount.showSetup) {
       await window.EmberAccount.showSetup();
       return;
@@ -185,7 +207,8 @@
   }
 
   async function openChat(id) {
-    if (state.abort || state.sending) return;
+    if (state.abort) return;
+    if (state.sending && !state.polling) return;
     if (window.EmberCode) window.EmberCode.close();
     var d = await api("GET", "/api/conversations/" + id);
     state.current = id;
@@ -239,6 +262,7 @@
     a.status.textContent = "Still answering… Press Stop to cancel.";
     setSending(true);
     state.sending = true;
+    state.polling = true;
     pollBusy(0, a);
   }
 
@@ -252,11 +276,26 @@
       if (!state.current) return;
       api("GET", "/api/conversations/" + state.current).then(function (d) {
         if (d.conversation.busy) { pollBusy(n + 1, a); return; }
+        state.polling = false;
         state.sending = false;
         setSending(false);
         openChat(state.current);
-      }, function (e) { notice(e.message); state.sending = false; setSending(false); });
+      }, function (e) { notice(e.message); state.polling = false; state.sending = false; setSending(false); });
     }, BUSY_POLL_MS);
+  }
+
+  function dropLastUser() {
+    var rows = document.querySelectorAll("#messages .msg.user");
+    if (rows.length) rows[rows.length - 1].remove();
+  }
+
+  async function recoverChat(id) {
+    if (!id) return;
+    state.abort = null;
+    state.sending = false;
+    state.polling = false;
+    setSending(false);
+    try { await openChat(id); } catch (e) { notice(e.message); }
   }
 
   async function renameChat(c) {
@@ -395,7 +434,12 @@
       buf += dec.decode(r.value, { stream: true });
       var lines = buf.split("\n");
       buf = lines.pop();
-      lines.forEach(function (line) { if (line.trim()) handleEvent(a, JSON.parse(line)); });
+      lines.forEach(function (line) {
+        if (!line.trim()) return;
+        var ev = JSON.parse(line);
+        if (ev && ev.type === "ping") return;
+        handleEvent(a, ev);
+      });
       var t = Date.now();
       if (t - last > RENDER_MS) {
         last = t;
@@ -414,27 +458,55 @@
       exec: execOn, investigate: investOn, target_id: execOn ? Number($("target-select").value) : null,
       project: $("project-select").value, small_steps: execOn && $("steps-toggle").checked,
       survival: $("survival-toggle").checked
-    });
+    }, true);
   }
 
-  async function streamInto(url, payload) {
+  async function streamInto(url, payload, addedUser) {
     if (window.EMBER_DEMO) return;
     var a = addAssistant();
     a.status.textContent = "Starting…";
     state.abort = new AbortController();
     setSending(true);
     var model = $("model-select").value;
+    var keepBusy = false;
+    var failed = false;
     try {
       var res = await fetch(url, {
         method: "POST", credentials: "same-origin", signal: state.abort.signal,
         headers: { "Content-Type": "application/json", "X-Ember": "1" },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) { var d = await res.json().catch(function () { return {}; }); throw new Error(d.detail || ("error " + res.status)); }
+      if (!res.ok) {
+        var d = await res.json().catch(function () { return {}; });
+        throw apiError(d, res.status);
+      }
       await readStream(res, a);
     } catch (e) {
-      if (e.name !== "AbortError") notice(e.message, a.extra); else notice("Stopped.", a.extra);
+      if (e.status === 409) {
+        if (a.row && a.row.parentNode) a.row.remove();
+        if (addedUser) {
+          dropLastUser();
+          if (payload && payload.content) { $("input").value = payload.content; autosize(); }
+        }
+        notice(e.message);
+        keepBusy = true;
+        showBusyReply();
+        return;
+      }
+      if (e.name !== "AbortError") { notice(e.message, a.extra); failed = true; }
+      else notice("Stopped.", a.extra);
     } finally {
+      if (keepBusy) {
+        state.abort = null;
+        scrollDown(false);
+        return;
+      }
+      if (failed && state.current) {
+        if (a.row && a.row.parentNode) a.row.remove();
+        await recoverChat(state.current);
+        loadChats().catch(function (err) { console.warn(err); });
+        return;
+      }
       if (a.paused && !a.text) { a.status.remove(); a.body.remove(); }
       else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
       else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model);
@@ -577,7 +649,10 @@
       $("login-pass").value = "";
       var full = await api("GET", "/api/me");
       await showApp(full || me);
-    } catch (e) { $("login-error").textContent = e.message; }
+    } catch (e) {
+      $("login-error").textContent = e.message;
+      if ($("login-error").scrollIntoView) $("login-error").scrollIntoView({ block: "nearest" });
+    }
   }
 
   async function logout() {
@@ -709,7 +784,7 @@
       if (!res.ok) {
         a.row.remove();
         var d = await res.json().catch(function () { return {}; });
-        throw new Error(d.detail || ("error " + res.status));
+        throw apiError(d, res.status);
       }
       if (btns) btns.remove();
       await readStream(res, a);
@@ -785,7 +860,7 @@
     if (state.abort || state.sending) return;
     var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
     if (card) card.remove();
-    await streamInto("/api/actions/" + id + "/decide", { run: run });
+    await streamInto("/api/actions/" + id + "/decide", { run: run }, false);
   }
 
   function showTab(name) {

@@ -22,7 +22,7 @@
   <form id="login-form" class="login-card" autocomplete="on">
     <div class="brand big"><svg class="logo"><use href="#i-ember"/></svg><span>Ember</span></div>
     <p class="muted">Offline assistant</p>
-    <label>Username<input id="login-user" name="username" autocomplete="username" maxlength="32" required></label>
+    <label>Username<input id="login-user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" required></label>
     <label>Password<input id="login-pass" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
     <button type="submit" class="btn primary wide">Sign in</button>
     <p class="login-links">
@@ -36,7 +36,7 @@
   <form id="signup-form" class="login-card wide-card hidden" autocomplete="off">
     <h2>Create account</h2>
     <p class="muted">You can use it right away. No approval.</p>
-    <label>Username<input id="su-user" maxlength="32" autocomplete="username" required></label>
+    <label>Username<input id="su-user" maxlength="32" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Password (10+ characters)<input id="su-pass" type="password" minlength="10" maxlength="256" autocomplete="new-password" required></label>
     <label>Name<input id="su-name" maxlength="80" autocomplete="name" required></label>
     <label>Email<input id="su-email" type="email" maxlength="120" autocomplete="email" required></label>
@@ -51,7 +51,7 @@
   <form id="forgot-pw-form" class="login-card wide-card hidden" autocomplete="off">
     <h2>Forgot password</h2>
     <p class="muted">Enter your username, answer the security question, then choose a new password.</p>
-    <label>Username<input id="fp-user" maxlength="32" autocomplete="username" required></label>
+    <label>Username<input id="fp-user" maxlength="32" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <div id="fp-step2" class="hidden">
       <p id="fp-question" class="question"></p>
       <label>Answer<input id="fp-answer" maxlength="200" autocomplete="off"></label>

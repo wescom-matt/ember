@@ -30,7 +30,7 @@ class BusyError(Exception):
 
 
 class Cancelled(RuntimeError):
-    """The user stopped the turn, or the client disconnected."""
+    """The user pressed Stop, or a wall-clock/idle timeout cancelled the turn."""
 
 
 @dataclass

@@ -99,6 +99,7 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         yield _event("error", message="The model stopped with an error. Check that Ollama is running.")
     finally:
         _save_reply(db_path, turn, "".join(reply), "".join(thinking), hits, stopped)
+        LOG.info("chat turn saved for conversation %s stopped=%s", turn.conversation_id, stopped)
 
 
 def _prepare_turn(

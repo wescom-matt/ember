@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -110,14 +110,26 @@ def _ip(request: Request) -> str:
 
 
 def _call[T](request: Request, fn: Callable[[sqlite3.Connection], T]) -> T:
-    try:
-        with connect(_db(request)) as conn:
-            return fn(conn)
-    except AuthError as exc:
-        status = 429 if str(exc) == LIMITED else 400
-        raise HTTPException(status_code=status, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)[:200]) from exc
+    auth_err: AuthError | None = None
+    val_err: ValueError | None = None
+    result: T | None = None
+    ok = False
+    with connect(_db(request)) as conn:
+        try:
+            result = fn(conn)
+            ok = True
+        except AuthError as exc:
+            auth_err = exc
+        except ValueError as exc:
+            val_err = exc
+    if auth_err is not None:
+        status = 429 if str(auth_err) == LIMITED else 400
+        raise HTTPException(status_code=status, detail=str(auth_err)) from auth_err
+    if val_err is not None:
+        raise HTTPException(status_code=400, detail=str(val_err)[:200]) from val_err
+    if not ok:
+        raise HTTPException(status_code=500, detail="request failed")
+    return cast(T, result)
 
 
 def _signup(body: SignupIn, request: Request, response: Response) -> dict[str, Any]:
