@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.12.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.13.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -703,3 +703,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.10.2 | A dropped mobile stream no longer cancels a long reply; only Stop does. Failed logins keep their audit rows. Auth hashes and mobile form errors are cleaned up. |
 | 0.11.0 | Unified chat can work on the P1 or a saved SSH computer without toggling modes. Host pill, inline command cards, Approve/Edit/Deny, password sudo on every target, and local Memory notes. Schema 7. |
 | 0.12.0 | Plain chat no longer forces Llama-style tool JSON. Short replies stay conversational, a per-chat task scratchpad is pinned in context, recent actions feed the next turn, and Ember uses the model's real `num_ctx`. Schema 8. |
+| 0.13.0 | Plain questions stay in prose unless code or hardware design is asked for. Duplicate Nomad passages are dropped so distinct hits fill the top-k. Task scratchpad fields trim at word boundaries. |
