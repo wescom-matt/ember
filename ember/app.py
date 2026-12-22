@@ -304,7 +304,9 @@ def _start_turn(
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
     if body.exec or unified:
-        return start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin)
+        return start_exec_turn(
+            request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin, body.exec,
+        )
     return run_turn(settings.db_path, settings.ollama_url, kb, turn)
 
 

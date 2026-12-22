@@ -60,7 +60,7 @@ APP_PY = (
 def test_budget_by_context_size() -> None:
     assert budget.context_size("qwen3.5-9b-8k:latest") == 8192
     assert budget.context_size("qwen3.5-9b-4k") == 4096
-    assert budget.context_size("llama3.1:8b") == 4096
+    assert budget.context_size("llama3.1:8b") == 8192
     for name in ("qwen3.5-9b-4k", "qwen3.5-9b-8k"):
         b = budget.plan(name)
         assert sum(b.tokens.values()) <= b.ctx
@@ -78,9 +78,11 @@ def test_declared_context_beats_the_name() -> None:
 
 
 def test_declared_context_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    ollama.clear_meta_cache()
     reply = {"parameters": "temperature 1\nnum_ctx                        16384"}
     monkeypatch.setattr(ollama, "call_json", lambda *_a: reply)
     assert ollama.declared_context("http://127.0.0.1:11434", "m") == 16384
+    ollama.clear_meta_cache()
     reply.clear()
     assert ollama.declared_context("http://127.0.0.1:11434", "m") is None
 
@@ -104,8 +106,10 @@ def test_precise_sampling_for_tool_work(
         return [{"done": True}]
 
     monkeypatch.setattr(ollama, "stream_ndjson", fake)
+    monkeypatch.setattr(ollama, "resolve_num_ctx", lambda *_a: 4096)
     list(ollama.stream_chat("http://127.0.0.1:11434", "m", [{"role": role, "content": "x"}], False, tools))
-    assert ("options" in sent) is precise
+    assert sent["options"]["num_ctx"] == 4096
+    assert ("temperature" in sent["options"]) is precise
 
 
 # ---------- build errors ----------

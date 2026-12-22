@@ -26,12 +26,14 @@ from ember import (
     code_index,
     config,
     credmem,
+    followup,
     hostpick,
     notes,
     ollama,
     patching,
     printer,
     targets,
+    taskstate,
     toolparse,
     tools,
 )
@@ -84,6 +86,10 @@ class AgentCtx:
     step_text_at: int = 0
     bad_tools: int = 0
     host_pin: str = "auto"
+    question: str = ""
+    commands_on: bool = False
+    offer_tools: bool = True
+    degenerate_retried: bool = False
 
 
 MAX_FILE_CHARS = 64_000
@@ -95,7 +101,10 @@ PLAN_PROMPT = (
     "Break the user's task into at most 6 tiny steps. Each step needs one or two commands or one small file edit "
     "(read a file, edit one function, build, fix the first error, flash). Reply with a numbered list only."
 )
-STATE_KEYS = ("project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "step_text_at")
+STATE_KEYS = (
+    "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "step_text_at",
+    "question", "commands_on", "offer_tools", "degenerate_retried",
+)
 MAX_DIFF_CHARS = 12_000
 
 
@@ -166,6 +175,10 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.step_text_at = int(data.get("step_text_at") or 0)
     ctx.bad_tools = int(data.get("bad_tools") or 0)
     ctx.host_pin = str(data.get("host_pin") or "auto")[:40]
+    ctx.question = str(data.get("question") or "")[:2000]
+    ctx.commands_on = bool(data.get("commands_on"))
+    ctx.offer_tools = bool(data.get("offer_tools", True))
+    ctx.degenerate_retried = bool(data.get("degenerate_retried"))
 
 
 def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -195,7 +208,7 @@ def _record(ctx: AgentCtx, spec: TargetSpec | LocalSpec, act: dict[str, Any], ri
 
 
 def _window(ctx: AgentCtx) -> int:
-    return budget.context_size(ctx.model, ollama.declared_context(ctx.ollama_url, ctx.model))
+    return ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
 
 
 def _result_text(result: RunResult, secrets: list[str], window: int) -> tuple[str, str]:
@@ -241,6 +254,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         if result.new_fingerprint and spec.id:
             targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
     _finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated)
+    _note_done(ctx, action_id, status, result.exit_code)
     event = {"id": action_id, "status": status, "exit_code": result.exit_code, "output": stored,
              "duration_ms": duration_ms, "truncated": bool(truncated),
              "preview_chars": config.OUTPUT_PREVIEW_CHARS}
@@ -361,7 +375,10 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
     step_text: list[str] = []
     if ctx.text and not ctx.text.endswith("\n\n"):
         ctx.text += "\n\n"
-    offered = tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project)) if allow_tools else None
+    offered = (
+        tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project))
+        if allow_tools and ctx.offer_tools else None
+    )
     stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
     try:
         for kind, piece in stream:
@@ -448,6 +465,30 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
     return spec, {"kind": "command", "command": command}, classify(command, spec.os, target_home(spec))
 
 
+def _refuse_degenerate(ctx: AgentCtx, name: str, args: dict[str, Any]) -> bool:
+    if name != "write_file":
+        return False
+    return followup.is_degenerate_write(ctx.question, str(args.get("path") or ""), str(args.get("content") or ""))
+
+
+def _call_is_degenerate(ctx: AgentCtx, call: Any) -> bool:
+    name, args, err = _parse_call(call)
+    if err or not name:
+        return False
+    return _refuse_degenerate(ctx, name, args)
+
+
+def _note_done(ctx: AgentCtx, action_id: int, status: str, code: int | None) -> None:
+    if status != "ran":
+        return
+    with connect(ctx.db_path) as conn:
+        row = conn.execute("SELECT kind, command FROM actions WHERE id = ?", (action_id,)).fetchone()
+        if row is None:
+            return
+        item = f"{row['kind']}: {row['command']} (exit {code})"
+        taskstate.record_done(conn, ctx.conversation_id, item)
+
+
 def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
     """Classify and run (or pause on) one tool call. Returns (events, paused)."""
     name, args, parse_err = _parse_call(call)
@@ -456,6 +497,8 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
         if parse_err or not name:
             ctx.bad_tools += 1
             raise ValueError(parse_err or toolparse.RETRY_HINT)
+        if _refuse_degenerate(ctx, name, args):
+            raise ValueError(followup.DEGENERATE_RETRY)
         spec, act, risk = _plan(ctx, name, args)
         ctx.bad_tools = 0
     except (ValueError, VaultError, printer.PrinterError) as exc:
@@ -482,6 +525,14 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
                 calls: list[Any] = []
                 yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
                 if not calls or ctx.step >= config.MAX_TOOL_STEPS:
+                    break
+                if _call_is_degenerate(ctx, calls[0]):
+                    ctx.text = toolparse.saved_reply(ctx.text)
+                    if not ctx.degenerate_retried:
+                        ctx.degenerate_retried = True
+                        ctx.offer_tools = False
+                        ctx.messages.append({"role": "user", "content": followup.DEGENERATE_RETRY})
+                        continue
                     break
                 if ctx.bad_tools >= config.MAX_BAD_TOOL_CALLS:
                     ctx.messages.append({"role": "user", "content": toolparse.RETRY_HINT})
@@ -540,7 +591,7 @@ def begin_small_steps(ctx: AgentCtx, task: str) -> Iterator[bytes]:
 
 def _start_step(ctx: AgentCtx) -> Iterator[bytes]:
     n, step = ctx.step_idx, ctx.steps[ctx.step_idx]
-    budget = plan(ctx.model)
+    budget = plan(ctx.model, _window(ctx))
     parts = [ctx.base_system]
     if ctx.project:
         parts.append(f"Project notes ({ctx.project}):\n" + fit(notes.get(Path(ctx.data_dir), ctx.project)["text"],
@@ -577,7 +628,8 @@ def _finish_step(ctx: AgentCtx) -> list[bytes]:
 
 
 def _save_final(ctx: AgentCtx) -> None:
-    text = ctx.text.strip() or "_(no reply)_"
+    raw = ctx.text.strip() or "_(no reply)_"
+    text = raw if raw == "_(no reply)_" else toolparse.saved_reply(raw)
     with connect(ctx.db_path) as conn:
         t = now()
         conn.execute(
@@ -586,6 +638,7 @@ def _save_final(ctx: AgentCtx) -> None:
             (ctx.conversation_id, text, ctx.thinking, json.dumps(ctx.sources, ensure_ascii=False), ctx.model, t),
         )
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (t, ctx.conversation_id))
+        taskstate.update_after_turn(conn, ctx.conversation_id, ctx.question, text)
 
 
 def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "") -> Iterator[bytes]:

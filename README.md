@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.11.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.12.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -486,7 +486,8 @@ The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (
 | **Code index** | Splits each project's source (C/C++/Arduino, Python, Dart, C#, JS/TS) into function-sized chunks, embeds them with `nomic-embed-text` and pulls the best 3-5 chunks that fit the budget into each turn. It reads the repo mirror in `~/git` (offline; may lag work not yet pushed from the build host), skips generated code, and re-indexes changed files in the background when the mirror's HEAD changes. Outpost: 133 files, ~800 chunks. **Re-index code** in Workshop → Projects forces it. |
 | **Project notes** | A short summary per project (purpose, board, pins, commands, key decisions), loaded first. Auto-drafted from the Projects entry and the repo (README, `platformio.ini`, pin `#define`s) with no model call; edit and save it in Workshop → Projects → Project notes (admin). The agent can propose changes with `update_notes`; you see the diff and confirm. The last 5 versions are kept. |
 | **Small steps** | The model first plans the task as up to 6 tiny steps. Each step then runs with a fresh, minimal context: notes + code for that step + the step + one line per finished step. The plan shows in the reply and each step is ticked off as it finishes. Risky actions still stop for **Run**. |
-| **Rolling summary** | When a chat's history no longer fits, older turns are compressed into a short summary (one extra model call) and the last 4 messages stay word for word. You see a notice when it happens. |
+| **Task scratchpad** | Each chat keeps a short goal, plan, open question, decisions and files/commands already done. It is pinned at the top of the system context (about 800 characters) so a later "yes" still continues the same task. |
+| **Rolling summary** | When a chat's history no longer fits, older turns are compressed into a short summary (one extra model call) and the last 4 messages stay word for word. The summary keeps the active task, and the last user and assistant turns stay verbatim. You see a notice when it happens. |
 | **Trimmed build errors** | When a command fails with long output, the model gets only the first real errors (PlatformIO/gcc, CMake, Flutter/Dart, dotnet, Python tracebacks) plus the source lines around them from the mirror, about 1 KB instead of 8 KB. The full output is still in the action card. |
 | **Edit by diff** | `edit_file` takes small SEARCH/REPLACE blocks or a unified diff. Ember reads the file, applies the edit, checks it (every block must match once, braces stay balanced, Python must still parse), shows the diff, asks, then writes it and keeps `FILE.bak-ember`. `write_file` is now only for new files. |
 
@@ -701,3 +702,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.10.1 | One reply at a time per chat; Stop/refresh closes the Ollama stream; idle and wall-clock timeouts; safer handling of empty or odd prompts; weak Nomad hits such as user-profile pages are dropped. |
 | 0.10.2 | A dropped mobile stream no longer cancels a long reply; only Stop does. Failed logins keep their audit rows. Auth hashes and mobile form errors are cleaned up. |
 | 0.11.0 | Unified chat can work on the P1 or a saved SSH computer without toggling modes. Host pill, inline command cards, Approve/Edit/Deny, password sudo on every target, and local Memory notes. Schema 7. |
+| 0.12.0 | Plain chat no longer forces Llama-style tool JSON. Short replies stay conversational, a per-chat task scratchpad is pinned in context, recent actions feed the next turn, and Ember uses the model's real `num_ctx`. Schema 8. |

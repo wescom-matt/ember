@@ -11,7 +11,9 @@ RETRY_HINT = (
     "That tool call was not valid JSON. Reply with one tool call only: "
     'run_command with {"command":"...","reason":"..."} and nothing extra.'
 )
+DROPPED_NOTICE = "_(dropped a malformed tool call; no command was run)_"
 _JSON_OBJ = re.compile(r"\{.*\}", re.DOTALL)
+_MAX_SCAN = 80_000
 
 
 def parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -22,7 +24,7 @@ def parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
     name = str(fn.get("name") or "").strip()
     if name not in TOOL_NAMES:
         return "", {}, f"unknown tool '{name[:40]}'. Use run_command."
-    args, err = _args(fn.get("arguments"))
+    args, err = _args(_raw_args(fn))
     if err:
         return name, {}, err
     return name, args, ""
@@ -55,9 +57,65 @@ def calls_from_text(text: str) -> list[dict[str, Any]]:
         name = "run_command"
     if name not in TOOL_NAMES:
         return []
-    raw_args = data.get("arguments")
+    raw_args = _pick_args(data)
     parsed_args: dict[str, Any] = raw_args if isinstance(raw_args, dict) else data
     return [{"function": {"name": name, "arguments": parsed_args}}]
+
+
+def strip_tool_blobs(text: str) -> tuple[str, bool]:
+    """Remove raw tool-call JSON for known tools. Returns (cleaned, dropped)."""
+    raw = text or ""
+    if len(raw) > _MAX_SCAN:
+        raw = raw[:_MAX_SCAN]
+    out: list[str] = []
+    dropped = False
+    i = 0
+    n = len(raw)
+    while i < n:
+        if raw[i] != "{":
+            out.append(raw[i])
+            i += 1
+            continue
+        end = _match_brace(raw, i)
+        if end < 0:
+            out.append(raw[i])
+            i += 1
+            continue
+        blob = raw[i : end + 1]
+        if _is_tool_blob(blob):
+            dropped = True
+            i = end + 1
+            continue
+        out.append(blob)
+        i = end + 1
+    cleaned = _strip_empty_fences("".join(out)).strip()
+    return cleaned, dropped
+
+
+def saved_reply(text: str) -> str:
+    """Clean a saved assistant message so broken tool JSON cannot poison later turns."""
+    cleaned, dropped = strip_tool_blobs(text)
+    if cleaned:
+        return cleaned
+    if dropped:
+        return DROPPED_NOTICE
+    return (text or "").strip()
+
+
+def _raw_args(fn: dict[str, Any]) -> Any:
+    if "arguments" in fn and fn.get("arguments") not in (None, ""):
+        return fn.get("arguments")
+    if "parameters" in fn:
+        return fn.get("parameters")
+    return fn.get("arguments")
+
+
+def _pick_args(data: dict[str, Any]) -> Any:
+    if isinstance(data.get("arguments"), (dict, str)):
+        return data.get("arguments")
+    if isinstance(data.get("parameters"), (dict, str)):
+        return data.get("parameters")
+    return data.get("arguments")
 
 
 def _args(raw: Any) -> tuple[dict[str, Any], str]:
@@ -87,3 +145,49 @@ def _soften(text: str) -> str:
     if out.startswith("{") and "'" in out and '"' not in out:
         out = out.replace("'", '"')
     return re.sub(r",\s*}", "}", re.sub(r",\s*]", "]", out))
+
+
+def _match_brace(text: str, start: int) -> int:
+    depth = 0
+    in_str = False
+    escape = False
+    limit = min(len(text), start + 8_000)
+    for i in range(start, limit):
+        ch = text[i]
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _is_tool_blob(blob: str) -> bool:
+    try:
+        data = json.loads(blob)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(data, dict):
+        return False
+    name = str(data.get("name") or "")
+    if name not in TOOL_NAMES:
+        fn = data.get("function")
+        name = str(fn.get("name") or "") if isinstance(fn, dict) else ""
+    if name not in TOOL_NAMES:
+        return False
+    return "arguments" in data or "parameters" in data or "function" in data
+
+
+def _strip_empty_fences(text: str) -> str:
+    return re.sub(r"```(?:json)?\s*```", "", text, flags=re.IGNORECASE)
