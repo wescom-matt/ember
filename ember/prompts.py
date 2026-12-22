@@ -25,3 +25,19 @@ SYSTEM_PROMPT = (
     "\n"
     "Prefer knowledge base passages and cite them as [1], [2]."
 )
+
+# Tight add-on for the Survival toggle. Keep this inside 80-120 tokens.
+SURVIVAL_PROMPT = (
+    "Survival/Recovery: worst-case off-grid outage; outside help and commercial supply chains gone. "
+    "Field-expedient workshop/household steps: power and transfer, radios, perimeter/entry hardening "
+    "and monitoring, water, heat, machine/network recovery. Zero preamble, zero lecturing. "
+    "Wiring, dimensions, code, commands. If local SSH, targets, or tools are missing or broken, "
+    "ask for host/IP, username, key/login now."
+)
+
+
+def system_prompt(survival: bool = False) -> str:
+    """Base workshop prompt, plus the Survival add-on when that toggle is on."""
+    if survival:
+        return f"{SYSTEM_PROMPT}\n\n{SURVIVAL_PROMPT}"
+    return SYSTEM_PROMPT

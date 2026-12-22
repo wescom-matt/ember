@@ -4,7 +4,7 @@ import pytest
 
 from ember import auth, budget, config, kb, ollama
 from ember.chat import build_messages
-from ember.prompts import SCOPE_LINE, SYSTEM_PROMPT
+from ember.prompts import SCOPE_LINE, SURVIVAL_PROMPT, SYSTEM_PROMPT, system_prompt
 
 
 def test_loopback_only() -> None:
@@ -77,6 +77,10 @@ def test_system_prompt_is_practical_and_short() -> None:
     assert budget.estimate(SYSTEM_PROMPT) <= 330
     bare = build_messages([{"role": "user", "content": "wire the transfer switch"}], None)
     assert bare[0]["content"] == SYSTEM_PROMPT
+    assert system_prompt(False) == SYSTEM_PROMPT
+    assert SURVIVAL_PROMPT in system_prompt(True)
+    assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 120
+    assert budget.estimate(system_prompt(True)) <= 450
 
 
 def test_throttle_bounded() -> None:

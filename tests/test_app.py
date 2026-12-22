@@ -23,6 +23,7 @@ def test_version_and_security_headers(client: TestClient) -> None:
 def test_index_and_vendored_assets(client: TestClient) -> None:
     html = client.get("/").text
     assert "http://" not in html and "https://" not in html  # no CDN
+    assert 'id="survival-toggle"' in html and ">Survival<" in html
     assert client.get("/static/vendor/highlight.min.js").status_code == 200
     assert client.get("/static/app.js").status_code == 200
 

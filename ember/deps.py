@@ -50,7 +50,8 @@ def set_session_cookie(response: Response, token: str, secure: bool) -> None:
 def _own_conversation(conn: sqlite3.Connection, conv_id: int, user_id: int) -> sqlite3.Row:
     row = conn.execute(
         "SELECT id, title, model, kb, exec_on, target_id, created_at, updated_at, "
-        "invest_on, invest_write, invest_auto, cred_warned FROM conversations "
+        "invest_on, invest_write, invest_auto, cred_warned, project, small_steps, survival "
+        "FROM conversations "
         "WHERE id = ? AND user_id = ?",
         (conv_id, user_id),
     ).fetchone()

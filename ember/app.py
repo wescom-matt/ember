@@ -69,6 +69,7 @@ class MessageIn(BaseModel):
     project: str = Field(default="", max_length=80)
     small_steps: bool = False
     investigate: bool = False
+    survival: bool = False
 
 
 class UserIn(BaseModel):
@@ -234,6 +235,7 @@ def register_chat_routes(app: FastAPI) -> None:
             raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
         if body.investigate:
             _require_room(request, conv_id, user["id"])
+            _save_survival(request, conv_id, user["id"], body.survival)
             stream = start_invest(
                 settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model,
                 body.content,
@@ -259,17 +261,24 @@ def register_chat_routes(app: FastAPI) -> None:
                 title = " ".join(body.content.split())[:60] or "New chat"
             conn.execute(
                 "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
-                "project = ?, small_steps = ? WHERE id = ?",
+                "project = ?, small_steps = ?, survival = ? WHERE id = ?",
                 (title, model, body.kb, int(body.exec), body.target_id, t, body.project, int(body.small_steps),
-                 conv_id),
+                 int(body.survival), conv_id),
             )
         turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=body.content,
-                    project=body.project, small_steps=body.small_steps, data_dir=settings.data_dir)
+                    project=body.project, small_steps=body.small_steps, survival=body.survival,
+                    data_dir=settings.data_dir)
         if body.exec:
             stream = start_exec_turn(request, user["id"], turn, kb, body.target_id, user_msg_id)
         else:
             stream = run_turn(settings.db_path, settings.ollama_url, kb, turn)
         return StreamingResponse(stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+
+
+def _save_survival(request: Request, conv_id: int, user_id: int, survival: bool) -> None:
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user_id)
+        conn.execute("UPDATE conversations SET survival = ? WHERE id = ?", (int(survival), conv_id))
 
 
 def _require_room(request: Request, conv_id: int, user_id: int) -> None:

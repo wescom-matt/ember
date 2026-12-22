@@ -21,7 +21,7 @@ from ember.context import prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
 from ember.kb import KnowledgeBase
-from ember.prompts import SYSTEM_PROMPT
+from ember.prompts import system_prompt
 from ember.runner import cap, redact, run_local, run_ssh
 from ember.vault import Vault, VaultError
 
@@ -137,7 +137,7 @@ def _exec_stream(ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: st
     if kb is not None:
         yield _event("sources", sources=hits)
     ctx.sources = hits
-    system = SYSTEM_PROMPT + prompt
+    system = system_prompt(turn.survival) + prompt
     if turn.small_steps:
         ctx.base_system = fit(system, plan(ctx.model).chars("system"))
         yield from begin_small_steps(ctx, turn.question)

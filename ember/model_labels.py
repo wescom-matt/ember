@@ -10,7 +10,15 @@ from __future__ import annotations
 from typing import Any
 
 # (name prefix, short label). Edit this table to change the picker text.
+# Recovery models are listed first so a pulled dolphin/abliterated tag is not generic.
+RECOVERY_LABEL = "uncensored · recovery"
 LABEL_RULES: tuple[tuple[str, str], ...] = (
+    ("dolphin-llama3", RECOVERY_LABEL),
+    ("dolphin-mistral", RECOVERY_LABEL),
+    ("dolphin-mixtral", RECOVERY_LABEL),
+    ("dolphin-phi", RECOVERY_LABEL),
+    ("dolphin3", RECOVERY_LABEL),
+    ("dolphin", RECOVERY_LABEL),
     ("gemma4:26b", "deepest thinking, slow"),
     ("qwen3.5:9b", "thinking, good all-round"),
     ("qwen3.5-9b", "thinking, good all-round"),
@@ -23,6 +31,7 @@ LABEL_RULES: tuple[tuple[str, str], ...] = (
 
 # Embedding models are not for chat. ``nomic-embed-text`` is named on purpose.
 _EMBED_HINTS = ("embed", "bge-", "minilm")
+_RECOVERY_HINTS = ("abliterated", "uncensored", "dolphin")
 MAX_MODELS = 100
 _MAX_SIZE_CHARS = 20
 
@@ -38,6 +47,8 @@ def model_base(name: str) -> str:
 def label_for(name: str) -> str:
     """Short picker label, or '' when this model is not in the map."""
     base = model_base(name)
+    if any(hint in base for hint in _RECOVERY_HINTS):
+        return RECOVERY_LABEL
     for prefix, label in LABEL_RULES:
         if base == prefix or base.startswith(prefix + "-") or base.startswith(prefix + ":"):
             return label
