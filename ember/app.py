@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ember import __version__, accounts, auth, config, credmem, ollama, projects, tools
+from ember import __version__, accounts, auth, config, credmem, images, ollama, projects, tools
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
@@ -65,8 +65,13 @@ class ConversationPatch(BaseModel):
     host_pin: str | None = Field(default=None, max_length=40)
 
 
+class ChatImageIn(BaseModel):
+    mime: str = Field(default="", max_length=40)
+    data: str = Field(min_length=8, max_length=images.MAX_B64_CHARS)
+
+
 class MessageIn(BaseModel):
-    content: str = Field(min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    content: str = Field(default="", max_length=config.MAX_MESSAGE_CHARS)
     model: str = Field(min_length=1, max_length=100)
     kb: str = Field(default="none", max_length=32)
     think: bool = False
@@ -77,6 +82,7 @@ class MessageIn(BaseModel):
     investigate: bool = False
     survival: bool = False
     host_pin: str = Field(default="auto", max_length=40)
+    images: list[ChatImageIn] = Field(default_factory=list, max_length=images.MAX_IMAGES)
 
 
 class UserIn(BaseModel):
@@ -161,7 +167,7 @@ def register_chat_routes(app: FastAPI) -> None:
             raise HTTPException(status_code=503, detail="Ollama is not responding") from exc
         names = {m["name"] for m in items}
         default = ollama.normalize_model(settings.default_model, names) or (items[0]["name"] if items else "")
-        return {"models": items, "default": default}
+        return {"models": ollama.enrich_models(settings.ollama_url, items), "default": default}
 
     @app.get("/api/kbs")
     def kbs(user: User, request: Request) -> dict[str, Any]:
@@ -207,11 +213,13 @@ def register_chat_routes(app: FastAPI) -> None:
                 "WHERE conversation_id = ? ORDER BY id LIMIT ?",
                 (conv_id, config.MAX_MESSAGES_PER_CONVERSATION),
             ).fetchall()
+            pics = images.list_for_messages(conn, [int(r["id"]) for r in rows])
             actions = list_actions(conn, conv_id)
         messages = []
         for r in rows:
             item = dict(r)
             item["sources"] = json.loads(r["sources"] or "[]")
+            item["images"] = pics.get(int(r["id"]), [])
             messages.append(item)
         conv_out = dict(conv)
         conv_out["busy"] = GATE.is_busy(conv_id)
@@ -237,8 +245,10 @@ def register_chat_routes(app: FastAPI) -> None:
 
     @app.delete("/api/conversations/{conv_id}")
     def delete_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
+        settings: Settings = request.app.state.settings
         with connect(_db(request)) as conn:
             _own_conversation(conn, conv_id, user["id"])
+            images.delete_conversation_files(conn, settings.data_dir, conv_id)
             conn.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
         credmem.drop_chat(conv_id)
         return {"ok": True}
@@ -250,15 +260,35 @@ def register_chat_routes(app: FastAPI) -> None:
         stopped = GATE.stop(conv_id)
         return {"ok": True, "stopped": stopped}
 
+    @app.get("/api/conversations/{conv_id}/images/{image_id}")
+    def get_chat_image(conv_id: int, image_id: int, user: User, request: Request) -> FileResponse:
+        settings: Settings = request.app.state.settings
+        with connect(_db(request)) as conn:
+            _own_conversation(conn, conv_id, user["id"])
+            found = images.file_for_image(conn, settings.data_dir, conv_id, user["id"], image_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="image not found")
+        path, mime = found
+        return FileResponse(path, media_type=mime, headers={"Cache-Control": "private, max-age=3600"})
+
     @app.post("/api/conversations/{conv_id}/messages")
     async def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
+        uploads = [img.model_dump() for img in body.images]
         try:
-            content = clean_message(body.content)
-        except ValueError as exc:
+            records = images.decode_uploads(uploads)
+            content = clean_message(body.content, allow_empty=bool(records))
+        except (ValueError, images.ImageError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not content and not records:
+            raise HTTPException(status_code=400, detail="type a message first")
+        if not content:
+            content = "[image]"
         kb = _check_kb(request, body.kb)
         model = _check_model(request, body.model)
         settings: Settings = request.app.state.settings
+        vision = _sees(settings.ollama_url, model)
+        if records and not vision:
+            raise HTTPException(status_code=400, detail=images.VISION_HINT)
         think = body.think and _thinks(settings.ollama_url, model)
         if body.project and not any(p["name"] == body.project for p in projects.load(settings.data_dir)):
             raise HTTPException(status_code=400, detail="unknown project")
@@ -266,7 +296,7 @@ def register_chat_routes(app: FastAPI) -> None:
             raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
         begin_or_409(conv_id)
         try:
-            stream = _start_turn(request, user, conv_id, body, content, kb, model, think)
+            stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
         except Exception:
             GATE.release(conv_id)
             raise
@@ -284,8 +314,11 @@ def _start_turn(
     kb: Any,
     model: str,
     think: bool,
+    records: list[dict[str, Any]] | None = None,
+    vision: bool = False,
 ) -> Any:
     settings: Settings = request.app.state.settings
+    pics = records or []
     if body.investigate:
         _require_room(request, conv_id, user["id"])
         _save_survival(request, conv_id, user["id"], body.survival)
@@ -297,10 +330,10 @@ def _start_turn(
     stored, refused, warning = content, False, ""
     if body.exec or unified:
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
-    user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model)
+    user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model, pics)
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=stored,
                 project=body.project, small_steps=body.small_steps, survival=body.survival,
-                data_dir=settings.data_dir)
+                data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
     if body.exec or unified:
@@ -311,8 +344,10 @@ def _start_turn(
 
 
 def _store_user_turn(
-    request: Request, user_id: int, conv_id: int, body: MessageIn, content: str, model: str
+    request: Request, user_id: int, conv_id: int, body: MessageIn, content: str, model: str,
+    records: list[dict[str, Any]] | None = None,
 ) -> int:
+    settings: Settings = request.app.state.settings
     with connect(_db(request)) as conn:
         conv = _own_conversation(conn, conv_id, user_id)
         count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
@@ -324,6 +359,8 @@ def _store_user_turn(
             (conv_id, content, model, t),
         )
         user_msg_id = int(cur.lastrowid or 0)
+        if records:
+            images.save_for_message(conn, settings.data_dir, user_msg_id, records)
         conn.execute(
             "UPDATE actions SET status = 'expired', context = '' WHERE conversation_id = ? AND status = 'pending'",
             (conv_id,),
@@ -406,6 +443,14 @@ def _thinks(ollama_url: str, model: str) -> bool:
         return ollama.supports_thinking(ollama_url, model)
     except RuntimeError as exc:
         LOG.warning("model capability check failed: %s", exc)
+        return False
+
+
+def _sees(ollama_url: str, model: str) -> bool:
+    try:
+        return ollama.supports_vision(ollama_url, model)
+    except RuntimeError as exc:
+        LOG.warning("vision capability check failed: %s", exc)
         return False
 
 

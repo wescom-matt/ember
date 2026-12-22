@@ -265,6 +265,12 @@
     });
     $("md-budget").textContent = Object.keys(d.budgets || {}).map(function (m) { var b = d.budgets[m];
       return m + ": system " + b.system + ", notes " + b.notes + ", code/refs " + b.refs + ", history " + b.history + ", reply " + b.reply; }).join(" | ");
+    var hints = d.hints || {};
+    var hintLine = Object.keys(hints).slice(0, 40).map(function (name) {
+      var h = hints[name] || {};
+      return name.replace(/:latest$/, "") + ": " + [h.vision ? "Vision" : "", h.ctx ? ((h.ctx / 1024) + "k") : "", h.fit || ""].filter(Boolean).join(" · ");
+    }).join(" | ");
+    if (hintLine) $("md-budget").textContent += (d.budgets ? " — " : "") + hintLine;
     $("md-bench").classList.toggle("hidden", !U.isAdmin());
   }
   async function rerunBench() { var d = await run(api("POST", "/api/admin/models/bench")); msg(d.started ? "Benchmark started; check back in ~10 minutes." : "Already running."); }

@@ -2,7 +2,7 @@
 notes, reference passages (code + knowledge base), chat history and the reply.
 
 Token counts are estimates (about 3.5 characters per token for code and English),
-good enough to stay inside a 4k or 8k window.
+good enough to stay inside a 4k, 8k or 16k window.
 """
 
 from __future__ import annotations
@@ -13,14 +13,23 @@ from dataclasses import dataclass
 CHARS_PER_TOKEN = 3.5
 DEFAULT_CTX = 8192
 P1_CTX_CAP = 8192
+P1_CTX_SMALL = 16384
 MIN_CTX = 2048
 MAX_CTX = 131072
+SMALL_MAX_BYTES = int(3.8 * 1024 ** 3)
+SMALL_MAX_PARAMS = 4.5
+GPU_FAST_BYTES = int(3.6 * 1024 ** 3)
+GPU_PARTIAL_BYTES = int(6.8 * 1024 ** 3)
+MIN_REAL_BYTES = 10_000_000
 # Shares of the window per part. The rest of system's share covers tool schemas.
 SHARES = {
     4096: {"system": 0.25, "notes": 0.08, "refs": 0.20, "history": 0.22, "reply": 0.25},
     8192: {"system": 0.14, "notes": 0.07, "refs": 0.31, "history": 0.26, "reply": 0.22},
+    16384: {"system": 0.10, "notes": 0.06, "refs": 0.34, "history": 0.30, "reply": 0.20},
 }
 PARTS = ("system", "notes", "refs", "history", "reply")
+_PARAM_NAME = re.compile(r"(?:[:\-])(\d+(?:\.\d+)?)b(?:[:\-]|$)", re.IGNORECASE)
+_PARAM_TEXT = re.compile(r"^(\d+(?:\.\d+)?)\s*B$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -40,8 +49,46 @@ def named_context(model: str) -> int | None:
     return max(MIN_CTX, min(MAX_CTX, int(m.group(1)) * 1024))
 
 
-def context_size(model: str, declared: int | None = None) -> int:
-    """Window size: declared value, else the name ('x-8k' -> 8192), else the 8k P1 default."""
+def params_billions(model: str, parameter_size: str = "") -> float | None:
+    """Parameter count in billions from Ollama details or the model name."""
+    text = (parameter_size or "").strip()
+    found = _PARAM_TEXT.match(text)
+    if found:
+        return float(found.group(1))
+    named = _PARAM_NAME.search((model or "").lower().replace(":latest", ""))
+    if named:
+        return float(named.group(1))
+    return None
+
+
+def is_small_model(model: str, size_bytes: int = 0, parameter_size: str = "") -> bool:
+    """True for models that can run a 16k window on the P1 4 GB GPU."""
+    named = named_context(model)
+    if named is not None and named >= 12 * 1024:
+        return True
+    if size_bytes >= MIN_REAL_BYTES and size_bytes <= SMALL_MAX_BYTES:
+        return True
+    params = params_billions(model, parameter_size)
+    if params is not None and params <= SMALL_MAX_PARAMS:
+        return True
+    base = (model or "").lower().split(":")[0]
+    return base in {"llama3.2", "llama3.2-1b"} or base.startswith("llama3.2-1b")
+
+
+def p1_ctx_cap(model: str, size_bytes: int = 0, parameter_size: str = "") -> int:
+    """Hard P1 window: named -Nk wins; small models may use 16k; others stay at 8k."""
+    named = named_context(model)
+    if named is not None:
+        return min(named, P1_CTX_SMALL if named >= 12 * 1024 else named)
+    if is_small_model(model, size_bytes, parameter_size):
+        return P1_CTX_SMALL
+    return P1_CTX_CAP
+
+
+def context_size(
+    model: str, declared: int | None = None, size_bytes: int = 0, parameter_size: str = ""
+) -> int:
+    """Window size: declared value, else the name ('x-8k' -> 8192), else the P1 cap."""
     if declared is not None:
         return max(MIN_CTX, min(MAX_CTX, declared))
     named = named_context(model)
@@ -52,7 +99,36 @@ def context_size(model: str, declared: int | None = None) -> int:
         return 4096
     if "qwen3.5-9b-8k" in low:
         return 8192
-    return DEFAULT_CTX
+    return p1_ctx_cap(model, size_bytes, parameter_size)
+
+
+def gpu_fit(size_bytes: int = 0, parameter_size: str = "", model: str = "") -> str:
+    """Compact P1 fit hint for the model picker."""
+    if size_bytes >= MIN_REAL_BYTES:
+        if size_bytes <= GPU_FAST_BYTES:
+            return "Fast / GPU"
+        if size_bytes <= GPU_PARTIAL_BYTES:
+            return "Partial RAM"
+        return "Slow / RAM"
+    params = params_billions(model, parameter_size)
+    if params is None:
+        return "Partial RAM"
+    if params <= 4.5:
+        return "Fast / GPU"
+    if params <= 9.5:
+        return "Partial RAM"
+    return "Slow / RAM"
+
+
+def model_hints(
+    model: str, size_bytes: int = 0, parameter_size: str = "", vision: bool = False
+) -> dict[str, object]:
+    ctx = context_size(model, None, size_bytes, parameter_size)
+    return {
+        "vision": bool(vision),
+        "ctx": ctx,
+        "fit": gpu_fit(size_bytes, parameter_size, model),
+    }
 
 
 def scale(limit: int, ctx: int) -> int:
@@ -63,8 +139,16 @@ def scale(limit: int, ctx: int) -> int:
 
 def plan(model: str, declared: int | None = None) -> Budget:
     ctx = context_size(model, declared)
-    shares = SHARES[8192] if ctx >= 8192 else SHARES[4096]
+    shares = _shares_for(ctx)
     return Budget(ctx, {p: int(ctx * shares[p]) for p in PARTS})
+
+
+def _shares_for(ctx: int) -> dict[str, float]:
+    if ctx >= 16384:
+        return SHARES[16384]
+    if ctx >= 8192:
+        return SHARES[8192]
+    return SHARES[4096]
 
 
 def estimate(text: str) -> int:

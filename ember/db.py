@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -172,6 +172,20 @@ CREATE TABLE IF NOT EXISTS user_repos (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email != '';
 """
 
+# Chat image attachments. Files live under data_dir/chat-images/<message_id>/.
+SCHEMA_V9 = """
+CREATE TABLE IF NOT EXISTS message_images (
+    id INTEGER PRIMARY KEY,
+    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    mime TEXT NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+    size INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_msg_images ON message_images(message_id, id);
+"""
+
 # Per-conversation task scratchpad. Compact JSON lists; never rewritten in place.
 SCHEMA_V8 = """
 CREATE TABLE IF NOT EXISTS task_state (
@@ -305,6 +319,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V6)
         conn.executescript(SCHEMA_V7)
         conn.executescript(SCHEMA_V8)
+        conn.executescript(SCHEMA_V9)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),

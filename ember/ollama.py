@@ -66,17 +66,41 @@ def declared_context(base_url: str, model: str) -> int | None:
 
 
 def resolve_num_ctx(base_url: str, model: str) -> int:
-    """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 8k default."""
+    """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 model cap."""
+    size_bytes, params = _model_size_hints(base_url, model)
     declared = declared_context(base_url, model)
     if declared is not None:
-        return budget.context_size(model, declared)
+        return budget.context_size(model, declared, size_bytes, params)
     named = budget.named_context(model)
     if named is not None:
         return named
+    cap = budget.p1_ctx_cap(model, size_bytes, params)
     running = running_context(base_url, model)
     if running is not None:
-        return max(budget.MIN_CTX, min(budget.P1_CTX_CAP, running))
-    return budget.context_size(model, None)
+        return max(budget.MIN_CTX, min(cap, running))
+    return budget.context_size(model, None, size_bytes, params)
+
+
+def supports_vision(base_url: str, model: str) -> bool:
+    return "vision" in model_capabilities(base_url, model)
+
+
+def enrich_models(base_url: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add vision, context cap, and P1 fit hints to the chat picker list."""
+    out: list[dict[str, Any]] = []
+    for item in items[:100]:
+        row = dict(item)
+        name = str(row.get("name") or "")
+        size = int(row.get("size") or 0) if isinstance(row.get("size"), int) else 0
+        params = str(row.get("parameter_size") or "")
+        vision = False
+        try:
+            vision = supports_vision(base_url, name)
+        except RuntimeError as exc:
+            LOG.warning("vision capability check failed: %s", exc)
+        row.update(budget.model_hints(name, size, params, vision))
+        out.append(row)
+    return out
 
 
 def forced_json_template(base_url: str, model: str) -> bool:
@@ -198,6 +222,18 @@ def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
                 yield ("tool_calls", calls[:4])
         if item.get("done"):
             return
+
+
+def _model_size_hints(base_url: str, model: str) -> tuple[int, str]:
+    data = show_model(base_url, model)
+    details = data.get("details") if isinstance(data.get("details"), dict) else {}
+    params = ""
+    raw = details.get("parameter_size") if isinstance(details, dict) else None
+    if isinstance(raw, str):
+        params = raw.strip()[:20]
+    size = data.get("size")
+    size_bytes = int(size) if isinstance(size, int) and size > 0 else 0
+    return size_bytes, params
 
 
 def _num_ctx_from_show(data: dict[str, Any]) -> int | None:
