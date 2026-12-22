@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from ember import auth, config, kb, ollama
+from ember import auth, budget, config, kb, ollama
 from ember.chat import build_messages
+from ember.prompts import SCOPE_LINE, SYSTEM_PROMPT
 
 
 def test_loopback_only() -> None:
@@ -49,6 +50,28 @@ def test_build_messages_context() -> None:
     msgs = build_messages([{"role": "user", "content": "hi"}], "CTX")
     assert msgs[0]["role"] == "system" and msgs[0]["content"].endswith("CTX")
     assert msgs[1] == {"role": "user", "content": "hi"}
+
+
+def test_system_prompt_is_practical_and_short() -> None:
+    text = SYSTEM_PROMPT.casefold()
+    banned = (
+        "physical harm",
+        "decline",
+        "emergency service",
+        "cannot physically",
+        "no internet",
+        "local computer",
+        "doses",
+    )
+    for phrase in banned:
+        assert phrase not in text
+    assert SCOPE_LINE in SYSTEM_PROMPT
+    assert "skilled technician" in SCOPE_LINE and "generator controls" in SCOPE_LINE
+    for needed in ("CHIRP", "ESP32", "LoRa", "galvanic isolation", "dry contacts", "Nomad", "[1]"):
+        assert needed in SYSTEM_PROMPT
+    assert budget.estimate(SYSTEM_PROMPT) <= 300
+    bare = build_messages([{"role": "user", "content": "wire the transfer switch"}], None)
+    assert bare[0]["content"] == SYSTEM_PROMPT
 
 
 def test_throttle_bounded() -> None:
