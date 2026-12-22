@@ -11,7 +11,10 @@
     "Explain LoRa spreading factor vs range and battery life",
     "Write a Python script that logs a serial port to a CSV file"
   ];
-  var state = { caps: { exec: false }, targets: [], me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, searchTimer: 0 };
+  var SEND_GAP_MS = 400;
+  var BUSY_POLL_MS = 800;
+  var BUSY_POLL_MAX = 40;
+  var state = { caps: { exec: false }, targets: [], me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, lastSend: 0, searchTimer: 0, busyTimer: 0 };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -161,7 +164,7 @@
   }
 
   function newChat() {
-    if (state.abort) return;
+    if (state.abort || state.sending) return;
     if (window.EmberCode) window.EmberCode.close();
     state.current = null;
     $("messages").textContent = "";
@@ -182,7 +185,7 @@
   }
 
   async function openChat(id) {
-    if (state.abort) return;
+    if (state.abort || state.sending) return;
     if (window.EmberCode) window.EmberCode.close();
     var d = await api("GET", "/api/conversations/" + id);
     state.current = id;
@@ -206,6 +209,14 @@
     }
     syncExecControls();
     syncInvest();
+    renderConversation(d);
+    renderChatList();
+    closeSidebar();
+    scrollDown(true);
+    if (d.conversation.busy) showBusyReply();
+  }
+
+  function renderConversation(d) {
     var box = $("messages");
     box.textContent = "";
     $("empty").classList.toggle("hidden", d.messages.length > 0);
@@ -221,9 +232,31 @@
         }
       } else finishAssistant(addAssistant(), m.content, m.thinking, m.sources, m.model);
     });
-    renderChatList();
-    closeSidebar();
-    scrollDown(true);
+  }
+
+  function showBusyReply() {
+    var a = addAssistant();
+    a.status.textContent = "Still answering… Press Stop to cancel.";
+    setSending(true);
+    state.sending = true;
+    pollBusy(0, a);
+  }
+
+  function pollBusy(n, a) {
+    clearTimeout(state.busyTimer);
+    if (n >= BUSY_POLL_MAX) {
+      a.status.textContent = "The reply is taking too long. Press Stop, then try again.";
+      return;
+    }
+    state.busyTimer = setTimeout(function () {
+      if (!state.current) return;
+      api("GET", "/api/conversations/" + state.current).then(function (d) {
+        if (d.conversation.busy) { pollBusy(n + 1, a); return; }
+        state.sending = false;
+        setSending(false);
+        openChat(state.current);
+      }, function (e) { notice(e.message); state.sending = false; setSending(false); });
+    }, BUSY_POLL_MS);
   }
 
   async function renameChat(c) {
@@ -406,18 +439,37 @@
       else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
       else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model);
       state.abort = null;
+      state.sending = false;
       setSending(false);
       scrollDown(false);
       loadChats().catch(function (e) { console.warn(e); });
     }
   }
 
+  async function stopTurn() {
+    if (state.abort) state.abort.abort();
+    var id = state.current;
+    if (!id) { state.sending = false; setSending(false); return; }
+    try { await api("POST", "/api/conversations/" + id + "/stop"); }
+    catch (e) { console.warn(e); }
+    if (!state.abort) {
+      state.sending = false;
+      setSending(false);
+      openChat(id).catch(function (e) { console.warn(e); });
+    }
+  }
+
   async function send(ev) {
     if (ev) ev.preventDefault();
-    if (state.abort) { state.abort.abort(); return; }
+    if (state.abort || state.sending) { stopTurn(); return; }
+    var now = Date.now();
+    if (now - state.lastSend < SEND_GAP_MS) return;
     var input = $("input"), text = input.value.trim();
     if (!text) return;
+    if (text.length > 16000) { notice("That message is too long."); return; }
     if (!$("model-select").value) { notice("No model available. Is Ollama running?"); return; }
+    state.sending = true;
+    state.lastSend = now;
     try {
       var id = await ensureChat();
       if ($("invest-toggle").checked) await saveInvest();
@@ -429,7 +481,11 @@
         $("chat-title").textContent = text.slice(0, 60);
       }
       await streamReply(id, text);
-    } catch (e) { notice(e.message); }
+    } catch (e) {
+      state.sending = false;
+      setSending(false);
+      notice(e.message);
+    }
   }
 
   function setSending(on) {
@@ -637,10 +693,11 @@
   }
 
   async function decideInvest(id, decision, command) {
-    if (state.abort) return;
+    if (state.abort || state.sending) return;
     var btns = document.querySelector('.act[data-id="' + id + '"] .act-btns');
     var a = addAssistant();
     a.status.textContent = "Starting…";
+    state.sending = true;
     state.abort = new AbortController();
     setSending(true);
     try {
@@ -665,6 +722,7 @@
         else finishAssistant(a, a.text || "_(no reply)_", a.think, a.sources, $("model-select").value);
       }
       state.abort = null;
+      state.sending = false;
       setSending(false);
       scrollDown(false);
     }
@@ -724,7 +782,7 @@
   }
 
   async function decide(id, run) {
-    if (state.abort) return;
+    if (state.abort || state.sending) return;
     var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
     if (card) card.remove();
     await streamInto("/api/actions/" + id + "/decide", { run: run });
@@ -905,6 +963,7 @@
     $("logout-btn").addEventListener("click", logout);
     $("new-chat").addEventListener("click", newChat);
     $("composer").addEventListener("submit", send);
+    window.addEventListener("pagehide", function () { if (state.abort) state.abort.abort(); });
     $("input").addEventListener("input", autosize);
     $("input").addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); send(); }

@@ -19,6 +19,7 @@ from typing import Any
 from ember import config, credmem, ollama
 from ember.chat import _event
 from ember.db import audit, connect, now
+from ember.gate import Cancelled, check_cancel
 from ember.invest_classify import (
     CATEGORY_LABEL,
     PRIVILEGED,
@@ -537,6 +538,7 @@ def _handle_run(state: InvestState, live: Live, step: Step) -> Generator[bytes, 
 
 def _loop(state: InvestState) -> Iterator[bytes]:
     while state.step < config.INVEST_MAX_STEPS:
+        check_cancel()
         state.step += 1
         yield _event("status", text="Working…")
         live = _load_live(state)
@@ -615,6 +617,10 @@ def start_invest(
     }
     try:
         yield from _start_body(bits)
+    except Cancelled:
+        LOG.info("invest turn stopped")
+        yield _event("notice", text="Stopped.")
+        yield _event("done")
     except (OSError, sqlite3.Error, VaultError, RuntimeError, ValueError):
         LOG.warning("invest turn failed")
         yield _event("error", message="Investigate stopped because of an error.")
@@ -624,6 +630,10 @@ def continue_after(state: InvestState, action_id: int, run: bool, command: str, 
     """Continue after Approve, Run edited, or Deny."""
     try:
         yield from _after(state, action_id, run, command, plan)
+    except Cancelled:
+        LOG.info("invest resume stopped")
+        yield _event("notice", text="Stopped.")
+        yield _event("done")
     except (OSError, sqlite3.Error, VaultError, RuntimeError, ValueError):
         LOG.warning("invest resume failed")
         yield _event("error", message="Investigate stopped because of an error.")

@@ -13,6 +13,7 @@ from typing import Any
 from ember import config
 from ember.context import prepare
 from ember.db import connect, now
+from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
 from ember.ollama import stream_chat
 from ember.prompts import system_prompt
@@ -78,35 +79,68 @@ def _retrieve(kb: KnowledgeBase | None, question: str) -> tuple[list[dict[str, A
 
 
 def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn) -> Iterator[bytes]:
-    """Generator for a streaming response. Saves the reply even if the client leaves."""
+    """Generator for a streaming response. Always saves a reply or a stopped/error stub."""
+    reply: list[str] = []
+    thinking: list[str] = []
+    hits: list[dict[str, Any]] = []
+    stopped = False
+    try:
+        hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
+        yield from prep_events
+        yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
+        yield _event("done")
+    except Cancelled:
+        stopped = True
+        LOG.info("chat turn stopped for conversation %s", turn.conversation_id)
+        yield _event("notice", text="Stopped.")
+        yield _event("done")
+    except RuntimeError as exc:
+        LOG.warning("chat stream failed: %s", exc)
+        yield _event("error", message="The model stopped with an error. Check that Ollama is running.")
+    finally:
+        _save_reply(db_path, turn, "".join(reply), "".join(thinking), hits, stopped)
+
+
+def _prepare_turn(
+    db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[bytes]]:
+    check_cancel()
+    events: list[bytes] = []
     if kb is not None:
-        yield _event("status", text=f"Searching {kb.label}…")
+        events.append(_event("status", text=f"Searching {kb.label}…"))
     hits, context, kb_error = _retrieve(kb, turn.question)
     if kb_error:
-        yield _event("notice", text=kb_error)
+        events.append(_event("notice", text=kb_error))
     if kb is not None:
-        yield _event("sources", sources=hits)
+        events.append(_event("sources", sources=hits))
+    if not hits and kb is not None and not kb_error:
+        events.append(_event("notice", text="No strong knowledge-base match; answering without sources."))
     messages = build_messages([], context, turn.survival)
     if turn.data_dir is None:
         with connect(db_path) as conn:
             messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
-    else:
-        if turn.project:
-            yield _event("status", text=f"Loading {turn.project} notes and code…")
-        prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
-                       turn.question, system_prompt(turn.survival), context)
-        messages = prep.messages
-        for text in prep.notices:
-            yield _event("notice", text=text)
-        if prep.summarized:
-            yield _event("notice", text="Older messages were summarized to fit the model's memory.")
-        yield _event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks])
-    reply: list[str] = []
-    thinking: list[str] = []
+        return hits, messages, events
+    if turn.project:
+        events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
+    prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
+                   turn.question, system_prompt(turn.survival), context)
+    for text in prep.notices:
+        events.append(_event("notice", text=text))
+    if prep.summarized:
+        events.append(_event("notice", text="Older messages were summarized to fit the model's memory."))
+    events.append(_event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks]))
+    return hits, prep.messages, events
+
+
+def _stream_reply(
+    ollama_url: str, turn: Turn, messages: list[dict[str, Any]], reply: list[str], thinking: list[str]
+) -> Iterator[bytes]:
     sizes = [0, 0]
+    yield _event("status", text="Thinking…" if turn.think else "Writing…")
+    stream = stream_chat(ollama_url, turn.model, messages, turn.think)
     try:
-        yield _event("status", text="Thinking…" if turn.think else "Writing…")
-        for kind, piece in stream_chat(ollama_url, turn.model, messages, turn.think):
+        for kind, piece in stream:
+            check_cancel()
             idx = 0 if kind == "content" else 1
             if sizes[idx] + len(piece) > config.MAX_REPLY_CHARS:
                 yield _event("notice", text="Reply hit the length limit and was cut off.")
@@ -114,21 +148,23 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
             sizes[idx] += len(piece)
             (reply if idx == 0 else thinking).append(piece)
             yield _event("token" if idx == 0 else "think", t=piece)
-        yield _event("done")
-    except RuntimeError as exc:
-        LOG.warning("chat stream failed: %s", exc)
-        yield _event("error", message="The model stopped with an error. Check that Ollama is running.")
     finally:
-        _save_reply(db_path, turn, "".join(reply), "".join(thinking), hits)
+        closer = getattr(stream, "close", None)
+        if closer is not None:
+            closer()
 
 
 def _chunk_ref(c: dict[str, Any]) -> dict[str, Any]:
     return {"path": c["path"], "start": c["start"], "end": c["end"], "score": c["score"]}
 
 
-def _save_reply(db_path: Any, turn: Turn, text: str, thinking: str, hits: list[dict[str, Any]]) -> None:
+def _save_reply(
+    db_path: Any, turn: Turn, text: str, thinking: str, hits: list[dict[str, Any]], stopped: bool = False
+) -> None:
     if not text.strip() and not thinking.strip():
-        text = "_(no reply)_"
+        text = "_(stopped)_" if stopped else "_(no reply)_"
+    elif stopped and text.strip():
+        text = text.rstrip() + "\n\n_(stopped)_"
     with connect(db_path) as conn:
         t = now()
         conn.execute(
