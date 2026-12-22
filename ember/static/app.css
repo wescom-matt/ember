@@ -173,6 +173,7 @@ input:focus, textarea:focus, select:focus { border-color: #4a4a52; }
 /* Phase 2: commands */
 .composer select#target-select { border-color: #3b2a1a; }
 .toggle.exec input:checked + span { color: var(--accent2); }
+.toggle.survival input:checked + span { color: #f0b429; }
 .act { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 0 0 10px; padding: 10px 12px; font-size: 13px; }
 .act.risky { border-color: #5a3a1a; background: #17110b; }
 .act-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }

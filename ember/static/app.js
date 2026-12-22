@@ -173,7 +173,8 @@
     $("invest-toggle").checked = false;
     $("invest-write").checked = false;
     document.querySelectorAll("[data-auto]").forEach(function (box) { box.checked = false; });
-    $("project-select").value = ""; $("steps-toggle").checked = false; showBudget(null);
+    $("project-select").value = ""; $("steps-toggle").checked = false;
+    $("survival-toggle").checked = false; showBudget(null);
     syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
     closeSidebar();
@@ -198,6 +199,7 @@
     });
     state.restoring = false;
     $("project-select").value = d.conversation.project || ""; $("steps-toggle").checked = !!d.conversation.small_steps;
+    $("survival-toggle").checked = !!d.conversation.survival;
     showBudget(null); showModelWarn();
     if (d.conversation.target_id && state.targets.some(function (t) { return t.id === d.conversation.target_id; })) {
       $("target-select").value = String(d.conversation.target_id);
@@ -377,7 +379,8 @@
     return streamInto("/api/conversations/" + id + "/messages", {
       content: text, model: $("model-select").value, kb: $("kb-select").value, think: $("think-toggle").checked,
       exec: execOn, investigate: investOn, target_id: execOn ? Number($("target-select").value) : null,
-      project: $("project-select").value, small_steps: execOn && $("steps-toggle").checked
+      project: $("project-select").value, small_steps: execOn && $("steps-toggle").checked,
+      survival: $("survival-toggle").checked
     });
   }
 

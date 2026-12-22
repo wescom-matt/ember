@@ -15,7 +15,7 @@ from ember.context import prepare
 from ember.db import connect, now
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
 from ember.ollama import stream_chat
-from ember.prompts import SYSTEM_PROMPT
+from ember.prompts import system_prompt
 
 LOG = logging.getLogger("ember.chat")
 
@@ -29,6 +29,7 @@ class Turn:
     question: str
     project: str = ""
     small_steps: bool = False
+    survival: bool = False
     data_dir: Path | None = None
 
 
@@ -51,10 +52,12 @@ def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, st
     return picked
 
 
-def build_messages(past: list[dict[str, str]], context: str | None) -> list[dict[str, str]]:
-    system = SYSTEM_PROMPT
+def build_messages(
+    past: list[dict[str, str]], context: str | None, survival: bool = False
+) -> list[dict[str, str]]:
+    system = system_prompt(survival)
     if context is not None:
-        system = f"{SYSTEM_PROMPT}\n\n{context}"
+        system = f"{system}\n\n{context}"
     return [{"role": "system", "content": system}, *past]
 
 
@@ -83,15 +86,15 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         yield _event("notice", text=kb_error)
     if kb is not None:
         yield _event("sources", sources=hits)
-    messages = build_messages([], context)
+    messages = build_messages([], context, turn.survival)
     if turn.data_dir is None:
         with connect(db_path) as conn:
-            messages = build_messages(history(conn, turn.conversation_id), context)
+            messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
     else:
         if turn.project:
             yield _event("status", text=f"Loading {turn.project} notes and code…")
         prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
-                       turn.question, SYSTEM_PROMPT, context)
+                       turn.question, system_prompt(turn.survival), context)
         messages = prep.messages
         for text in prep.notices:
             yield _event("notice", text=text)

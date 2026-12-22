@@ -270,6 +270,7 @@ def init_db(path: Path) -> None:
         _add_column(conn, "conversations", "invest_write", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "invest_auto", "TEXT NOT NULL DEFAULT ''")
         _add_column(conn, "conversations", "cred_warned", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "conversations", "survival", "INTEGER NOT NULL DEFAULT 0")
         conn.executescript(SCHEMA_V5)
         conn.executescript(SCHEMA_V6)
         conn.execute(
@@ -309,6 +310,7 @@ _ALLOWED_COLUMNS = {
     ("conversations", "invest_write"),
     ("conversations", "invest_auto"),
     ("conversations", "cred_warned"),
+    ("conversations", "survival"),
 }
 
 
