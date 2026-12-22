@@ -51,6 +51,7 @@ PROMPT = (
     "- Mount a USB disk only with udisksctl mount -b /dev/sdX1, and only when write mode is on.\n"
     "- Another computer is target ssh. Put host and user in the JSON. The command runs there. "
     "Do not type ssh, and never type a password.\n"
+    "- If SSH host, user, or login is missing, ask the user for those details.\n"
     "- For nmap use nmap -sn or nmap -sT. Do not use nmap -sS.\n"
     "- Looking and network scans work when write mode is off. "
     "Mounting, writing, installing, and sudo need write mode on.\n"

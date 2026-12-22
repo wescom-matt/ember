@@ -89,9 +89,15 @@ def tool_prompt(spec: TargetSpec | None, names: dict[str, str]) -> str:
         shell = "PowerShell" if spec.os == "windows" else "bash"
         where = f"{spec.name} ({'this P1' if spec.kind == 'local' else spec.host}, {shell})"
     hosts = ", ".join(f"{role}={names[role]}" for role in ("radio", "build", "printer") if names.get(role))
+    missing = spec is None or not hosts
+    ask = (
+        " If SSH or a needed host is missing, ask how to set up or rebuild access "
+        "(host/IP, username, SSH key or login, recovery)."
+        if missing else ""
+    )
     return (
         f"\n\nTools: run_command and write_file, with on=chat ({where}), on=radio or on=build. "
-        f"Hosts: {hosts or 'no radio/build host set'}.\n"
+        f"Hosts: {hosts or 'no radio/build host set'}.{ask}\n"
         "One command at a time; read the result first. Check before changing: `command -v pio arduino-cli "
         "esptool.py chirpc`, ports `ls /dev/ttyUSB* /dev/ttyACM*`. Build: `pio run`, `arduino-cli compile`. "
         "Fixing: `journalctl -u NAME -n 100 --no-pager`, `systemctl status NAME`; to restart or install use "
