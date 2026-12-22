@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config
-from ember.context import prepare
+from ember import config, followup, taskstate, toolparse
+from ember.context import pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
@@ -67,9 +67,25 @@ def _event(kind: str, **fields: Any) -> bytes:
     return (json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def _retrieve(kb: KnowledgeBase | None, question: str) -> tuple[list[dict[str, Any]], str | None, str]:
+def kb_query_for(db_path: Any, turn: Turn) -> str | None:
+    if not followup.is_short_followup(turn.question) and not followup.is_greeting(turn.question):
+        return turn.question
+    with connect(db_path) as conn:
+        state = taskstate.load(conn, turn.conversation_id)
+        prior = ""
+        row = conn.execute(
+            "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
+            "ORDER BY id DESC LIMIT 1 OFFSET 1",
+            (turn.conversation_id,),
+        ).fetchone()
+        if row:
+            prior = str(row["content"])
+    return followup.kb_search_query(turn.question, str(state.get("goal") or ""), prior)
+
+
+def _retrieve(kb: KnowledgeBase | None, question: str | None) -> tuple[list[dict[str, Any]], str | None, str]:
     """Return (hits, context, error). Errors degrade to a model-only answer."""
-    if kb is None:
+    if kb is None or not question:
         return [], None, ""
     try:
         hits = kb.search(question, DEFAULT_TOP_K)
@@ -108,20 +124,21 @@ def _prepare_turn(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[bytes]]:
     check_cancel()
     events: list[bytes] = []
-    if kb is not None:
+    query = kb_query_for(db_path, turn) if kb is not None else None
+    if kb is not None and query:
         events.append(_event("status", text=f"Searching {kb.label}…"))
-    hits, context, kb_error = _retrieve(kb, turn.question)
+    hits, context, kb_error = _retrieve(kb, query)
     if kb_error:
         events.append(_event("notice", text=kb_error))
     if kb is not None:
         events.append(_event("sources", sources=hits))
-    if not hits and kb is not None and not kb_error:
+    if not hits and kb is not None and query and not kb_error:
         events.append(_event("notice", text="No strong knowledge-base match; answering without sources."))
     messages = build_messages([], context, turn.survival)
     if turn.data_dir is None:
         with connect(db_path) as conn:
             messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
-            _inject_memory(conn, turn.conversation_id, messages)
+            _pin_plain(conn, turn, messages)
         return hits, messages, events
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
@@ -132,16 +149,24 @@ def _prepare_turn(
     if prep.summarized:
         events.append(_event("notice", text="Older messages were summarized to fit the model's memory."))
     events.append(_event("budget", usage=prep.usage, code=[_chunk_ref(c) for c in prep.chunks]))
-    with connect(db_path) as conn:
-        _inject_memory(conn, turn.conversation_id, prep.messages)
     return hits, prep.messages, events
 
 
-def _inject_memory(conn: Any, conversation_id: int, messages: list[dict[str, Any]]) -> None:
-    block = for_conversation(conn, conversation_id)
-    if not block or not messages:
+def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
+    if not messages:
         return
-    messages[0]["content"] = f"{messages[0]['content']}\n\n{block}"
+    state = taskstate.load(conn, turn.conversation_id)
+    prior = ""
+    row = conn.execute(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
+        (turn.conversation_id,),
+    ).fetchone()
+    if row:
+        prior = str(row["content"])
+    anchor = followup.anchor_line(turn.question, str(state.get("open_question") or prior), str(state.get("goal") or ""))
+    messages[0]["content"] = pin_system(
+        messages[0]["content"], taskstate.render(state), anchor, for_conversation(conn, turn.conversation_id),
+    )
 
 
 def _stream_reply(
@@ -177,6 +202,7 @@ def _save_reply(
         text = "_(stopped)_" if stopped else "_(no reply)_"
     elif stopped and text.strip():
         text = text.rstrip() + "\n\n_(stopped)_"
+    text = toolparse.saved_reply(text) if text.strip() not in ("_(stopped)_", "_(no reply)_") else text
     with connect(db_path) as conn:
         t = now()
         conn.execute(
@@ -185,3 +211,4 @@ def _save_reply(
             (turn.conversation_id, text, thinking, json.dumps(hits, ensure_ascii=False), turn.model, t),
         )
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (t, turn.conversation_id))
+        taskstate.update_after_turn(conn, turn.conversation_id, turn.question, text)

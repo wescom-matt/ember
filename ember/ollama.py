@@ -4,15 +4,30 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from collections.abc import Iterator
 from typing import Any
 
-from ember import config
+from ember import budget, config
 from ember.gate import check_cancel, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
 LOG = logging.getLogger("ember.ollama")
+META_TIMEOUT_SEC = 3
+SHOW_TTL_SEC = 60.0
+PS_TTL_SEC = 8.0
+CACHE_MAX = 32
+_SHOW: dict[str, tuple[float, dict[str, Any]]] = {}
+_PS: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def clear_meta_cache() -> None:
+    """Drop cached /api/show and /api/ps replies. Used by tests."""
+    _SHOW.clear()
+    _PS.clear()
+_LLAMA_NAME = re.compile(r"llama3\.[123]", re.IGNORECASE)
+_NUM_CTX = re.compile(r"^num_ctx\s+(\d{1,7})\s*$", re.MULTILINE)
 
 
 def list_models(base_url: str) -> list[dict[str, Any]]:
@@ -35,7 +50,7 @@ def normalize_model(name: str, installed: set[str]) -> str | None:
 
 
 def model_capabilities(base_url: str, model: str) -> set[str]:
-    data = call_json(f"{base_url}/api/show", {"model": model}, config.OLLAMA_CONNECT_TIMEOUT_SEC)
+    data = show_model(base_url, model)
     caps = data.get("capabilities")
     if not isinstance(caps, list):
         return set()
@@ -44,18 +59,57 @@ def model_capabilities(base_url: str, model: str) -> set[str]:
 
 def declared_context(base_url: str, model: str) -> int | None:
     """num_ctx set on the model itself, or None if it sets none or can't be asked."""
-    try:
-        data = call_json(f"{base_url}/api/show", {"model": model}, config.OLLAMA_CONNECT_TIMEOUT_SEC)
-    except (RuntimeError, ValueError) as exc:
-        LOG.warning("can't read the context size of %s: %s", model, exc)
+    data = show_model(base_url, model)
+    if not data:
         return None
-    params = data.get("parameters")
-    found = re.search(r"^num_ctx\s+(\d{1,7})\s*$", params, re.MULTILINE) if isinstance(params, str) else None
-    return int(found.group(1)) if found else None
+    return _num_ctx_from_show(data)
+
+
+def resolve_num_ctx(base_url: str, model: str) -> int:
+    """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 8k default."""
+    declared = declared_context(base_url, model)
+    if declared is not None:
+        return budget.context_size(model, declared)
+    named = budget.named_context(model)
+    if named is not None:
+        return named
+    running = running_context(base_url, model)
+    if running is not None:
+        return max(budget.MIN_CTX, min(budget.P1_CTX_CAP, running))
+    return budget.context_size(model, None)
+
+
+def forced_json_template(base_url: str, model: str) -> bool:
+    """True when Ollama's tool template forces a JSON function call on the last user turn."""
+    data = show_model(base_url, model)
+    if data:
+        return _template_forces_json(data)
+    return bool(_LLAMA_NAME.search(model or ""))
 
 
 def supports_thinking(base_url: str, model: str) -> bool:
     return "thinking" in model_capabilities(base_url, model)
+
+
+def show_model(base_url: str, model: str) -> dict[str, Any]:
+    return _cached_post(_SHOW, f"{base_url}|{model}", f"{base_url}/api/show", {"model": model}, SHOW_TTL_SEC)
+
+
+def running_context(base_url: str, model: str) -> int | None:
+    data = _cached_get(_PS, base_url, f"{base_url}/api/ps", PS_TTL_SEC)
+    models = data.get("models")
+    if not isinstance(models, list):
+        return None
+    want = (model or "").split(":")[0]
+    for item in models[:20]:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or item.get("model") or "")
+        if name == model or name.split(":")[0] == want:
+            raw = item.get("context_length")
+            if isinstance(raw, int) and raw > 0:
+                return raw
+    return None
 
 
 def stream_chat(
@@ -68,11 +122,10 @@ def stream_chat(
         "stream": True,
         "think": think,
         "keep_alive": "10m",
+        "options": _chat_options(base_url, model, bool(tools) or any(m.get("role") == "tool" for m in messages)),
     }
     if tools:
         payload["tools"] = tools
-    if tools or any(m.get("role") == "tool" for m in messages):
-        payload["options"] = dict(config.PRECISE_OPTIONS)
     with ollama_slot():
         stream = stream_ndjson(
             f"{base_url}/api/chat",
@@ -87,6 +140,44 @@ def stream_chat(
             closer = getattr(stream, "close", None)
             if closer is not None:
                 closer()
+
+
+def complete(
+    base_url: str, model: str, messages: list[dict[str, Any]], max_tokens: int,
+    schema: dict[str, Any] | None = None,
+) -> str:
+    """One non-streaming reply (summaries, plans, code steps). No thinking, no tools.
+
+    schema is sent as Ollama's format grammar so the reply is JSON. Callers still
+    validate it; a schema is not trusted by itself.
+    """
+    options: dict[str, Any] = {
+        "num_predict": max_tokens,
+        "num_ctx": resolve_num_ctx(base_url, model),
+        **config.PRECISE_OPTIONS,
+    }
+    payload: dict[str, Any] = {
+        "model": model, "messages": messages, "stream": False, "think": False,
+        "keep_alive": "10m", "options": options,
+    }
+    if schema is not None:
+        options["temperature"] = 0
+        payload["format"] = schema
+    with ollama_slot():
+        check_cancel()
+        data = call_json(f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC)
+    msg = data.get("message")
+    text = msg.get("content") if isinstance(msg, dict) else None
+    if not isinstance(text, str):
+        raise RuntimeError("Ollama returned no reply")
+    return text.strip()
+
+
+def _chat_options(base_url: str, model: str, precise: bool) -> dict[str, Any]:
+    options: dict[str, Any] = {"num_ctx": resolve_num_ctx(base_url, model)}
+    if precise:
+        options.update(config.PRECISE_OPTIONS)
+    return options
 
 
 def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
@@ -109,28 +200,56 @@ def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
             return
 
 
-def complete(
-    base_url: str, model: str, messages: list[dict[str, Any]], max_tokens: int,
-    schema: dict[str, Any] | None = None,
-) -> str:
-    """One non-streaming reply (summaries, plans, code steps). No thinking, no tools.
+def _num_ctx_from_show(data: dict[str, Any]) -> int | None:
+    params = data.get("parameters")
+    found = _NUM_CTX.search(params) if isinstance(params, str) else None
+    if found:
+        return int(found.group(1))
+    return None
 
-    schema is sent as Ollama's format grammar so the reply is JSON. Callers still
-    validate it; a schema is not trusted by itself.
-    """
-    options: dict[str, Any] = {"num_predict": max_tokens, **config.PRECISE_OPTIONS}
-    payload: dict[str, Any] = {
-        "model": model, "messages": messages, "stream": False, "think": False,
-        "keep_alive": "10m", "options": options,
-    }
-    if schema is not None:
-        options["temperature"] = 0
-        payload["format"] = schema
-    with ollama_slot():
-        check_cancel()
-        data = call_json(f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC)
-    msg = data.get("message")
-    text = msg.get("content") if isinstance(msg, dict) else None
-    if not isinstance(text, str):
-        raise RuntimeError("Ollama returned no reply")
-    return text.strip()
+
+def _template_forces_json(data: dict[str, Any]) -> bool:
+    blob = f"{data.get('template') or ''}\n{data.get('modelfile') or ''}"
+    if "Question: {{ .Content }}" in blob or "Question: {{.Content}}" in blob:
+        return True
+    low = blob.lower()
+    return "please respond with a json for a function call" in low and "parameters" in low
+
+
+def _cached_post(
+    cache: dict[str, tuple[float, dict[str, Any]]], key: str, url: str, payload: dict[str, Any], ttl: float,
+) -> dict[str, Any]:
+    now = time.monotonic()
+    hit = cache.get(key)
+    if hit is not None and now - hit[0] < ttl:
+        return hit[1]
+    try:
+        data = call_json(url, payload, META_TIMEOUT_SEC)
+    except (RuntimeError, ValueError) as exc:
+        LOG.warning("ollama metadata failed for %s: %s", key[:80], exc)
+        return {}
+    _store(cache, key, data, now)
+    return data
+
+
+def _cached_get(
+    cache: dict[str, tuple[float, dict[str, Any]]], key: str, url: str, ttl: float,
+) -> dict[str, Any]:
+    now = time.monotonic()
+    hit = cache.get(key)
+    if hit is not None and now - hit[0] < ttl:
+        return hit[1]
+    try:
+        data = call_json(url, None, META_TIMEOUT_SEC)
+    except (RuntimeError, ValueError) as exc:
+        LOG.warning("ollama ps failed: %s", exc)
+        return {}
+    _store(cache, key, data, now)
+    return data
+
+
+def _store(cache: dict[str, tuple[float, dict[str, Any]]], key: str, data: dict[str, Any], now: float) -> None:
+    if key not in cache and len(cache) >= CACHE_MAX:
+        oldest = min(cache, key=lambda k: cache[k][0])
+        cache.pop(oldest, None)
+    cache[key] = (now, data)

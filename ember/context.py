@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import budget, code_index, notes, ollama
+from ember import actnotes, budget, code_index, followup, memory, notes, ollama, taskstate
 from ember.db import connect
 
 LOG = logging.getLogger("ember.context")
@@ -25,8 +25,10 @@ SUMMARY_TOKENS = 220
 SUMMARY_INPUT_CHARS = 6000
 MAX_SUMMARY_CHARS = 900
 SUMMARY_PROMPT = (
-    "Summarize this earlier part of a chat for the assistant's memory in at most 120 words. Keep decisions, file "
-    "names, pins, commands, errors and open questions. Plain sentences, no preamble."
+    "Summarize this earlier part of a chat for the assistant's memory in at most 120 words. "
+    "Keep the active task goal, the open question, key decisions, files written, commands run, "
+    "pins, errors and remaining steps. Do not drop the current task in favor of older unrelated turns. "
+    "Plain sentences, no preamble."
 )
 
 
@@ -47,9 +49,28 @@ def _rows(conn: sqlite3.Connection, conv_id: int, after: int) -> list[sqlite3.Ro
     return list(reversed(rows))
 
 
-def _summarize(ollama_url: str, model: str, old_summary: str, rows: list[sqlite3.Row]) -> str:
+def _user_id(conn: sqlite3.Connection, conv_id: int) -> int:
+    row = conn.execute("SELECT user_id FROM conversations WHERE id = ?", (conv_id,)).fetchone()
+    return int(row["user_id"]) if row else 0
+
+
+def _with_actions(
+    conn: sqlite3.Connection, conv_id: int, after: int, rows: list[sqlite3.Row],
+) -> list[dict[str, str]]:
+    notes_map = actnotes.notes_by_message(conn, conv_id, after, _user_id(conn, conv_id))
+    out: list[dict[str, str]] = []
+    for row in rows:
+        text = actnotes.attach(str(row["content"]), notes_map.get(int(row["id"]), ""))
+        out.append({"role": str(row["role"]), "content": text, "id": str(row["id"])})
+    return out
+
+
+def _summarize(
+    ollama_url: str, model: str, old_summary: str, rows: list[dict[str, str]], scratch: str,
+) -> str:
     transcript = "\n".join(f"{r['role']}: {r['content'][:800]}" for r in rows)[-SUMMARY_INPUT_CHARS:]
-    user = (f"Summary so far: {old_summary}\n\n" if old_summary else "") + f"New messages:\n{transcript}"
+    head = f"Active task:\n{scratch}\n\n" if scratch else ""
+    user = head + (f"Summary so far: {old_summary}\n\n" if old_summary else "") + f"New messages:\n{transcript}"
     try:
         text = ollama.complete(
             ollama_url,
@@ -70,12 +91,15 @@ def history(
     with connect(db_path) as conn:
         conv = conn.execute("SELECT summary, summary_upto FROM conversations WHERE id = ?", (conv_id,)).fetchone()
         summary, upto = (str(conv["summary"]), int(conv["summary_upto"])) if conv else ("", 0)
-        rows = _rows(conn, conv_id, upto)
+        raw_rows = _rows(conn, conv_id, upto)
+        rows = _with_actions(conn, conv_id, upto, raw_rows)
+        scratch = taskstate.render_for(conn, conv_id)
     size = len(summary) + sum(len(r["content"]) for r in rows)
     did = False
-    if size > max_chars and len(rows) > KEEP_LAST:
-        old, rows = rows[:-KEEP_LAST], rows[-KEEP_LAST:]
-        summary = _summarize(ollama_url, model, summary, old)
+    keep = max(KEEP_LAST, 2)
+    if size > max_chars and len(rows) > keep:
+        old, rows = rows[:-keep], rows[-keep:]
+        summary = _summarize(ollama_url, model, summary, old, scratch)
         did = True
         with connect(db_path) as conn:
             conn.execute(
@@ -95,6 +119,11 @@ def history(
     return summary, picked, did
 
 
+def pin_system(system: str, scratch: str, anchor: str, memory_block: str) -> str:
+    parts = [p for p in (scratch, anchor, system, memory_block) if p]
+    return "\n\n".join(parts)
+
+
 def prepare(
     db_path: Path,
     data_dir: Path,
@@ -106,8 +135,22 @@ def prepare(
     system: str,
     kb_context: str | None,
 ) -> Prepared:
-    plan = budget.plan(model, ollama.declared_context(ollama_url, model))
-    system = budget.fit(system, plan.chars("system"))
+    window = ollama.resolve_num_ctx(ollama_url, model)
+    plan = budget.plan(model, window)
+    with connect(db_path) as conn:
+        scratch = taskstate.render_for(conn, conv_id)
+        state = taskstate.load(conn, conv_id)
+        mem = memory.for_conversation(conn, conv_id)
+        prior = ""
+        last = conn.execute(
+            "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
+            "ORDER BY id DESC LIMIT 1 OFFSET 1",
+            (conv_id,),
+        ).fetchone()
+        if last:
+            prior = str(last["content"])
+    anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
+    system = budget.fit(pin_system(system, scratch, anchor, mem), plan.chars("system"))
     note_text = ""
     if project:
         note_text = budget.fit(notes.get(data_dir, project)["text"], plan.chars("notes"))

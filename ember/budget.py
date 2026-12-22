@@ -11,7 +11,8 @@ import re
 from dataclasses import dataclass
 
 CHARS_PER_TOKEN = 3.5
-DEFAULT_CTX = 4096
+DEFAULT_CTX = 8192
+P1_CTX_CAP = 8192
 MIN_CTX = 2048
 MAX_CTX = 131072
 # Shares of the window per part. The rest of system's share covers tool schemas.
@@ -31,19 +32,33 @@ class Budget:
         return int(self.tokens[part] * CHARS_PER_TOKEN)
 
 
-def context_size(model: str, declared: int | None = None) -> int:
-    """Window size: what the model server declares, else the name ('x-8k' -> 8192), else 4096."""
-    if declared is not None:
-        return max(MIN_CTX, min(MAX_CTX, declared))
+def named_context(model: str) -> int | None:
+    """Window from a '-Nk' suffix, or None when the name does not declare one."""
     m = re.search(r"-(\d{1,2})k(?::|$)", model.lower())
     if not m:
-        return DEFAULT_CTX
+        return None
     return max(MIN_CTX, min(MAX_CTX, int(m.group(1)) * 1024))
+
+
+def context_size(model: str, declared: int | None = None) -> int:
+    """Window size: declared value, else the name ('x-8k' -> 8192), else the 8k P1 default."""
+    if declared is not None:
+        return max(MIN_CTX, min(MAX_CTX, declared))
+    named = named_context(model)
+    if named is not None:
+        return named
+    low = model.lower()
+    if "qwen3.5-9b-4k" in low:
+        return 4096
+    if "qwen3.5-9b-8k" in low:
+        return 8192
+    return DEFAULT_CTX
 
 
 def scale(limit: int, ctx: int) -> int:
     """Grow a limit tuned for the 4k window in step with a bigger one; never shrink it."""
-    return limit * max(ctx, DEFAULT_CTX) // DEFAULT_CTX
+    base = 4096
+    return limit * max(ctx, base) // base
 
 
 def plan(model: str, declared: int | None = None) -> Budget:

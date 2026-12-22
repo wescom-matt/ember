@@ -13,11 +13,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ember import config, hostpick, memory, ollama, printer, projects, roles, targets, tools
+from ember import config, followup, hostpick, memory, ollama, printer, projects, roles, targets, taskstate, tools
 from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
 from ember.budget import fit, plan
-from ember.chat import Turn, _chunk_ref, _event, _retrieve, run_turn
-from ember.context import prepare
+from ember.chat import Turn, _chunk_ref, _event, _retrieve, kb_query_for, run_turn
+from ember.context import pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
 from ember.gate import GATE
@@ -100,7 +100,7 @@ def _fallback(turn: Turn, kb: KnowledgeBase | None, request: Request, why: str) 
 
 def start_exec_turn(
     request: Request, user_id: int, turn: Turn, kb: KnowledgeBase | None, target_id: int | None, after_id: int,
-    host_pin: str = "auto",
+    host_pin: str = "auto", commands_on: bool = False,
 ) -> Iterator[bytes]:
     settings = request.app.state.settings
     with connect(_db(request)) as conn:
@@ -123,14 +123,18 @@ def start_exec_turn(
     if "tools" not in caps:
         why = f"{turn.model} can't run commands (no tool support); try qwen3.5-9b-4k. Answering only."
         return _fallback(turn, kb, request, why)
+    llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
+    use_tools = followup.offer_tools(commands_on, turn.question, llama_forced)
     ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
                    after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
-                   data_dir=str(settings.data_dir), host_pin=used)
-    prompt = tool_prompt(spec, names) + projects.prompt_text(settings.data_dir, turn.project)
-    if facts:
-        prompt = f"{prompt}\n\n{facts}"
+                   data_dir=str(settings.data_dir), host_pin=used, question=turn.question,
+                   commands_on=commands_on, offer_tools=use_tools)
+    prompt = ""
+    if use_tools:
+        prompt = tool_prompt(spec, names) + projects.prompt_text(settings.data_dir, turn.project)
+        prompt = f"{prompt}\n{followup.OPTIONAL_TOOLS_NOTE}"
     host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
-    return _exec_stream(ctx, kb, turn, prompt, host)
+    return _exec_stream(ctx, kb, turn, prompt, host, facts)
 
 
 def _spec_for(conn: Any, vault: Vault, target_id: int) -> Any:
@@ -151,12 +155,14 @@ def _target_name(conn: sqlite3.Connection, target_id: int) -> str:
 
 def _exec_stream(
     ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: str, host: dict[str, Any] | None = None,
+    facts: str = "",
 ) -> Iterator[bytes]:
     if host is not None:
         yield _event("host", **host)
-    if kb is not None:
+    query = kb_query_for(ctx.db_path, turn) if kb is not None else None
+    if kb is not None and query:
         yield _event("status", text=f"Searching {kb.label}…")
-    hits, context, kb_error = _retrieve(kb, turn.question)
+    hits, context, kb_error = _retrieve(kb, query)
     if kb_error:
         yield _event("notice", text=kb_error)
     if kb is not None:
@@ -164,7 +170,15 @@ def _exec_stream(
     ctx.sources = hits
     system = system_prompt(turn.survival) + prompt
     if turn.small_steps:
-        ctx.base_system = fit(system, plan(ctx.model).chars("system"))
+        with connect(ctx.db_path) as conn:
+            scratch = taskstate.render_for(conn, ctx.conversation_id)
+            state = taskstate.load(conn, ctx.conversation_id)
+        anchor = followup.anchor_line(
+            turn.question, str(state.get("open_question") or ""), str(state.get("goal") or ""),
+        )
+        system = pin_system(system, scratch, anchor, facts)
+        window = ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
+        ctx.base_system = fit(system, plan(ctx.model, window).chars("system"))
         yield from begin_small_steps(ctx, turn.question)
     else:
         if turn.project:

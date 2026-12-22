@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -172,6 +172,20 @@ CREATE TABLE IF NOT EXISTS user_repos (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email) WHERE email != '';
 """
 
+# Per-conversation task scratchpad. Compact JSON lists; never rewritten in place.
+SCHEMA_V8 = """
+CREATE TABLE IF NOT EXISTS task_state (
+    conversation_id INTEGER PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    goal TEXT NOT NULL DEFAULT '',
+    constraints TEXT NOT NULL DEFAULT '',
+    plan TEXT NOT NULL DEFAULT '[]',
+    open_question TEXT NOT NULL DEFAULT '',
+    decisions TEXT NOT NULL DEFAULT '[]',
+    done_items TEXT NOT NULL DEFAULT '[]',
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+"""
+
 # Per-user durable notes. Passwords and keys are rejected before insert.
 SCHEMA_V7 = """
 CREATE TABLE IF NOT EXISTS user_memory (
@@ -290,6 +304,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V5)
         conn.executescript(SCHEMA_V6)
         conn.executescript(SCHEMA_V7)
+        conn.executescript(SCHEMA_V8)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),

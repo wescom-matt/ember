@@ -208,7 +208,7 @@ def test_legacy_user_and_rows_survive_migration(tmp_path: Path) -> None:
         root = db.execute("SELECT value FROM settings WHERE key = 'code_repos_root'").fetchone()
         assert root["value"] == "/home/matt/repos"
         version = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "7"
+        assert version["value"] == "8"
         flags = db.execute(
             "SELECT invest_on, invest_write, invest_auto, cred_warned FROM conversations"
         ).fetchone()
