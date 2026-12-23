@@ -153,6 +153,23 @@ def _runtime(question: str, previous: str, records: list[dict[str, Any]]) -> lis
     return out
 
 
+def _inverter(question: str, records: list[dict[str, Any]]) -> list[str]:
+    """Can the saved inverter carry this load?"""
+    loads = _watts(_GEAR.sub(" ", question))
+    if not loads or not re.search(r"\binverter\b", question, re.IGNORECASE):
+        return []
+    if not re.search(r"\b(run|power|handle|start|use|plug)\b", question, re.IGNORECASE):
+        return []
+    for inverter in _about(records, "inverter")[:1]:
+        rating = _watts(f"{inverter['name']} {inverter['details']}")
+        if rating and loads[0] > rating[0]:
+            return [f"NO: {_show(loads[0])} W is more than the {_show(rating[0])} W rating of {inverter['name']}."]
+        if rating:
+            return [f"{_show(loads[0])} W is within the {_show(rating[0])} W rating of {inverter['name']}. Motors and "
+                    "compressors can need several times their running watts to start: check the surge rating."]
+    return []
+
+
 def _recharge(question: str, records: list[dict[str, Any]]) -> list[str]:
     if not re.search(r"re-?charg|charg\w* .*(batter|bank)|how long .*charg", question, re.IGNORECASE):
         return []
@@ -190,7 +207,8 @@ def _current(question: str) -> list[str]:
 
 def work(question: str, previous: str, records: list[dict[str, Any]]) -> list[str]:
     """Results for this message, or nothing when it asks for no sum Ember knows."""
-    found = _recharge(question, records) or _runtime(question, previous, records) or _current(question)
+    found = _recharge(question, records) or _runtime(question, previous, records)
+    found = found or _inverter(question, records) or _current(question)
     if not found:
         simple = arithmetic(question)
         found = [simple] if simple else []

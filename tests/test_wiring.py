@@ -58,3 +58,17 @@ def test_warning_is_shown_and_saved(client: TestClient, monkeypatch: pytest.Monk
     sent = client.post(f"/api/conversations/{conv}/messages", json=body).text
     saved = client.get(f"/api/conversations/{conv}").json()["messages"][-1]["content"]
     assert "Ember safety check" in sent and "Ember safety check" in saved
+
+
+def test_ordinary_house_circuits_are_not_called_unsafe() -> None:
+    for question, size in (("what breaker for a 20 amp circuit on 12 gauge", "12"),
+                           ("is 14 gauge ok for a 15 amp breaker", "14"), ("wire size for a 15 amp outlet", "14")):
+        text = " ".join(wiring.advise(question))
+        assert "NOT SAFE" not in text and f"at least {size} AWG" in text
+    near = wiring.advise("is 10 gauge ok for 30 amps")
+    assert "little margin" in near[0]
+
+
+def test_cable_names_and_fuse_for_a_wire() -> None:
+    assert wiring.advise("is 12/2 wire ok for 40 amps")[0].startswith("NOT SAFE: 12 AWG")
+    assert "no larger than 15 A" in wiring.advise("what size fuse for 14 gauge wire?")[0]

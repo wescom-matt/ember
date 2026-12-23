@@ -23,6 +23,8 @@ MAX_DROP = 0.03
 _AMPS = re.compile(r"(\d+(?:,\d{3})*(?:\.\d+)?)[\s-]*(?:(?-i:A)\b|amps?\b|amperes?\b)(?![\s-]*hours?)", re.IGNORECASE)
 _SIZE = r"([1-4]/0|0000|000|00|\d{1,2})"
 _GAUGE = re.compile(rf"(?<![\d./]){_SIZE}[\s-]*(?:awg|gauge|ga\b)|\bawg[\s-]*{_SIZE}(?![\d/])", re.IGNORECASE)
+_CABLE = re.compile(r"(?<![\d./])(14|12|10|8|6)/[234][\s-]*(?:wire|cable|romex|nm)\b", re.IGNORECASE)  # "12/2 wire"
+_CIRCUIT = re.compile(r"\b(breaker|circuit|outlet|receptacle)\b", re.IGNORECASE)
 _WIRING = re.compile(r"\b(wire|wiring|cable|gauge|awg|fuse|breaker)\b", re.IGNORECASE)
 _RATING = re.compile(r"\b(rated|ratings?|ampacity|capacity|derat\w*|good for|handles?)\b", re.IGNORECASE)
 _LENGTH = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(feet|foot|ft|meters?|metres?|m)\b", re.IGNORECASE)
@@ -35,7 +37,7 @@ def _gauges(text: str) -> list[str]:
         size = {"0000": "4/0", "000": "3/0", "00": "2/0"}.get(a or b, a or b)
         if size in WIRE:
             out.append(size)
-    return out
+    return out + _CABLE.findall(text or "")
 
 
 def _load(text: str) -> tuple[float, float]:
@@ -51,11 +53,11 @@ def _load(text: str) -> tuple[float, float]:
     return 0.0, v
 
 
-def smallest_wire(amps: float, feet: float = 0.0, volts: float = 0.0) -> str:
-    """Thinnest listed wire that carries the load (at 125 %) and, given a run, keeps the drop under 3 %."""
+def smallest_wire(amps: float, feet: float = 0.0, volts: float = 0.0, margin: float = CONTINUOUS) -> str:
+    """Thinnest listed wire that carries the load with its margin and, given a run, keeps the drop under 3 %."""
     for size, (limit, ohms) in WIRE.items():
         drop = 2 * feet * amps * ohms / 1000
-        if limit >= amps * CONTINUOUS and (not feet or not volts or drop <= volts * MAX_DROP):
+        if limit >= amps * margin and (not feet or not volts or drop <= volts * MAX_DROP):
             return size
     return ""
 
@@ -65,28 +67,38 @@ def advise(question: str) -> list[str]:
     if not _WIRING.search(question or ""):
         return []
     amps, volts = _load(question)
+    named = _gauges(question)[:2]
     if amps <= 0:
-        return []
+        if not re.search(r"\b(fuse|breaker)\b", question, re.IGNORECASE):
+            return []
+        return [f"{size} AWG copper: fuse or breaker no larger than {_show(WIRE[size][0])} A." for size in named]
     out = []
-    for size in _gauges(question)[:2]:
+    margin = 1.0 if _CIRCUIT.search(question) else CONTINUOUS  # a breaker's rating already is the limit
+    for size in named:
         limit = WIRE[size][0]
-        if amps * CONTINUOUS > limit:
+        if limit / CONTINUOUS < amps <= limit and margin > 1:
+            out.append(f"{size} AWG copper carries up to {_show(limit)} A, so {_show(round(amps, 1))} A is within its "
+                       "limit but with little margin: fine for short use, go one size thicker if it runs for hours.")
+        elif amps <= limit:
+            out.append(f"{size} AWG copper is good for {_show(limit)} A, enough for {_show(round(amps, 1))} A.")
+        else:
             out.append(f"NOT SAFE: {size} AWG copper is good for about {_show(limit)} A, "
                        f"too small for {_show(round(amps, 1))} A.")
     length = _LENGTH.search(question)
     feet = 0.0
     if length:
         feet = float(length.group(1)) * (3.281 if length.group(2).lower().startswith("m") else 1.0)
-    size = smallest_wire(amps, feet, volts)
+    size = smallest_wire(amps, feet, volts, margin)
     if not size:
         out.append(f"{_show(round(amps, 1))} A is more than one 4/0 copper wire should carry here: "
                    "get this designed by an electrician.")
         return out
-    fuse = next((f for f in FUSES if amps * CONTINUOUS <= f <= WIRE[size][0]), None)
+    fuse = next((f for f in FUSES if amps * margin <= f <= WIRE[size][0]), None)
     run = f", including under 3% voltage drop over a {_show(round(feet))} ft one-way run" if feet and volts else ""
+    basis = "125% margin" if margin > 1 else "sized to the breaker"
     note = "" if feet and volts else " A long run at low voltage needs thicker wire: give the length and voltage."
     out.append(
-        f"Wire for {_show(round(amps, 1))} A: at least {size} AWG copper (125% margin{run})"
+        f"Wire for {_show(round(amps, 1))} A: at least {size} AWG copper ({basis}{run})"
         + (f", with a fuse of about {_show(fuse)} A at the source" if fuse else ", fused no higher than its rating")
         + f".{note} Check local code."
     )

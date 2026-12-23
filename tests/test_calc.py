@@ -102,3 +102,9 @@ def test_a_sibling_model_does_not_lend_its_context(monkeypatch: pytest.MonkeyPat
     assert ollama.running_context("u", "qwen3.5:4b") is None
     assert ollama.running_context("u", "qwen3.5:9b") == 8192
     assert ollama.running_context("u", "llama") == 4096
+
+
+def test_inverter_rating_is_checked() -> None:
+    [no] = calc.work("can my inverter run a 1200 watt microwave?", "", HOUSE)
+    [yes] = calc.work("Can the inverter handle a 300 W pump?", "", HOUSE)
+    assert no.startswith("NO:") and "700 W" in no and "within" in yes and "surge" in yes
