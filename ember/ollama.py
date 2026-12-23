@@ -165,7 +165,7 @@ def stream_chat(
         "messages": messages,
         "stream": True,
         "think": think,
-        "keep_alive": "10m",
+        "keep_alive": config.OLLAMA_KEEP_ALIVE,
         "options": _chat_options(base_url, model, bool(tools) or any(m.get("role") == "tool" for m in messages)),
     }
     if tools:
@@ -202,7 +202,7 @@ def complete(
     }
     payload: dict[str, Any] = {
         "model": model, "messages": messages, "stream": False, "think": False,
-        "keep_alive": "10m", "options": options,
+        "keep_alive": config.OLLAMA_KEEP_ALIVE, "options": options,
     }
     if schema is not None:
         options["temperature"] = 0

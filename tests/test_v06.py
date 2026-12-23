@@ -294,7 +294,8 @@ def test_prepare_with_project(settings: Any, mirror: Path, monkeypatch: pytest.M
         None,
     )
     system = prep.messages[0]["content"]
-    assert system.startswith("SYSTEM") and "Project notes (Outpost)" in system and "startSoftAP" in system
+    assert system.startswith("SYSTEM") and "Project notes (Outpost)" in system
+    assert "startSoftAP" in prep.messages[-1]["content"]
     assert prep.usage["ctx"] == 4096 and prep.usage["refs"] > 0 and prep.usage["total"] <= 4096
 
 

@@ -48,8 +48,8 @@ def test_snippet_and_dedupe() -> None:
 
 def test_build_messages_context() -> None:
     msgs = build_messages([{"role": "user", "content": "hi"}], "CTX")
-    assert msgs[0]["role"] == "system" and msgs[0]["content"].endswith("CTX")
-    assert msgs[1] == {"role": "user", "content": "hi"}
+    assert msgs[0]["role"] == "system" and "CTX" not in msgs[0]["content"]
+    assert "CTX" in msgs[1]["content"] and msgs[1]["content"].endswith("hi")
 
 
 def test_system_prompt_is_practical_and_short() -> None:

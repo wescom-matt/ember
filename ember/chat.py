@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ember import config, followup, images, ollama, taskstate, toolparse
-from ember.context import pin_system, prepare
+from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
@@ -58,10 +58,10 @@ def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, An
 def build_messages(
     past: list[dict[str, Any]], context: str | None, survival: bool = False
 ) -> list[dict[str, Any]]:
-    system = system_prompt(survival)
+    messages = [{"role": "system", "content": system_prompt(survival)}, *past]
     if context is not None:
-        system = f"{system}\n\n{context}"
-    return [{"role": "system", "content": system}, *past]
+        add_reference(messages, [context])
+    return messages
 
 
 def _event(kind: str, **fields: Any) -> bytes:
@@ -135,7 +135,6 @@ def _prepare_turn(
         events.append(_event("sources", sources=hits))
     if not hits and kb is not None and query and not kb_error:
         events.append(_event("notice", text="No strong knowledge-base match; answering without sources."))
-    messages = build_messages([], context, turn.survival)
     if turn.data_dir is None:
         with connect(db_path) as conn:
             messages = build_messages(history(conn, turn.conversation_id), context, turn.survival)
@@ -179,9 +178,8 @@ def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
     if row:
         prior = str(row["content"])
     anchor = followup.anchor_line(turn.question, str(state.get("open_question") or prior), str(state.get("goal") or ""))
-    messages[0]["content"] = pin_system(
-        messages[0]["content"], taskstate.render(state), anchor, for_conversation(conn, turn.conversation_id),
-    )
+    messages[0]["content"] = pin_system(messages[0]["content"], for_conversation(conn, turn.conversation_id))
+    add_reference(messages, [taskstate.render(state), anchor])
 
 
 def _stream_reply(

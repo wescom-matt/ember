@@ -134,9 +134,28 @@ def history(
     return summary, picked, did
 
 
-def pin_system(system: str, scratch: str, anchor: str, memory_block: str) -> str:
-    parts = [p for p in (scratch, anchor, system, memory_block) if p]
-    return "\n\n".join(parts)
+REFERENCE_HEAD = "[Notes and reference material added by Ember for this reply, not typed by the user]"
+REFERENCE_END = "[End of Ember's notes. The user's message follows.]"
+
+
+def pin_system(system: str, memory_block: str) -> str:
+    """The fixed start of a request. Nothing that changes from turn to turn belongs here."""
+    return "\n\n".join(p for p in (system, memory_block) if p)
+
+
+def with_reference(text: str, blocks: list[str]) -> str:
+    """Put this turn's changing material in front of the newest message.
+
+    Ollama reuses its reading of a request up to the first difference, so task notes,
+    passages and code go after the instructions and history, never before them.
+    """
+    body = "\n\n".join(b for b in blocks if b)
+    return f"{REFERENCE_HEAD}\n{body}\n{REFERENCE_END}\n\n{text}" if body else text
+
+
+def add_reference(messages: list[dict[str, Any]], blocks: list[str]) -> None:
+    if messages and messages[-1].get("role") == "user":
+        messages[-1] = {**messages[-1], "content": with_reference(str(messages[-1].get("content") or ""), blocks)}
 
 
 def prepare(
@@ -165,7 +184,8 @@ def prepare(
         if last:
             prior = str(last["content"])
     anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
-    system = budget.fit(pin_system(system, scratch, anchor, mem), plan.chars("system"))
+    system = budget.fit(pin_system(system, mem), plan.chars("system"))
+    live = budget.fit("\n\n".join(p for p in (scratch, anchor) if p), plan.chars("system") // 2)
     note_text = ""
     if project:
         note_text = budget.fit(notes.get(data_dir, project)["text"], plan.chars("notes"))
@@ -186,13 +206,12 @@ def prepare(
     parts = [system]
     if note_text:
         parts.append(f"Project notes ({project}):\n{note_text}")
-    if code_text:
-        parts.append(code_text)
-    if kb_text:
-        parts.append(kb_text)
     if summary:
         parts.append(f"Earlier in this chat (summary): {summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
+    add_reference(messages, [code_text, kb_text, live])
     hist_text = summary + "".join(m["content"] for m in past)
-    use = budget.usage(plan, {"system": system, "notes": note_text, "refs": code_text + kb_text, "history": hist_text})
+    use = budget.usage(plan, {
+        "system": system + live, "notes": note_text, "refs": code_text + kb_text, "history": hist_text,
+    })
     return Prepared(messages, use, chunks, did, notices)

@@ -171,14 +171,15 @@ def _exec_stream(
     system = system_prompt(turn.survival) + prompt
     if turn.small_steps:
         with connect(ctx.db_path) as conn:
-            scratch = taskstate.render_for(conn, ctx.conversation_id)
             state = taskstate.load(conn, ctx.conversation_id)
         anchor = followup.anchor_line(
             turn.question, str(state.get("open_question") or ""), str(state.get("goal") or ""),
         )
-        system = pin_system(system, scratch, anchor, facts)
+        system = pin_system(system, facts)
         window = ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
-        ctx.base_system = fit(system, plan(ctx.model, window).chars("system"))
+        room = plan(ctx.model, window).chars("system")
+        ctx.base_system = fit(system, room)
+        ctx.live = fit("\n\n".join(p for p in (taskstate.render(state), anchor) if p), room // 2)
         yield from begin_small_steps(ctx, turn.question)
         ctx.messages = attach_and_strip(ctx.db_path, turn, ctx.messages)
     else:

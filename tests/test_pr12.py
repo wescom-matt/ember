@@ -196,10 +196,10 @@ def test_scratchpad_pinned_in_plain_and_unified_turns(
     script2 = Script(["Continuing."])
     monkeypatch.setattr(agent, "stream_chat", script2)
     _plain(exec_client, conv, "yes")
-    system = script2.seen[0][0]["content"]
-    assert "Task scratchpad:" in system
-    assert "provisional government" in system
-    assert "previous question" in system
+    newest = [m for m in script2.seen[0] if m["role"] == "user"][-1]["content"]
+    assert "Task scratchpad:" in newest
+    assert "provisional government" in newest
+    assert "previous question" in newest
 
 
 def test_plain_run_turn_pins_scratchpad(
@@ -218,9 +218,9 @@ def test_plain_run_turn_pins_scratchpad(
         json={"content": "yes", "model": "qwen3.5-9b-4k", "kb": "none"},
     )
     assert second.status_code == 200
-    system = fake_ollama["messages"][0]["content"]
-    assert "Task scratchpad:" in system
-    assert "previous question" in system
+    newest = fake_ollama["messages"][-1]["content"]
+    assert "Task scratchpad:" in newest
+    assert "previous question" in newest
 
 
 def test_short_followup_rewrites_kb_search(
@@ -367,10 +367,10 @@ def test_prepare_counts_scratchpad_and_memory(settings: Any) -> None:
     prep = context.prepare(
         settings.db_path, settings.data_dir, "", "qwen3.5-9b-4k", 1, "", "yes", "SYSTEM", None,
     )
-    system = prep.messages[0]["content"]
-    assert "Task scratchpad:" in system
+    system, newest = prep.messages[0]["content"], prep.messages[-1]["content"]
+    assert "Task scratchpad:" in newest
     assert "ThinkPad workshop box" in system
-    assert "previous question" in system
+    assert "previous question" in newest
     assert prep.usage["system"] > 0
     assert prep.usage["ctx"] == 4096
 

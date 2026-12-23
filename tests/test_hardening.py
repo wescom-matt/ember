@@ -322,5 +322,5 @@ def test_empty_kb_degrades_with_notice(client: TestClient, kb: Any, fake_ollama:
     notices = [e.get("text") for e in events if e["type"] == "notice"]
     assert any("No strong knowledge-base match" in (t or "") for t in notices)
     assert events[-1]["type"] == "done"
-    system = fake_ollama["messages"][0]["content"]
-    assert "No matching passages were found" in system
+    newest = fake_ollama["messages"][-1]["content"]
+    assert "No matching passages were found" in newest

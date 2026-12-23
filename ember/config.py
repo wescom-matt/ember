@@ -7,6 +7,7 @@ Every backend URL must be loopback; Ember never calls the internet.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -89,6 +90,17 @@ def require_loopback_url(url: str, name: str) -> str:
     if parsed.port is None:
         return "http://127.0.0.1"
     return f"http://127.0.0.1:{parsed.port}"
+
+
+def keep_alive(raw: str) -> str | int:
+    """How long Ollama keeps a chat model loaded: "30m", "2h", seconds, or -1 for always."""
+    raw = raw.strip()
+    if re.fullmatch(r"-?\d+", raw):
+        return int(raw)
+    return raw if re.fullmatch(r"-?(\d+(\.\d+)?(ms|s|m|h))+", raw) else "30m"
+
+
+OLLAMA_KEEP_ALIVE = keep_alive(os.environ.get("EMBER_KEEP_ALIVE", ""))
 
 
 def _env(name: str, default: str) -> str:

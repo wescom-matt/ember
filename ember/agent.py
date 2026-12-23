@@ -40,6 +40,7 @@ from ember import (
 from ember.budget import fit, plan
 from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
+from ember.context import with_reference
 from ember.db import connect, now
 from ember.exec_cmd import run_on_target
 from ember.gate import Cancelled, check_cancel
@@ -85,6 +86,7 @@ class AgentCtx:
     step_idx: int = 0
     step_results: list[str] = field(default_factory=list)
     base_system: str = ""
+    live: str = ""  # task notes for this turn; they go with the newest message
     step_text_at: int = 0
     bad_tools: int = 0
     host_pin: str = "auto"
@@ -104,7 +106,7 @@ PLAN_PROMPT = (
     "(read a file, edit one function, build, fix the first error, flash). Reply with a numbered list only."
 )
 STATE_KEYS = (
-    "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "step_text_at",
+    "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "live", "step_text_at",
     "question", "commands_on", "offer_tools", "degenerate_retried", "vision",
 )
 MAX_DIFF_CHARS = 12_000
@@ -175,6 +177,7 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.step_idx = int(data.get("step_idx") or 0)
     ctx.step_results = [str(x) for x in list(data.get("step_results") or [])[:MAX_PLAN_STEPS]]
     ctx.base_system = str(data.get("base_system") or "")
+    ctx.live = str(data.get("live") or "")
     ctx.step_text_at = int(data.get("step_text_at") or 0)
     ctx.bad_tools = int(data.get("bad_tools") or 0)
     ctx.host_pin = str(data.get("host_pin") or "auto")[:40]
@@ -611,6 +614,7 @@ def _start_step(ctx: AgentCtx) -> Iterator[bytes]:
     n, step = ctx.step_idx, ctx.steps[ctx.step_idx]
     budget = plan(ctx.model, _window(ctx))
     parts = [ctx.base_system]
+    reference: list[str] = []
     if ctx.project:
         parts.append(f"Project notes ({ctx.project}):\n" + fit(notes.get(Path(ctx.data_dir), ctx.project)["text"],
                                                               budget.chars("notes")))
@@ -621,10 +625,11 @@ def _start_step(ctx: AgentCtx) -> Iterator[bytes]:
             LOG.warning("code search failed: %s", exc)
             chunks = []
         if chunks:
-            parts.append(code_index.format_chunks(chunks))
+            reference.append(code_index.format_chunks(chunks))
     done = "\n".join(f"{i + 1}. {ctx.steps[i]} -> {r}" for i, r in enumerate(ctx.step_results)) or "nothing yet"
     user = (f"Overall task: {ctx.task}\nDone so far:\n{done}\n\nNow do ONLY step {n + 1} of {len(ctx.steps)}: "
             f"{step}\nWhen this step is done, reply with one short line saying what you did or found.")
+    user = with_reference(user, [*reference, ctx.live])
     ctx.messages = [{"role": "system", "content": "\n\n".join(parts)}, {"role": "user", "content": user}]
     ctx.step = 0
     heading = f"{chr(10) * 2 if ctx.text else ''}**Step {n + 1}/{len(ctx.steps)}: {step}**\n\n"
