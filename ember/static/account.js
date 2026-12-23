@@ -28,6 +28,7 @@
       var node = $(errId);
       if (node) node.textContent = "";
     });
+    if (id === "signup-form") loadSignupMode();
     if (id === "login-form") $("login-user").focus();
   }
 
@@ -77,17 +78,27 @@
     }, function () { questions = []; });
   }
 
+  function loadSignupMode() {
+    return api("GET", "/api/signup/info").then(function (d) {
+      $("su-invite-wrap").classList.toggle("hidden", !d.invite);
+      $("su-invite").required = d.invite;
+      $("su-note").textContent = d.invite ? "You need an invite code from an admin." : "You can use it right away.";
+    }, function (err) { console.warn(err); });
+  }
+
   function signup(ev) {
     ev.preventDefault();
     $("signup-error").textContent = "";
     var body = {
       username: $("su-user").value.trim(), password: $("su-pass").value,
       display_name: $("su-name").value.trim(), email: $("su-email").value.trim(),
-      question: $("su-question").value, custom_question: $("su-custom").value, answer: $("su-answer").value
+      question: $("su-question").value, custom_question: $("su-custom").value, answer: $("su-answer").value,
+      invite: $("su-invite").value.trim()
     };
     api("POST", "/api/signup", body).then(function () {
       $("su-pass").value = "";
       $("su-answer").value = "";
+      $("su-invite").value = "";
       return api("GET", "/api/me");
     }).then(function (me) { clearAuthHash(); return U.showApp(me); }, function (err) {
       showAuthError("signup-error", err.message);

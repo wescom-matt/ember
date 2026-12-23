@@ -12,6 +12,7 @@
     "Write a Python script that logs a serial port to a CSV file"
   ];
   var SEND_GAP_MS = 400;
+  var TOAST_MS = 8000;
   var BUSY_POLL_MS = 800;
   var BUSY_POLL_MAX = 800;
   var MAX_ATTACH = 4;
@@ -61,7 +62,8 @@
     el: el, api: api,
     currentChat: function () { return state.current; },
     isAdmin: function () { return !!(state.me && state.me.is_admin); },
-    showApp: showApp, showLogin: showLogin
+    showApp: showApp, showLogin: showLogin, loadChats: loadChats, newChat: newChat, copyText: copyText, toast: toast,
+    openSidebar: openSidebar, stop: stopTurn, answering: function () { return !!(state.abort || state.sending); }
   };
 
   /* ---------- views ---------- */
@@ -236,11 +238,16 @@
     if (!state.chats.length) list.appendChild(el("div", "list-label", "No chats yet"));
     state.chats.forEach(function (c) {
       var row = el("div", "chat-item" + (state.current === c.id ? " active" : ""));
-      row.appendChild(el("span", "t", c.title));
+      var open = el("button", "t", c.title); open.type = "button";
+      if (state.current === c.id) open.setAttribute("aria-current", "true");
+      row.appendChild(open);
       var acts = el("span", "acts");
       var ren = el("button", "", "Rename"); ren.type = "button"; ren.title = "Rename";
       var del = el("button", "", "Delete"); del.type = "button"; del.title = "Delete";
-      acts.appendChild(ren); acts.appendChild(del); row.appendChild(acts);
+      var save = el("button", "", "Save"); save.type = "button"; save.title = "Save this chat as a file";
+      save.addEventListener("click", function (ev) { ev.stopPropagation(); saveChatFile(c); });
+      [ren, save, del].forEach(function (b) { b.setAttribute("aria-label", b.textContent + ": " + c.title); acts.appendChild(b); });
+      row.appendChild(acts);
       row.addEventListener("click", function () { openChat(c.id); });
       ren.addEventListener("click", function (ev) { ev.stopPropagation(); renameChat(c); });
       del.addEventListener("click", function (ev) { ev.stopPropagation(); deleteChat(c); });
@@ -269,6 +276,7 @@
     syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
     closeSidebar();
+    loadDraft();
     $("input").focus();
   }
 
@@ -304,6 +312,7 @@
     renderConversation(d);
     renderChatList();
     closeSidebar();
+    loadDraft();
     scrollDown(true);
     if (d.conversation.busy) showBusyReply();
   }
@@ -390,10 +399,56 @@
   }
 
   async function deleteChat(c) {
-    if (!window.confirm("Delete \"" + c.title + "\"? This cannot be undone.")) return;
-    await api("DELETE", "/api/conversations/" + c.id);
-    if (state.current === c.id) newChat();
-    await loadChats();
+    if (state.current === c.id && (state.abort || state.sending)) { toast("Stop the answer first."); return; }
+    try {
+      await api("DELETE", "/api/conversations/" + c.id);
+      if (state.current === c.id) newChat();
+      await loadChats();
+      toast("Chat deleted.", "Undo", function () {
+        api("POST", "/api/deleted-chats/" + c.id + "/restore").then(loadChats).catch(function (e) { toast(e.message); });
+      });
+    } catch (e) { toast(e.message); }
+  }
+
+  function saveChatFile(c) {
+    var a = el("a");
+    a.href = "/api/conversations/" + c.id + "/export";
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  /* A short message that goes away by itself, with at most one thing to press. */
+  function toast(text, label, fn) {
+    var box = $("toast");
+    clearTimeout(state.toastTimer);
+    box.textContent = "";
+    box.appendChild(el("span", "", text));
+    if (label) {
+      var b = el("button", "btn small", label); b.type = "button";
+      b.addEventListener("click", function () { box.classList.add("hidden"); fn(); });
+      box.appendChild(b);
+    }
+    box.classList.remove("hidden");
+    state.toastTimer = setTimeout(function () { box.classList.add("hidden"); }, TOAST_MS);
+  }
+
+  /* What was typed but not sent, kept for each chat until this tab closes. */
+  function draftKey(id) { return "ember-draft-" + (state.me ? state.me.id : 0) + "-" + (id || "new"); }
+
+  function saveDraft() {
+    try {
+      if ($("input").value) window.sessionStorage.setItem(draftKey(state.current), $("input").value);
+      else window.sessionStorage.removeItem(draftKey(state.current));
+    } catch (e) { console.warn(e); }
+  }
+
+  function clearDraft(key) { try { window.sessionStorage.removeItem(key); } catch (e) { console.warn(e); } }
+
+  function loadDraft() {
+    try { $("input").value = window.sessionStorage.getItem(draftKey(state.current)) || ""; } catch (e) { console.warn(e); }
+    autosize();
   }
 
   /* ---------- messages ---------- */
@@ -413,7 +468,64 @@
     if (pics && pics.length) bubble.appendChild(msgPics(pics, convId || state.current));
     if (text) bubble.appendChild(document.createTextNode(text));
     row.appendChild(bubble);
+    var foot = el("div", "msg-foot"), edit = el("button", "", "Edit"); edit.type = "button";
+    edit.addEventListener("click", function () { editMessage(row); });
+    foot.appendChild(edit);
+    row.appendChild(foot);
     $("messages").appendChild(row);
+  }
+
+  /* The words in a sent message as they are shown now, so anything Ember blanked out stays out. */
+  function messageText(row) {
+    return Array.prototype.filter.call(row.querySelector(".bubble").childNodes, function (n) { return n.nodeType === 3; })
+      .map(function (n) { return n.textContent; }).join("");
+  }
+
+  function editMessage(row) {
+    if (state.abort || state.sending || row.querySelector(".msg-edit")) return;
+    var form = el("div", "msg-edit"), box = el("textarea"), acts = el("div", "act-btns");
+    var go = el("button", "btn small primary", "Send"), no = el("button", "btn small", "Cancel");
+    var parts = [row.querySelector(".bubble"), row.querySelector(".msg-foot")];
+    var close = function () { form.remove(); parts.forEach(function (p) { p.classList.remove("hidden"); }); };
+    go.type = "button"; no.type = "button";
+    box.value = messageText(row); box.maxLength = 16000; box.setAttribute("aria-label", "Edit your message");
+    go.addEventListener("click", function () { if (box.value.trim()) replay(row, box.value.trim(), close); });
+    no.addEventListener("click", close);
+    acts.appendChild(go); acts.appendChild(no); form.appendChild(box); form.appendChild(acts);
+    parts.forEach(function (p) { p.classList.add("hidden"); });
+    row.appendChild(form);
+    box.focus();
+  }
+
+  /* Send a message again from its place in the chat. It and everything after it are replaced. */
+  async function replay(row, text, done) {
+    if (state.abort || state.sending || !state.current) return;
+    var id = state.current, rows = Array.prototype.slice.call(document.querySelectorAll("#messages .msg.user"));
+    var at = rows.indexOf(row), later = rows.length - 1 - at;
+    if (later > 0 && !window.confirm("This replaces everything after this message in the chat (" + later + (later === 1 ? " later message" : " later messages") + " and the answers). Go on?")) return;
+    state.sending = true;
+    try {
+      var d = await api("GET", "/api/conversations/" + id);
+      var mine = d.messages.filter(function (m) { return m.role === "user"; });
+      if (mine.length !== rows.length) throw new Error("This chat changed. Open it again, then try once more.");
+      if ($("invest-toggle").checked) await saveInvest();
+      if (done) done();
+      while (row.nextSibling) row.nextSibling.remove();
+      row.remove();
+      addUser(text, mine[at].images, id);
+      scrollDown(true);
+      await streamReply(id, text, mine[at].id);
+    } catch (e) {
+      state.sending = false;
+      setSending(false);
+      toast(e.message);
+    }
+  }
+
+  function tryAgain(row) {
+    var asked = row.previousElementSibling;
+    while (asked && !asked.classList.contains("user")) asked = asked.previousElementSibling;
+    if (asked) replay(asked, messageText(asked));
   }
 
   function msgPics(pics, convId) {
@@ -526,6 +638,9 @@
     var copy = el("button", "", "Copy"); copy.type = "button";
     copy.addEventListener("click", function () { copyText(text, copy); });
     foot.appendChild(copy);
+    var again = el("button", "", "Try again"); again.type = "button";
+    again.addEventListener("click", function () { tryAgain(a.row); });
+    foot.appendChild(again);
     if (model) foot.appendChild(el("span", "", model.replace(/:latest$/, "")));
     a.extra.insertBefore(foot, a.extra.firstChild);
   }
@@ -620,12 +735,12 @@
     }
   }
 
-  function streamReply(id, text) {
+  function streamReply(id, text, replaceFrom) {
     var investOn = $("invest-toggle").checked;
     var canRun = !investOn && !!state.caps.exec;
     var commandsOn = canRun && $("exec-toggle").checked && !!$("target-select").value;
     var pin = $("host-pill").value || state.hostPin || "auto";
-    var pics = (state.pendingImages || []).slice(0, MAX_ATTACH).map(function (p) {
+    var pics = (replaceFrom ? [] : state.pendingImages || []).slice(0, MAX_ATTACH).map(function (p) {
       return { mime: p.mime, data: p.data };
     });
     return streamInto("/api/conversations/" + id + "/messages", {
@@ -633,7 +748,7 @@
       exec: commandsOn, investigate: investOn, host_pin: pin,
       target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
       project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
-      survival: $("survival-toggle").checked, images: pics
+      survival: $("survival-toggle").checked, images: pics, replace_from: replaceFrom || null
     }, true);
   }
 
@@ -668,6 +783,8 @@
     state.abort = null;
     state.sending = false;
     setSending(false);
+    $("sr-status").textContent = "";
+    setTimeout(function () { $("sr-status").textContent = "Ember has answered."; }, 100);
     scrollDown(false);
     loadChats().catch(function (e) { console.warn(e); });
   }
@@ -727,10 +844,11 @@
     if (!$("model-select").value) { notice("No model available. Is Ollama running?"); return; }
     state.sending = true;
     state.lastSend = now;
+    var sentFrom = draftKey(state.current);
     try {
       var id = await ensureChat();
       if ($("invest-toggle").checked) await saveInvest();
-      input.value = ""; autosize();
+      input.value = ""; autosize(); clearDraft(sentFrom);
       $("empty").classList.add("hidden");
       addUser(text || "[image]", pending.map(function (p, i) { return { id: "local-" + i, mime: p.mime, preview: p.preview }; }), id);
       var lastPics = document.querySelectorAll("#messages .msg.user .msg-pics img");
@@ -753,6 +871,7 @@
     var b = $("send-btn");
     b.classList.toggle("stop", on);
     b.title = on ? "Stop" : "Send (Enter)";
+    b.setAttribute("aria-label", on ? "Stop the answer" : "Send");
     b.querySelector("use").setAttribute("href", on ? "#i-stop" : "#i-up");
     phase(on ? "Working" : "");
     if (!on && window.EmberSmall) window.EmberSmall.check();
@@ -923,6 +1042,7 @@
 
   async function logout() {
     try { await api("POST", "/api/logout"); } catch (e) { console.warn(e); }
+    try { window.sessionStorage.clear(); } catch (e) { console.warn(e); }
     if (window.history && window.history.replaceState) window.history.replaceState(null, "", location.pathname);
     showLogin();
   }
@@ -1188,10 +1308,11 @@
 
   function showTab(name) {
     document.querySelectorAll(".tab[data-tab]").forEach(function (t) { t.classList.toggle("active", t.dataset.tab === name); });
-    ["users", "targets", "audit"].forEach(function (n) { $("tab-" + n).classList.toggle("hidden", n !== name); });
+    ["users", "targets", "audit", "health"].forEach(function (n) { $("tab-" + n).classList.toggle("hidden", n !== name); });
     adminMsg("");
-    var load = name === "users" ? loadUsers : (name === "targets" ? loadExecAdmin : loadAudit);
-    load().catch(function (e) { adminMsg(e.message); });
+    var X = window.EmberExtras;
+    var load = { users: function () { return Promise.all([loadUsers(), X && X.loadInvites()]); }, targets: loadExecAdmin, audit: loadAudit, health: X && X.loadHealth };
+    load[name]().catch(function (e) { adminMsg(e.message); });
   }
 
   async function loadExecAdmin() {
@@ -1365,7 +1486,7 @@
     $("attach-file").addEventListener("change", function () { takeFiles($("attach-file").files); $("attach-file").value = ""; });
     $("input").addEventListener("paste", onPaste);
     window.addEventListener("pagehide", function () { if (state.abort) state.abort.abort(); });
-    $("input").addEventListener("input", autosize);
+    $("input").addEventListener("input", function () { autosize(); saveDraft(); });
     $("input").addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); send(); }
     });

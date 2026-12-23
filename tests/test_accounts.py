@@ -14,7 +14,7 @@ from ember import auth, codework
 from ember.app import create_app
 from ember.auth import hash_answer, verify_answer
 from ember.config import Settings
-from ember.db import connect, init_db
+from ember.db import SCHEMA_VERSION, connect, init_db
 from tests.conftest import ADMIN_PW, USER_PW, login
 
 Q = "What was the name of your first pet?"
@@ -208,7 +208,7 @@ def test_legacy_user_and_rows_survive_migration(tmp_path: Path) -> None:
         root = db.execute("SELECT value FROM settings WHERE key = 'code_repos_root'").fetchone()
         assert root["value"] == "/home/matt/repos"
         version = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "11"
+        assert version["value"] == str(SCHEMA_VERSION)
         flags = db.execute(
             "SELECT invest_on, invest_write, invest_auto, cred_warned FROM conversations"
         ).fetchone()
@@ -220,7 +220,8 @@ def test_legacy_user_and_rows_survive_migration(tmp_path: Path) -> None:
     assert client.get("/api/me").json()["needs_setup"] is False
 
 
-def test_migration_with_no_users_then_signup(tmp_path: Path) -> None:
+def test_migration_with_no_users_then_signup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBER_SIGNUP", "open")
     settings = _settings(tmp_path)
     conn = sqlite3.connect(settings.db_path)
     conn.executescript(

@@ -1,4 +1,4 @@
-"""Command line: serve, create-admin, list-users, reset-password, version.
+"""Command line: serve, create-admin, list-users, reset-password, backup, restore, version.
 
 Passwords are typed at a hidden prompt (getpass); they are never echoed,
 printed, logged, or accepted as command-line arguments.
@@ -11,8 +11,10 @@ import getpass
 import logging
 import os
 import sys
+import threading
+from pathlib import Path
 
-from ember import __version__, auth
+from ember import __version__, auth, backups
 from ember.config import load_settings
 from ember.db import audit, connect, init_db
 
@@ -86,8 +88,11 @@ def cmd_serve() -> int:
     if not cert and settings.secure_cookies:
         raise SystemExit("No TLS configured: set EMBER_SECURE_COOKIES=0 for plain HTTP (localhost only).")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    app = create_app(settings)
+    stop = threading.Event()
+    threading.Thread(target=backups.run_nightly, args=(settings, stop), name="ember-nightly", daemon=True).start()
     uvicorn.run(
-        create_app(settings),
+        app,
         host=settings.host,
         port=settings.port,
         ssl_certfile=cert or None,
@@ -98,6 +103,22 @@ def cmd_serve() -> int:
         timeout_keep_alive=10,
         limit_concurrency=32,
     )
+    stop.set()
+    return 0
+
+
+def cmd_backup() -> int:
+    made = backups.make(load_settings())
+    print(f"Backed up and checked: {made} ({made.stat().st_size:,} bytes)")
+    return 0
+
+
+def cmd_restore(name: str) -> int:
+    settings = load_settings()
+    packed = Path(name) if "/" in name else backups.folder(settings.data_dir) / name
+    users, chats, messages = backups.restore(settings, packed)
+    print(f"Restored {packed.name}: {users} users, {chats} chats, {messages} messages. Everyone must sign in again.")
+    print("What was there before is saved as the newest backup. Start Ember: systemctl --user start ember")
     return 0
 
 
@@ -111,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("username")
     sub.add_parser("list-users", help="list accounts")
     sub.add_parser("version", help="print the version")
+    sub.add_parser("backup", help="back up now, and check the copy")
+    p = sub.add_parser("restore", help="put a backup back (stop Ember first)")
+    p.add_argument("file", help="a name from the backups folder, or a path")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "serve":
@@ -121,9 +145,13 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_reset_password(args.username)
         if args.cmd == "list-users":
             return cmd_list_users()
+        if args.cmd == "backup":
+            return cmd_backup()
+        if args.cmd == "restore":
+            return cmd_restore(args.file)
         print(__version__)
         return 0
-    except ValueError as exc:
+    except backups.FAILURES as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 

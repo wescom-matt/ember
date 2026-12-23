@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from ember import auth, ollama
 from ember.app import create_app
 from ember.config import Settings
-from ember.db import connect
+from ember.db import connect, set_setting
 from ember.gate import GATE
 
 ADMIN_PW = "admin-pass-1234"
@@ -88,6 +88,7 @@ def client(settings: Settings, fake_ollama: dict[str, Any], kb: FakeKB) -> TestC
     GATE.reset()
     app = create_app(settings, kbs={"nomad": kb})
     with connect(settings.db_path) as conn:
+        set_setting(conn, "signup", "open")  # tests about codes turn them back on
         auth.create_user(conn, "matt", ADMIN_PW, is_admin=True)
         auth.create_user(conn, "rain", USER_PW, is_admin=False)
     c = TestClient(app)

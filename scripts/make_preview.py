@@ -7,6 +7,7 @@ Writes login, chat, chat-knowledge, chat-fix (diff card), admin pages and the Wo
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -242,6 +243,8 @@ def build(view: str, open_id: int | None, version: str) -> str:
           + "\n" + _read("workshop.js") + "\n" + DEMO_CLICKS.replace("__VIEW__", view))
     js = js.replace("</script", "<\\/script")
     html = html.replace('<link rel="stylesheet" href="/static/vendor/hljs-github-dark.min.css">\n', "")
+    html = html.replace('<script src="/static/theme.js"></script>\n', "")
+    html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', "", html)
     html = html.replace('<link rel="stylesheet" href="/static/app.css">', "<style>\n" + css + "\n</style>")
     start = html.index('<script src="/static/vendor/highlight.min.js">')
     end = html.index("</body>")

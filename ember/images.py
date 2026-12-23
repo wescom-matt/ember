@@ -110,6 +110,15 @@ def load_b64_for_message(conn: sqlite3.Connection, data_dir: Path, message_id: i
     return out
 
 
+def uploads_of(conn: sqlite3.Connection, data_dir: Path, message_id: int) -> list[dict[str, str]]:
+    """The pictures on a stored message, in the form a new message sends them."""
+    mimes = [str(p["mime"]) for p in list_for_messages(conn, [message_id]).get(message_id, [])]
+    blobs = load_b64_for_message(conn, data_dir, message_id)
+    if len(mimes) != len(blobs):
+        raise ImageError("a picture on that message is missing")
+    return [{"mime": mime, "data": blob} for mime, blob in zip(mimes, blobs, strict=True)]
+
+
 def file_for_image(
     conn: sqlite3.Connection, data_dir: Path, conv_id: int, user_id: int, image_id: int
 ) -> tuple[Path, str] | None:
@@ -129,10 +138,10 @@ def file_for_image(
     return path, str(row["mime"])
 
 
-def delete_conversation_files(conn: sqlite3.Connection, data_dir: Path, conv_id: int) -> None:
+def delete_conversation_files(conn: sqlite3.Connection, data_dir: Path, conv_id: int, since_id: int = 0) -> None:
     rows = conn.execute(
-        "SELECT m.id FROM messages m WHERE m.conversation_id = ? LIMIT 2000",
-        (conv_id,),
+        "SELECT m.id FROM messages m WHERE m.conversation_id = ? AND m.id >= ? LIMIT 2000",
+        (conv_id, since_id),
     ).fetchall()
     root = images_dir(data_dir)
     for row in rows[:2000]:

@@ -1,4 +1,4 @@
-"""Sign-up, recovery, and account settings. Open on the home LAN, by request."""
+"""Sign-up (with an invite code unless an admin opened it), recovery, and account settings."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from typing import Any, cast
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from ember import accounts, auth, config
+from ember import accounts, auth, config, invites
 from ember.accounts import LIMITED
 from ember.auth import AuthError, clean_username
 from ember.codework import CodeError, check_repos_root, list_repos
 from ember.config import Settings
-from ember.db import connect
+from ember.db import audit, connect
 from ember.deps import User, _db, set_session_cookie
 from ember.routes_code import _config
 
@@ -27,6 +27,7 @@ class SignupIn(BaseModel):
     question: str = Field(min_length=1, max_length=config.MAX_QUESTION)
     custom_question: str = Field(default="", max_length=config.MAX_QUESTION)
     answer: str = Field(min_length=1, max_length=config.MAX_ANSWER)
+    invite: str = Field(default="", max_length=40)
 
 
 class PasswordStartIn(BaseModel):
@@ -134,18 +135,36 @@ def _call[T](request: Request, fn: Callable[[sqlite3.Connection], T]) -> T:
 
 def _signup(body: SignupIn, request: Request, response: Response) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
+    gated = _invite_gate(body, request)
     try:
         with connect(_db(request)) as conn:
             user_id = accounts.register_user(
                 conn, body.username, body.password, body.display_name, body.email,
                 body.question, body.custom_question, body.answer,
             )
+            if gated:
+                invites.spend(conn, body.invite, user_id)
             token = auth.new_session(conn, user_id)
             username = clean_username(body.username)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)[:200]) from exc
     set_session_cookie(response, token, settings.secure_cookies)
     return {"username": username, "is_admin": False}
+
+
+def _invite_gate(body: SignupIn, request: Request) -> bool:
+    """Check the code before anything else, so a stranger learns nothing about names already taken."""
+    with connect(_db(request)) as conn:
+        if not invites.required(conn):
+            return False
+        good = invites.valid(conn, body.invite)
+        if not good:
+            audit(conn, None, "signup_refused", _ip(request))
+    if good:
+        return True
+    if not invites.TRIES.allow(_ip(request)):
+        raise HTTPException(status_code=429, detail=invites.SLOW_DOWN)
+    raise HTTPException(status_code=403, detail=invites.WRONG)
 
 
 def _known(cfg: dict[str, str]) -> tuple[list[dict[str, str]], str]:

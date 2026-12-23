@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ember import actnotes, agent, budget, context, followup, ollama, taskstate, toolparse
-from ember.db import connect, init_db
+from ember.db import SCHEMA_VERSION, connect, init_db
 from tests.conftest import ADMIN_PW, login
 from tests.test_exec import Script, _events
 
@@ -156,7 +156,7 @@ def test_schema_8_scratchpad_is_idempotent(tmp_path: Path) -> None:
     init_db(db)
     with connect(db) as conn:
         version = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "11"
+        assert version["value"] == str(SCHEMA_VERSION)
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert "task_state" in tables
         conn.execute(

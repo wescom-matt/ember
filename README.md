@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.14.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.15.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -129,19 +129,30 @@ Passwords are never taken as command-line arguments, printed or logged.
 
 ---
 
+### Everyday extras
+
+- **Try again** under an answer asks again. **Edit** under your message changes it. Both replace that message and everything after it, and commands that already ran stay in the audit log.
+- **Delete** moves a chat to **Recently deleted** for 30 days. **Save** downloads a chat as a text file.
+- **Account → Appearance** picks light, dark, or whatever the device uses.
+- **On a phone**, use the browser's *Add to Home screen* for an Ember icon. The phone may still warn about the certificate until it trusts it.
+- **Keys:** `/` write, `Alt+N` new chat, `Ctrl+K` search, `Esc` stop, `?` help.
+
 ## 4. Users, admin and permissions
 
-- Anyone on the home network can create an account from the sign-in page (see [Accounts](#accounts)). Admins can still add accounts. The limit is 50 users, and Ember always keeps at least one active admin.
+- A new person needs a one-time **invite code** to create an account (see [Accounts](#accounts)). Admins can also add accounts directly. The limit is 50 users, and Ember always keeps at least one active admin.
 - **Users & admin → Users:** add users, make or remove admins, tick **Run commands**, disable accounts, reset passwords.
 - To run commands, use the Workshop or edit files, all of these must be on:
   1. the **master switch** (Command running; off by default)
   2. **Run commands** permission for that user (admins have it)
   3. the safety checks in section 6
+- **Users & admin → Health:** whether the models and library are answering, free disk space, and the backups. **Back up now** makes one on the spot.
 - **Audit log:** logins, failed logins and lockouts, user and admin changes, credential and target changes, and every command, file edit, radio action and printer action, with who did it, its risk, the decision and the result.
 
 ### Accounts
 
-Ember runs on the home LAN. Anyone who can open the page can create an account, and it works immediately. There is no approval step. That is a deliberate low-security choice.
+Creating an account needs an invite code. An admin makes one under **Users & admin → Users → Invite someone**. It works once, for 7 days, and only its hash is stored. An admin can turn codes off there, which lets anyone on the network join. After 10 wrong codes in 15 minutes, that computer has to wait. `EMBER_SIGNUP=open` opens sign-up on a copy with no admin yet; the K3s test image uses it.
+
+**Account → Other devices** signs you out everywhere except where you are.
 
 **Create account** asks for a username, a password (10 or more characters, stored as an argon2id hash), a display name, an email (used on commits), and a security question and answer. Pick a question from the list or write your own. The answer is stored as an argon2id hash. Ember compares answers without caring about capital letters or spaces.
 
@@ -506,7 +517,7 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 
 - **Offline:** Ember only talks to Ollama and Qdrant on `127.0.0.1`. Commands use the computers you add. Investigate can also SSH to a host you name in the chat, after you approve the command.
 - **Passwords:** stored as argon2id hashes. A login locks for 5 minutes after 5 failures. Security answers are hashed the same way. Password and username recovery allows 5 tries per 15 minutes.
-- **Accounts:** open sign-up on the home LAN is intentional. A new account is not an admin. Commits pass the chosen name and email on that git command only. This version stores no GitHub tokens.
+- **Accounts:** sign-up needs a one-time invite code unless an admin turns that off. A new account is not an admin. Commits pass the chosen name and email on that git command only. This version stores no GitHub tokens.
 - **Sessions:** random tokens, kept only as hashes. Cookies are HttpOnly, SameSite=Strict and Secure, and last 7 days.
 - **Web:** an `X-Ember: 1` header is required on every change, which blocks cross-site tricks. There's a strict content security policy with no outside scripts.
 - **Saved logins** (SSH keys, passwords, printer access codes) are encrypted with `~/.config/ember/secret.key`, which is kept outside the database. A copied database alone reveals nothing.
@@ -515,7 +526,22 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 - **Investigate passwords** typed in a chat are kept in memory for that chat only. They are not written to the database, the log, or disk, and they are removed from the stored transcript. The first offer in a chat is refused.
 - **No secrets in the repo.** Coding rules are in `.cursor/rules/` (NASA Power of 10, SEI CERT, Bandit). `scripts/lint.sh` and `tests/test_rules.py` check them.
 - **Limits:** 50 accounts, 5,000 chats per login, 200 undo steps per record. Every text check has a limit, so one odd message can't hold up the server.
-- **Known exceptions to the rules** (kept in the risk register on the project board): open sign-up on the home LAN (RISK-026), and Ollama and Qdrant reachable from the LAN (RISK-002).
+- **Known exceptions to the rules** (kept in the risk register on the project board): open sign-up on the home LAN if an admin turns invite codes off, and in the K3s test copies (RISK-026), and Ollama and Qdrant reachable from the LAN (RISK-002).
+
+### Nightly backups
+
+Ember backs itself up every night after 3 am, or as soon as it next runs if the computer was off. Each backup holds the database, chat pictures, radio images and notes. It is unpacked and checked before it counts, and the newest 14 are kept. Problems show under **Users & admin → Health**.
+
+The backups are on the same disk as Ember, so copy one elsewhere now and then. The key for saved logins (`~/.config/ember/secret.key`) is left out on purpose; without it, saved SSH logins must be entered again.
+
+To put one back:
+
+```bash
+systemctl --user stop ember
+cd ~/ember && set -a && . ~/.config/ember/ember.env && set +a
+.venv/bin/python -m ember restore ember-YYYYMMDD-HHMMSS.tar.gz   # what is there now is backed up first
+systemctl --user start ember
+```
 
 ## 16. ColdBoot
 
@@ -589,7 +615,8 @@ A 32 GB USB disk still fits (about 28 GB, so only ~2 GB spare); **a 64 GB disk i
 | NuGet packages | `~/offline/nuget.tar.gz` |
 | CHIRP helper | `~/.local/share/ember/chirp-venv/` |
 | Service | `~/.config/systemd/user/ember.service` |
-| Backups (default) | `~/coldboot-backups/` |
+| Nightly backups (newest 14) | `~/.local/share/ember/backups/` |
+| ColdBoot backups (default) | `~/coldboot-backups/` |
 | Sudo steps | `~/coldboot-sudo-steps.sh`, `~/ember-sudo-steps.sh`, `~/buildhost-sudo-steps.sh` (build hosts) |
 | Goose config | `~/.config/goose/config.yaml` |
 | Older rebuild kit | `~/agent-stack-backup/` |
@@ -708,3 +735,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.12.0 | Plain chat no longer forces Llama-style tool JSON. Short replies stay conversational, a per-chat task scratchpad is pinned in context, recent actions feed the next turn, and Ember uses the model's real `num_ctx`. Schema 8. |
 | 0.13.0 | Plain questions stay in prose unless code or hardware design is asked for. Duplicate Nomad passages are dropped so distinct hits fill the top-k. Task scratchpad fields trim at word boundaries. |
 | 0.14.0 | Chat image uploads with browser resize for vision models. Small models can use a 16k context; the picker shows Vision, context cap, and P1 GPU fit. Unrelated Nomad hits below the relevance bar are dropped. `scripts/eval_smoke.py` checks live prompts. Schema 9. |
+| 0.15.0 | Try again and Edit; Recently deleted (30 days) and saving a chat as a file; nightly checked backups with `ember backup` and `ember restore`; one-time invite codes; Health page; sign out other devices; light and dark; home-screen icon; keyboard shortcuts; screen-reader labels; unsent text is kept per chat. Shared household records, saving records from chat, sums and safety checks in code, a context size picker and a loading indicator. `scripts/lint.sh` checks the coding rules. Schema 12. |

@@ -250,6 +250,7 @@ def test_deleting_a_chat_removes_its_offers(chat: Any, settings: Settings) -> No
     c, conv = chat
     _say(c, conv, "I sold the generator")
     assert c.delete(f"/api/conversations/{conv}").status_code == 200
+    assert c.delete(f"/api/deleted-chats/{conv}").status_code == 200
     with connect(settings.db_path) as conn:
         assert conn.execute("SELECT COUNT(*) FROM record_offers").fetchone()[0] == 0
     assert "Generator" in _names(c)

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ember import budget, config, images, ollama
-from ember.db import connect, init_db
+from ember.db import SCHEMA_VERSION, connect, init_db
 from ember.kb import _keep_hits
 from tests.conftest import ADMIN_PW, login
 
@@ -67,7 +67,7 @@ def test_schema_9_images_persist_and_stay_private(
     init_db(settings.db_path)
     with connect(settings.db_path) as conn:
         version = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "11"
+        assert version["value"] == str(SCHEMA_VERSION)
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert "message_images" in tables
     monkeypatch.setattr(ollama, "supports_vision", lambda *_a: True)

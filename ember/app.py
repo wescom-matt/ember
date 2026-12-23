@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field
 
-from ember import __version__, accounts, auth, budget, config, credmem, images, offers, ollama, projects, tools
+from ember import __version__, accounts, auth, budget, config, credmem, images, offers, ollama, projects, tools, trash
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
@@ -24,12 +24,14 @@ from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
 from ember.pump import begin_or_409, pump
 from ember.routes_account import register_account_routes
+from ember.routes_chats import register_chat_extras
 from ember.routes_code import register_code_routes
 from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.routes_invest import register_invest_routes
 from ember.routes_memory import register_memory_routes
 from ember.routes_records import register_record_routes
+from ember.routes_upkeep import register_upkeep_routes
 from ember.textcheck import clean_message
 from ember.vault import Vault
 
@@ -96,6 +98,7 @@ class MessageIn(BaseModel):
     survival: bool = False
     host_pin: str = Field(default="auto", max_length=40)
     images: list[ChatImageIn] = Field(default_factory=list, max_length=images.MAX_IMAGES)
+    replace_from: int | None = Field(default=None, gt=0)  # try again or edit: this message and later ones go
 
 
 class UserIn(BaseModel):
@@ -199,7 +202,7 @@ def kbs(user: User, request: Request) -> dict[str, Any]:
 @CHAT.get("/api/conversations")
 def list_conversations(user: User, request: Request, q: str = "") -> dict[str, Any]:
     term = " ".join(q.split())[: config.MAX_SEARCH_CHARS]
-    sql = "SELECT id, title, model, kb, updated_at FROM conversations c WHERE user_id = ?"
+    sql = "SELECT id, title, model, kb, updated_at FROM conversations c WHERE user_id = ? AND deleted_at = 0"
     args: list[Any] = [user["id"]]
     if term:
         sql += (
@@ -279,11 +282,10 @@ def patch_conversation(conv_id: int, body: ConversationPatch, user: User, reques
 
 @CHAT.delete("/api/conversations/{conv_id}")
 def delete_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
-    settings: Settings = request.app.state.settings
     with connect(_db(request)) as conn:
         _own_conversation(conn, conv_id, user["id"])
-        images.delete_conversation_files(conn, settings.data_dir, conv_id)
-        conn.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
+        trash.put(conn, conv_id)
+    GATE.stop(conv_id)
     credmem.drop_chat(conv_id)
     return {"ok": True}
 
@@ -310,8 +312,8 @@ def get_chat_image(conv_id: int, image_id: int, user: User, request: Request) ->
 
 @CHAT.post("/api/conversations/{conv_id}/messages")
 def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
-    uploads = [img.model_dump() for img in body.images]
     try:
+        uploads = _uploads(request, user["id"], conv_id, body)
         records = images.decode_uploads(uploads)
         content = clean_message(body.content, allow_empty=bool(records))
     except (ValueError, images.ImageError) as exc:
@@ -337,6 +339,8 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
             with connect(_db(request)) as conn:
                 _own_conversation(conn, conv_id, user["id"])
                 conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
+        if body.replace_from is not None:
+            _rewind(request, user["id"], conv_id, body.replace_from)
         stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
     except Exception:
         GATE.release(conv_id)
@@ -344,6 +348,27 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
     return StreamingResponse(
         pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
     )
+
+
+def _uploads(request: Request, user_id: int, conv_id: int, body: MessageIn) -> list[dict[str, str]]:
+    """Pictures sent with this message or, when it replaces one, the pictures that one had."""
+    if body.replace_from is None:
+        return [img.model_dump() for img in body.images]
+    with connect(_db(request)) as conn:
+        _replaceable(conn, user_id, conv_id, body.replace_from)
+        return images.uploads_of(conn, request.app.state.settings.data_dir, body.replace_from)
+
+
+def _replaceable(conn: sqlite3.Connection, user_id: int, conv_id: int, message_id: int) -> None:
+    _own_conversation(conn, conv_id, user_id)
+    if not trash.user_message(conn, conv_id, message_id):
+        raise HTTPException(status_code=404, detail="that message is no longer in this chat")
+
+
+def _rewind(request: Request, user_id: int, conv_id: int, message_id: int) -> None:
+    with connect(_db(request)) as conn:
+        _replaceable(conn, user_id, conv_id, message_id)
+        trash.rewind(conn, request.app.state.settings.data_dir, conv_id, message_id)
 
 
 def register_chat_routes(app: FastAPI) -> None:
@@ -648,6 +673,8 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_auth_routes(app)
     register_account_routes(app)
     register_chat_routes(app)
+    register_chat_extras(app)
+    register_upkeep_routes(app)
     register_admin_routes(app)
     register_exec_routes(app)
     register_invest_routes(app)

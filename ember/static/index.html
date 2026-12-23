@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0a0a">
 <title>Ember</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" type="image/png" href="/static/icon-32.png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<script src="/static/theme.js"></script>
 <link rel="stylesheet" href="/static/vendor/hljs-github-dark.min.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
@@ -37,7 +42,8 @@
 
   <form id="signup-form" class="login-card wide-card hidden" autocomplete="off">
     <h2>Create account</h2>
-    <p class="muted">You can use it right away. No approval.</p>
+    <p id="su-note" class="muted">You can use it right away.</p>
+    <label id="su-invite-wrap" class="hidden">Invite code<input id="su-invite" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
     <label>Username<input id="su-user" maxlength="32" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Password (10+ characters)<input id="su-pass" type="password" minlength="10" maxlength="256" autocomplete="new-password" required></label>
     <label>Name<input id="su-name" maxlength="80" autocomplete="name" required></label>
@@ -103,17 +109,21 @@
     <div class="side-top">
       <div class="brand"><svg class="logo"><use href="#i-ember"/></svg><span>Ember</span></div>
       <button id="new-chat" class="btn ghost new-chat" title="New chat"><svg class="ico"><use href="#i-plus"/></svg><span>New chat</span></button>
-      <div class="search"><svg class="ico"><use href="#i-search"/></svg><input id="chat-search" type="search" placeholder="Search chats" maxlength="100"></div>
+      <div class="search"><svg class="ico"><use href="#i-search"/></svg><input id="chat-search" type="search" placeholder="Search chats" aria-label="Search chats" maxlength="100"></div>
     </div>
     <nav id="chat-list" class="chat-list" aria-label="Chats"></nav>
     <div class="side-bottom">
-      <button id="code-btn" class="btn ghost wide left">Code</button>
-      <button id="ws-btn" class="btn ghost wide left">Workshop: radio, printer, parts, projects</button>
-      <button id="admin-btn" class="btn ghost wide left hidden">Users &amp; admin</button>
-      <button id="memory-btn" class="btn ghost wide left">Memory</button>
-      <button id="records-btn" class="btn ghost wide left">Records</button>
-      <button id="account-btn" class="btn ghost wide left">Account</button>
-      <button id="pw-btn" class="btn ghost wide left">Change password</button>
+      <div class="side-menu">
+        <button id="code-btn" class="btn ghost">Code</button>
+        <button id="ws-btn" class="btn ghost" title="Radio, printer, parts, projects">Workshop</button>
+        <button id="records-btn" class="btn ghost">Records</button>
+        <button id="memory-btn" class="btn ghost">Memory</button>
+        <button id="account-btn" class="btn ghost">Account</button>
+        <button id="pw-btn" class="btn ghost" title="Change password">Password</button>
+        <button id="trash-btn" class="btn ghost">Recently deleted</button>
+        <button id="help-btn" class="btn ghost" title="Shortcuts and what's new">Help</button>
+        <button id="admin-btn" class="btn ghost hidden">Users &amp; admin</button>
+      </div>
       <div class="me-row"><span id="me-name" class="me-name"></span><button id="logout-btn" class="btn ghost small">Sign out</button></div>
     </div>
   </aside>
@@ -121,7 +131,7 @@
 
   <section class="main">
     <header class="topbar">
-      <button id="menu-btn" class="btn ghost icon only-mobile" title="Chats"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <button id="menu-btn" class="btn ghost icon only-mobile" title="Chats" aria-label="Open the chat list"><svg class="ico"><use href="#i-menu"/></svg></button>
       <h1 id="chat-title" class="chat-title">New chat</h1>
       <span id="state-pill" class="state-pill" role="status" data-state="ready">Ready</span>
     </header>
@@ -136,14 +146,14 @@
     <form id="composer" class="composer">
       <div class="composer-box">
         <div id="attach-row" class="attach-row hidden"></div>
-        <textarea id="input" rows="1" placeholder="Ask Ember anything…" maxlength="16000"></textarea>
+        <textarea id="input" rows="1" aria-label="Message to Ember" placeholder="Ask Ember anything…" maxlength="16000"></textarea>
         <div class="composer-row">
-          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach image"><svg class="ico"><use href="#i-image"/></svg></button>
+          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach image" aria-label="Attach image"><svg class="ico"><use href="#i-image"/></svg></button>
           <input id="attach-file" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden>
           <select id="model-select" title="Model"></select>
           <select id="ctx-select" class="extra" title="Context size: how much Ember can read at once"></select>
           <select id="kb-select" title="Knowledge base"></select>
-          <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
+          <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-label="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
           <label class="extra toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
           <label class="extra toggle survival" title="Survival / Recovery: worst-case off-grid recovery. Direct field-expedient designs."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
           <select id="host-pill" class="extra host-pill hidden" title="Which computer Ember is acting on"></select>
@@ -202,7 +212,7 @@
 </div>
 
 <dialog id="admin-dlg" class="dlg wide">
-  <div class="dlg-head"><div class="tabs"><button class="tab active" data-tab="users">Users</button><button class="tab" data-tab="targets">Targets &amp; credentials</button><button class="tab" data-tab="audit">Audit log</button></div><button class="btn ghost small" data-close autofocus>Close</button></div>
+  <div class="dlg-head"><div class="tabs"><button class="tab active" data-tab="users">Users</button><button class="tab" data-tab="targets">Targets &amp; credentials</button><button class="tab" data-tab="audit">Audit log</button><button class="tab" data-tab="health">Health</button></div><button class="btn ghost small" data-close autofocus>Close</button></div>
   <section id="tab-users" class="tabpane">
     <table class="users"><thead><tr><th>User</th><th>Admin</th><th>Active</th><th>Run commands</th><th></th></tr></thead><tbody id="users-body"></tbody></table>
     <form id="add-user" class="add-user">
@@ -212,6 +222,20 @@
       <label class="toggle"><input id="nu-admin" type="checkbox"><span>Admin</span></label>
       <button class="btn primary" type="submit">Add</button>
     </form>
+    <h4>Invite someone</h4>
+    <div class="master"><div><strong>Require an invite code</strong><div id="invite-state" class="muted small-text"></div></div>
+      <label class="switch"><input id="invite-toggle" type="checkbox" aria-label="Require an invite code"></label></div>
+    <div class="invite-code"><button id="invite-new" type="button" class="btn">Make an invite code</button></div>
+    <div id="invite-code" class="invite-code" role="status"></div>
+    <div id="invite-list"></div>
+  </section>
+  <section id="tab-health" class="tabpane hidden">
+    <h4>Right now</h4>
+    <div id="health-facts"></div>
+    <h4>Backups</h4>
+    <p id="backup-note" class="muted small-text"></p>
+    <button id="backup-now" type="button" class="btn">Back up now</button>
+    <div id="backup-list"></div>
   </section>
   <section id="tab-targets" class="tabpane hidden">
     <div class="master"><div><strong>Command running</strong><div class="muted small-text">Master switch for everyone. Off means the model can never run anything.</div></div>
@@ -343,6 +367,11 @@
     <label id="ac-custom-wrap" class="hidden">Your question<input id="ac-custom" maxlength="120"></label>
     <label>New answer (leave blank to keep the current one)<input id="ac-answer" maxlength="200" autocomplete="off"></label>
     <button class="btn primary wide" type="submit">Save</button>
+    <h4>This device</h4>
+    <label>Appearance<select id="theme-pick" class="full"><option value="auto">Match this device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <h4>Other devices</h4>
+    <p id="others-state" class="muted small-text" role="status"></p>
+    <button id="others-end" type="button" class="btn small">Sign out everywhere else</button>
     <p id="ac-error" class="muted small-text" role="status"></p>
   </form>
 </dialog>
@@ -357,6 +386,37 @@
   </form>
 </dialog>
 
+<dialog id="trash-dlg" class="dlg">
+  <div class="dlg-head"><h3>Recently deleted</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <p id="trash-note" class="muted small-text"></p>
+  <div id="trash-list"></div>
+  <p id="trash-msg" class="error" role="alert"></p>
+</dialog>
+
+<dialog id="help-dlg" class="dlg">
+  <div class="dlg-head"><h3>What's new in 0.15</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <ul class="help-list">
+    <li><strong>Try again and Edit.</strong> Redo an answer, or fix your question and send it again.</li>
+    <li><strong>Records from chat.</strong> Say what you own or did, and Ember offers to save it. Nothing is saved until you say yes.</li>
+    <li><strong>Sums and safety checks.</strong> Battery, wire and fuel figures are worked out by Ember, not guessed by the model.</li>
+    <li><strong>Recently deleted.</strong> A deleted chat can be brought back for 30 days. <em>Save</em> on a chat downloads it as a file.</li>
+    <li><strong>Light and dark.</strong> Matches your device; change it under Account.</li>
+    <li><strong>Safer accounts.</strong> New accounts need an invite code. You can sign out your other devices under Account.</li>
+    <li><strong>Nightly backups</strong> and a Health page for admins.</li>
+  </ul>
+  <h3>Keyboard shortcuts</h3>
+  <ul class="help-list">
+    <li><kbd>Enter</kbd> send, <kbd>Shift</kbd> + <kbd>Enter</kbd> new line</li>
+    <li><kbd>/</kbd> write a message</li>
+    <li><kbd>Alt</kbd> + <kbd>N</kbd> new chat</li>
+    <li><kbd>Ctrl</kbd> + <kbd>K</kbd> search chats</li>
+    <li><kbd>Esc</kbd> stop the answer</li>
+    <li><kbd>?</kbd> this page</li>
+  </ul>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="sr-status" class="sr-only" role="status"></div>
 <div id="version" class="version"></div>
 <script src="/static/vendor/highlight.min.js"></script>
 <script src="/static/markdown.js"></script>
@@ -366,5 +426,6 @@
 <script src="/static/workshop.js"></script>
 <script src="/static/code.js"></script>
 <script src="/static/records.js"></script>
+<script src="/static/extras.js"></script>
 </body>
 </html>

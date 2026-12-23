@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -279,6 +279,19 @@ CREATE TABLE IF NOT EXISTS record_offers (
 CREATE INDEX IF NOT EXISTS idx_record_offers ON record_offers(conversation_id, message_id);
 """
 
+# One-time sign-up codes. Only a hash of each code is kept.
+SCHEMA_V12 = """
+CREATE TABLE IF NOT EXISTS invites (
+    id INTEGER PRIMARY KEY,
+    code_hash TEXT NOT NULL UNIQUE,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER NOT NULL DEFAULT 0,
+    used_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -334,36 +347,8 @@ def init_db(path: Path) -> None:
         _migrate_targets_v3(conn)
         conn.executescript(SCHEMA_V3)
         conn.executescript(SCHEMA_V4)
-        _add_column(conn, "users", "can_exec", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "exec_on", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "ctx", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "target_id", "INTEGER")
-        _add_column(conn, "conversations", "radio_target_id", "INTEGER")
-        _add_column(conn, "conversations", "build_target_id", "INTEGER")
-        _add_column(conn, "conversations", "printer_target_id", "INTEGER")
-        _add_column(conn, "actions", "kind", "TEXT NOT NULL DEFAULT 'command'")
-        _add_column(conn, "actions", "payload", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "actions", "diff", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "conversations", "project", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "conversations", "small_steps", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "summary", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "users", "display_name", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "users", "email", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "users", "sec_question", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "users", "sec_answer_hash", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "users", "setup_done", "INTEGER NOT NULL DEFAULT 1")
-        _add_column(conn, "users", "see_all_repos", "INTEGER NOT NULL DEFAULT 1")
-        _add_column(conn, "users", "may_see_all", "INTEGER NOT NULL DEFAULT 1")
-        _add_column(conn, "users", "commit_as_user_id", "INTEGER")
-        _add_column(conn, "conversations", "invest_on", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "invest_write", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "invest_auto", "TEXT NOT NULL DEFAULT ''")
-        _add_column(conn, "conversations", "cred_warned", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "survival", "INTEGER NOT NULL DEFAULT 0")
-        _add_column(conn, "conversations", "host_pin", "TEXT NOT NULL DEFAULT 'auto'")
-        _add_column(conn, "actions", "duration_ms", "INTEGER")
-        _add_column(conn, "actions", "truncated", "INTEGER NOT NULL DEFAULT 0")
+        for table, column, decl in ADDED_COLUMNS:
+            _add_column(conn, table, column, decl)
         conn.executescript(SCHEMA_V5)
         conn.executescript(SCHEMA_V6)
         conn.executescript(SCHEMA_V7)
@@ -371,6 +356,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V9)
         conn.executescript(SCHEMA_V10)
         conn.executescript(SCHEMA_V11)
+        conn.executescript(SCHEMA_V12)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),
@@ -382,38 +368,40 @@ def init_db(path: Path) -> None:
     path.chmod(0o600)
 
 
-_ALLOWED_COLUMNS = {
-    ("conversations", "ctx"),
-    ("users", "can_exec"),
-    ("conversations", "exec_on"),
-    ("conversations", "target_id"),
-    ("conversations", "radio_target_id"),
-    ("conversations", "build_target_id"),
-    ("conversations", "printer_target_id"),
-    ("actions", "kind"),
-    ("actions", "payload"),
-    ("actions", "diff"),
-    ("conversations", "project"),
-    ("conversations", "small_steps"),
-    ("conversations", "summary"),
-    ("conversations", "summary_upto"),
-    ("users", "display_name"),
-    ("users", "email"),
-    ("users", "sec_question"),
-    ("users", "sec_answer_hash"),
-    ("users", "setup_done"),
-    ("users", "see_all_repos"),
-    ("users", "may_see_all"),
-    ("users", "commit_as_user_id"),
-    ("conversations", "invest_on"),
-    ("conversations", "invest_write"),
-    ("conversations", "invest_auto"),
-    ("conversations", "cred_warned"),
-    ("conversations", "survival"),
-    ("conversations", "host_pin"),
-    ("actions", "duration_ms"),
-    ("actions", "truncated"),
-}
+# Columns added after a table's first version: table, column, declaration.
+ADDED_COLUMNS = (
+    ("users", "can_exec", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "exec_on", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "ctx", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "target_id", "INTEGER"),
+    ("conversations", "radio_target_id", "INTEGER"),
+    ("conversations", "build_target_id", "INTEGER"),
+    ("conversations", "printer_target_id", "INTEGER"),
+    ("actions", "kind", "TEXT NOT NULL DEFAULT 'command'"),
+    ("actions", "payload", "TEXT NOT NULL DEFAULT ''"),
+    ("actions", "diff", "TEXT NOT NULL DEFAULT ''"),
+    ("conversations", "project", "TEXT NOT NULL DEFAULT ''"),
+    ("conversations", "small_steps", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "summary", "TEXT NOT NULL DEFAULT ''"),
+    ("conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0"),
+    ("users", "display_name", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "email", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "sec_question", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "sec_answer_hash", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "setup_done", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "see_all_repos", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "may_see_all", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "commit_as_user_id", "INTEGER"),
+    ("conversations", "invest_on", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "invest_write", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "invest_auto", "TEXT NOT NULL DEFAULT ''"),
+    ("conversations", "cred_warned", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "survival", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "host_pin", "TEXT NOT NULL DEFAULT 'auto'"),
+    ("actions", "duration_ms", "INTEGER"),
+    ("actions", "truncated", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "deleted_at", "INTEGER NOT NULL DEFAULT 0"),
+)
 
 
 def _migrate_targets_v3(conn: sqlite3.Connection) -> None:
@@ -427,7 +415,7 @@ def _migrate_targets_v3(conn: sqlite3.Connection) -> None:
 
 def _add_column(conn: sqlite3.Connection, table: str, column: str, decl: str) -> None:
     """Idempotent migration. Names come from the fixed allowlist above, never from input."""
-    if (table, column) not in _ALLOWED_COLUMNS:
+    if (table, column, decl) not in ADDED_COLUMNS:
         raise ValueError("column not allowed")
     cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608 # nosec B608
     if column not in cols:

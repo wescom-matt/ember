@@ -1,7 +1,7 @@
 """Sign-up, security questions, recovery, and per-account code choices.
 
 Passwords and security answers are argon2id hashes. Recovery uses one
-generic failure message. Matt accepts that sign-up is open on the home LAN.
+generic failure message. Sign-up needs a one-time code from an admin (invites.py) unless an admin opens it.
 """
 
 from __future__ import annotations

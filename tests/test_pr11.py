@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ember import agent, credmem, hostpick, memory, ollama, toolparse
-from ember.db import connect, init_db
+from ember.db import SCHEMA_VERSION, connect, init_db
 from ember.exec_cmd import run_on_target
 from ember.runner import RunResult, Secret, TargetSpec
 from tests.conftest import ADMIN_PW, login
@@ -261,7 +261,7 @@ def test_schema_7_is_idempotent(tmp_path: Path) -> None:
     init_db(db)
     with connect(db) as conn:
         version = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "11"
+        assert version["value"] == str(SCHEMA_VERSION)
         cols = {row[1] for row in conn.execute("PRAGMA table_info(conversations)")}
         assert "host_pin" in cols
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}

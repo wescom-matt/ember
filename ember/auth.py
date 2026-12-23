@@ -265,6 +265,20 @@ def end_all_sessions(conn: sqlite3.Connection, user_id: int) -> None:
     conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
 
+def other_sessions(conn: sqlite3.Connection, user_id: int, token: str | None) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) FROM sessions WHERE user_id = ? AND token_hash != ? AND expires_at > ?",
+        (user_id, _token_hash(token or ""), now()),
+    ).fetchone()
+    return int(row[0])
+
+
+def end_other_sessions(conn: sqlite3.Connection, user_id: int, token: str | None) -> int:
+    count = other_sessions(conn, user_id, token)
+    conn.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user_id, _token_hash(token or "")))
+    return count
+
+
 def set_password(conn: sqlite3.Connection, user_id: int, password: str) -> None:
     cur = conn.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (hash_password(password), user_id))
     if cur.rowcount != 1:
