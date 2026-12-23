@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, followup, images, ollama, safety, taskstate, toolparse
+from ember import config, followup, images, offers, ollama, safety, taskstate, toolparse
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -106,12 +106,12 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
-        yield from _safety_check(turn, reply)
+        yield from _safety_check(db_path, turn, reply)
         yield _event("done")
     except Cancelled:
         stopped = True
         LOG.info("chat turn stopped for conversation %s", turn.conversation_id)
-        yield from _safety_check(turn, reply)  # a half-finished answer can be acted on too
+        yield from _safety_check(db_path, turn, reply)  # a half-finished answer can be acted on too
         yield _event("notice", text="Stopped.")
         yield _event("done")
     except RuntimeError as exc:
@@ -122,9 +122,11 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         LOG.info("chat turn saved for conversation %s stopped=%s", turn.conversation_id, stopped)
 
 
-def _safety_check(turn: Turn, reply: list[str]) -> Iterator[bytes]:
+def _safety_check(db_path: Any, turn: Turn, reply: list[str]) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
     text = safety.check(turn.question, "".join(reply))
+    with connect(db_path) as conn:
+        text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
     if text:
         reply.append(text)
         yield _event("token", t=text)

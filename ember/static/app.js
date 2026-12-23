@@ -312,18 +312,32 @@
     var box = $("messages");
     box.textContent = "";
     $("empty").classList.toggle("hidden", d.messages.length > 0);
-    var actions = d.actions || [];
+    var actions = d.actions || [], offers = d.offers || [], asked = 0;
     d.messages.forEach(function (m) {
       if (m.role === "user") {
         addUser(m.content, m.images, d.conversation.id);
+        asked = m.id;
         var mine = actions.filter(function (x) { return x.after_message_id === m.id; });
         if (mine.length) {
           var holder = el("div", "msg assistant");
           mine.forEach(function (x) { holder.appendChild(actionCard(x)); });
           box.appendChild(holder);
         }
-      } else finishAssistant(addAssistant(), m.content, m.thinking, m.sources, m.model);
+      } else {
+        var a = addAssistant();
+        finishAssistant(a, m.content, m.thinking, m.sources, m.model);
+        offers = offers.filter(function (o) {  // each under the reply to the message it came from
+          if (o.message_id !== asked) return true;
+          window.EmberRecords.place(a.extra, o);
+          return false;
+        });
+      }
     });
+    if (offers.length) {
+      var rest = el("div", "msg assistant");
+      offers.forEach(function (o) { window.EmberRecords.place(rest, o); });
+      box.appendChild(rest);
+    }
   }
 
   function showBusyReply() {
@@ -565,6 +579,7 @@
     else if (ev.type === "action" || ev.type === "confirm") { setStatus(a, ""); placeAction(a, ev.action); }
     else if (ev.type === "paused") { a.paused = true; setStatus(a, ""); }
     else if (ev.type === "budget") showBudget(ev.usage, ev.code);
+    else if (ev.type === "record_offer") window.EmberRecords.place(a.extra, ev.offer);
     else if (ev.type === "plan") {
       a.plan = el("ol", "plan");
       (ev.steps || []).forEach(function (s) { a.plan.appendChild(el("li", "", s)); });

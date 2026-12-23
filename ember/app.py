@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field
 
-from ember import __version__, accounts, auth, budget, config, credmem, images, ollama, projects, tools
+from ember import __version__, accounts, auth, budget, config, credmem, images, offers, ollama, projects, tools
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
@@ -234,6 +234,7 @@ def register_chat_routes(app: FastAPI) -> None:
             ).fetchall()
             pics = images.list_for_messages(conn, [int(r["id"]) for r in rows])
             actions = list_actions(conn, conv_id)
+            waiting = offers.listing(conn, user["id"], conv_id)
         messages = []
         for r in rows:
             item = dict(r)
@@ -242,7 +243,7 @@ def register_chat_routes(app: FastAPI) -> None:
             messages.append(item)
         conv_out = dict(conv)
         conv_out["busy"] = GATE.is_busy(conv_id)
-        return {"conversation": conv_out, "messages": messages, "actions": actions}
+        return {"conversation": conv_out, "messages": messages, "actions": actions, "offers": waiting}
 
     @app.patch("/api/conversations/{conv_id}")
     def patch_conversation(conv_id: int, body: ConversationPatch, user: User, request: Request) -> dict[str, Any]:
@@ -350,8 +351,15 @@ def _start_turn(
         return start_invest(
             settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model, content,
         )
+    answer = None
     with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+        if not pics:
+            answer = offers.answered(conn, user["id"], conv_id, content)
         unified = tools.exec_allowed(conn, user["id"])
+    if answer is not None:
+        _store_user_turn(request, user["id"], conv_id, body, content, model)
+        return _settle_offers(settings.db_path, user["id"], conv_id, *answer)
     stored, refused, warning = content, False, ""
     if body.exec or unified:
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
@@ -361,11 +369,41 @@ def _start_turn(
                 data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
+    events = _offer_events(settings.db_path, user["id"], conv_id, user_msg_id, stored, auto=not body.project)
     if body.exec or unified:
-        return start_exec_turn(
+        return offers.ahead(events, start_exec_turn(
             request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin, body.exec,
-        )
-    return run_turn(settings.db_path, settings.ollama_url, kb, turn)
+        ))
+    return offers.ahead(events, run_turn(settings.db_path, settings.ollama_url, kb, turn))
+
+
+def _offer_events(db_path: Any, user_id: int, conv_id: int, message_id: int, text: str, auto: bool) -> list[bytes]:
+    """Boxes offering to save what was just said. Trouble here must never cost the user their answer."""
+    try:
+        with connect(db_path) as conn:
+            made, notice = offers.make(conn, user_id, conv_id, message_id, text, auto)
+    except Exception:
+        LOG.exception("could not work out record offers")
+        return []
+    events = [_event_line("record_offer", offer=offer) for offer in made]
+    return [*events, _event_line("notice", text=notice)] if notice else events
+
+
+def _settle_offers(db_path: Any, user_id: int, conv_id: int, decision: str, offer_ids: list[int]) -> Any:
+    """A typed yes or no to an offer. The model is not needed."""
+    def stream() -> Any:
+        with connect(db_path) as conn:
+            text, views = offers.settle(conn, user_id, decision, offer_ids)
+            conn.execute(
+                "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "
+                "VALUES (?, 'assistant', ?, '', '[]', '', ?)", (conv_id, text, now()),
+            )
+        for view in views:
+            yield _event_line("record_offer", offer=view)
+        yield _event_line("token", t=text)
+        yield _event_line("done")
+
+    return stream()
 
 
 def _store_user_turn(

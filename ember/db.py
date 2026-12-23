@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -264,6 +264,21 @@ CREATE TABLE IF NOT EXISTS record_log (
 CREATE INDEX IF NOT EXISTS idx_record_log ON record_log(record_id, id);
 """
 
+# Record changes suggested by a chat message, each waiting for the user's yes or no.
+SCHEMA_V11 = """
+CREATE TABLE IF NOT EXISTS record_offers (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    saved_as TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_record_offers ON record_offers(conversation_id, message_id);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -355,6 +370,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V8)
         conn.executescript(SCHEMA_V9)
         conn.executescript(SCHEMA_V10)
+        conn.executescript(SCHEMA_V11)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),

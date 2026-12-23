@@ -29,6 +29,7 @@ from ember import (
     followup,
     hostpick,
     notes,
+    offers,
     ollama,
     patching,
     printer,
@@ -540,6 +541,8 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     text = safety.check(ctx.question, ctx.text)
+    with connect(ctx.db_path) as conn:
+        text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
     if text:
         ctx.text += text
         yield _event("token", t=text)

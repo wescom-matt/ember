@@ -18,6 +18,7 @@ from ember import (
     followup,
     hostpick,
     memory,
+    offers,
     ollama,
     printer,
     projects,
@@ -196,6 +197,7 @@ def _exec_stream(
         with connect(ctx.db_path) as conn:
             found, names = records.for_turn(conn, ctx.conversation_id, turn.question, "",
                                             scale(records.LOOKUP_CHARS, window))
+            ctx.live = "\n\n".join(p for p in (offers.note(conn, ctx.conversation_id), ctx.live) if p)
         if names:
             ctx.live = "\n\n".join(p for p in (found, ctx.live) if p)
             yield _event("notice", text=f"Checked records: {', '.join(names[:8])}")

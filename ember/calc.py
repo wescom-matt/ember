@@ -137,7 +137,7 @@ def _runtime(question: str, previous: str, records: list[dict[str, Any]]) -> lis
     out = []
     for label, many, ah, volts, lithium in _batteries(topic, records)[:2]:
         stored = many * ah * volts
-        usable = USABLE_LITHIUM if lithium else USABLE_LEAD
+        usable = _usable(lithium)
         hours = stored * usable * efficiency / load
         losses = "" if direct else f", {1 - efficiency:.0%} lost in the inverter"
         state = "batteries in parallel or series, healthy and fully charged" if many > 1 else "healthy and full"
@@ -146,11 +146,26 @@ def _runtime(question: str, previous: str, records: list[dict[str, Any]]) -> lis
             f"At a {_show(load)} W load it runs about {_show(round(hours, 1))} hours "
             f"(using {usable:.0%} of the charge{losses}; {state})."
         )
-    for inverter in _about(records, "inverter")[:1]:
-        rating = _watts(f"{inverter['name']} {inverter['details']}")
-        if out and rating and not direct and load > rating[0]:
-            out.append(f"WARNING: {_show(load)} W is more than the {_show(rating[0])} W rating of {inverter['name']}.")
+    banks = _batteries(topic, records)
+    if len(banks) > 1:
+        usable_wh = sum(many * ah * volts * _usable(lithium) for _, many, ah, volts, lithium in banks)
+        hours = usable_wh * efficiency / load
+        out.append(f"All {len(banks)} battery records together: about {_show(round(hours, 1))} hours. "
+                   "Do not wire different sizes, ages or types into one bank; use them one after the other.")
+    best = _biggest_inverter(records)
+    if out and best and not direct and load > best[1]:
+        out.append(f"WARNING: {_show(load)} W is more than the {_show(best[1])} W rating of {best[0]}.")
     return out
+
+
+def _usable(lithium: bool) -> float:
+    return USABLE_LITHIUM if lithium else USABLE_LEAD
+
+
+def _biggest_inverter(records: list[dict[str, Any]]) -> tuple[str, float] | None:
+    """(name, watts) of the saved inverter with the highest rating."""
+    rated = [(r["name"], max(w)) for r in _about(records, "inverter") if (w := _watts(f"{r['name']} {r['details']}"))]
+    return max(rated, key=lambda r: r[1]) if rated else None
 
 
 def _inverter(question: str, records: list[dict[str, Any]]) -> list[str]:
@@ -160,14 +175,13 @@ def _inverter(question: str, records: list[dict[str, Any]]) -> list[str]:
         return []
     if not re.search(r"\b(run|power|handle|start|use|plug)\b", question, re.IGNORECASE):
         return []
-    for inverter in _about(records, "inverter")[:1]:
-        rating = _watts(f"{inverter['name']} {inverter['details']}")
-        if rating and loads[0] > rating[0]:
-            return [f"NO: {_show(loads[0])} W is more than the {_show(rating[0])} W rating of {inverter['name']}."]
-        if rating:
-            return [f"{_show(loads[0])} W is within the {_show(rating[0])} W rating of {inverter['name']}. Motors and "
-                    "compressors can need several times their running watts to start: check the surge rating."]
-    return []
+    best = _biggest_inverter(records)
+    if best is None:
+        return []
+    if loads[0] > best[1]:
+        return [f"NO: {_show(loads[0])} W is more than the {_show(best[1])} W rating of {best[0]}."]
+    return [f"{_show(loads[0])} W is within the {_show(best[1])} W rating of {best[0]}. Motors and "
+            "compressors can need several times their running watts to start: check the surge rating."]
 
 
 def _recharge(question: str, records: list[dict[str, Any]]) -> list[str]:
@@ -180,8 +194,8 @@ def _recharge(question: str, records: list[dict[str, Any]]) -> list[str]:
     if not panels or not batteries:
         return []
     watts = sum(many * each for _, many, each in panels)
-    label, many, ah, volts, lithium = batteries[0]
-    need = many * ah * volts * (USABLE_LITHIUM if lithium else USABLE_LEAD)
+    need = sum(many * ah * volts * _usable(lithium) for _, many, ah, volts, lithium in batteries)
+    label = " + ".join(b[0] for b in batteries)
     daily = watts * SUN_HOURS * SOLAR_EFFICIENCY
     listed = " + ".join(f"{count} × {_show(each)} W" for _, count, each in panels)
     return [

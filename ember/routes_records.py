@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ember import records
+from ember import offers, records
 from ember.db import audit, connect
 from ember.deps import User, _db
 
@@ -25,16 +25,29 @@ class RecordIn(BaseModel):
     links: list[str] | None = Field(default=None, max_length=records.MAX_LINKS)
 
 
+class OfferIn(BaseModel):
+    decision: Literal["save", "dismiss"]
+    record: RecordIn | None = None  # as corrected by the user
+
+
 @contextmanager
 def _safe() -> Iterator[None]:
     try:
         yield
     except records.RecordError as exc:
-        code = 404 if str(exc) == "no such record" else 400
+        code = 404 if str(exc) in ("no such record", "no such offer") else 400
         raise HTTPException(status_code=code, detail=str(exc)) from exc
 
 
 def register_record_routes(app: FastAPI) -> None:
+    @app.post("/api/record-offers/{offer_id}")
+    def answer_offer(offer_id: int, body: OfferIn, user: User, request: Request) -> dict[str, Any]:
+        with _safe(), connect(_db(request)) as conn:
+            if body.decision == "dismiss":
+                return offers.dismiss(conn, user["id"], offer_id)
+            edited = body.record.model_dump(exclude={"links"}) if body.record else None
+            return offers.save(conn, user["id"], offer_id, edited)
+
     @app.get("/api/records")
     def list_records(user: User, request: Request, deleted: bool = False) -> dict[str, Any]:
         with connect(_db(request)) as conn:

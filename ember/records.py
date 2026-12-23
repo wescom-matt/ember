@@ -117,6 +117,11 @@ def _clean(data: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def check(data: dict[str, Any]) -> None:
+    """Raises RecordError when the record could not be saved."""
+    _clean(data)
+
+
 def _link_ids(conn: sqlite3.Connection, user_id: int, names: list[str], own_id: int) -> set[int]:
     by_name = {r["name"].lower(): r["id"] for r in _visible(conn, user_id)}
     out: set[int] = set()
@@ -272,6 +277,8 @@ def lookup(
         i for i in items
         if i["id"] not in wanted and (i["id"] in linked_ids or (places and " ".join(_words(i["location"])) in places))
     ]
+    # Service history last, newest first, so a long history never crowds out the rest.
+    linked.sort(key=lambda i: (1, -i["created_at"]) if i["kind"] == "service" else (0, 0))
     wanted |= {i["id"] for i in linked}
     of_kind = [i for i in items if i["kind"] in kinds and i["id"] not in wanted]
     lines, names, left = [HEADER], [], []

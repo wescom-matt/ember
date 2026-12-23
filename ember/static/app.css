@@ -313,6 +313,11 @@ ol.plan li.running { font-weight: 600; }
 ol.plan li.done { opacity: 0.65; text-decoration: line-through; }
 
 /* Records */
+.offer { margin: 8px 0; }
+.offer select, .offer textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; color: inherit; padding: 10px 12px; font: inherit; }
+.offer .act-btns { flex-wrap: wrap; }
+.offer .act-btns .btn { min-height: 40px; }
+.offer.settled { padding: 6px 12px; color: #7fd18b; }
 .rec-form { display: grid; gap: 8px; margin-top: 12px; }
 .rec-form input:not([type="checkbox"]), .rec-form select, .rec-form textarea { width: 100%; min-width: 0; }
 .rec-history { display: grid; gap: 4px; margin-top: 6px; }

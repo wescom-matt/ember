@@ -15,7 +15,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import actnotes, budget, calc, code_index, followup, memory, notes, ollama, records, taskstate, wiring
+from ember import (
+    actnotes,
+    budget,
+    calc,
+    code_index,
+    followup,
+    memory,
+    notes,
+    offers,
+    ollama,
+    records,
+    taskstate,
+    wiring,
+)
 from ember.db import connect
 
 LOG = logging.getLogger("ember.context")
@@ -203,6 +216,7 @@ def prepare(
         notices.append(f"{mem_left} memory note(s) did not fit at this context size and were not sent.")
     with connect(db_path) as conn:
         results = [*wiring.advise(question), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
+        offer_note = offers.note(conn, conv_id)
     notices.extend(f"Calculated by Ember: {r}" for r in results)
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
     chunks: list[dict[str, Any]] = []
@@ -222,7 +236,7 @@ def prepare(
     if summary:
         parts.append(f"Earlier in this chat (summary): {summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
-    add_reference(messages, [code_text, kb_text, found, calc.block(results), live])
+    add_reference(messages, [code_text, kb_text, found, calc.block(results), offer_note, live])
     if past and len(past[-1]["content"]) < len(question):
         notices.append("Your message was too long for this context size, so its middle was left out. "
                        "Pick a bigger Context or send it in parts.")
