@@ -71,6 +71,7 @@ def fake_ollama(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
     monkeypatch.setattr(ollama, "list_models", list_models)
     monkeypatch.setattr(ollama, "supports_thinking", lambda base_url, model: False)
+    monkeypatch.setattr(ollama, "is_loaded", lambda base_url, model: None)  # never ask a real Ollama
     monkeypatch.setattr("ember.chat.stream_chat", stream_chat)
     return calls
 

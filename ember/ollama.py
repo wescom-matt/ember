@@ -197,6 +197,38 @@ def complete(
     return text.strip()
 
 
+def is_loaded(base_url: str, model: str) -> bool | None:
+    """True if Ollama already holds this model at the context size Ember asks for.
+
+    None means it could not be checked. Never cached: models unload on their own.
+    """
+    try:
+        data = call_json(f"{base_url}/api/ps", None, META_TIMEOUT_SEC)
+        models = data.get("models")
+        if not isinstance(models, list):
+            return None
+        want = model if ":" in model else f"{model}:latest"
+        for item in models[:20]:
+            if isinstance(item, dict) and want in (item.get("name"), item.get("model")):
+                held = item.get("context_length")
+                # A different context size makes Ollama load the model again.
+                return not isinstance(held, int) or held == resolve_num_ctx(base_url, model)
+    except (RuntimeError, ValueError) as exc:
+        LOG.warning("loaded-model check failed: %s", exc)
+        return None
+    return False
+
+
+def wait_status(base_url: str, model: str, doing: str) -> str:
+    """The status line to show before a model call."""
+    loaded = is_loaded(base_url, model)
+    if loaded is None:
+        return doing
+    if loaded:
+        return f"Model already loaded. {doing}"
+    return f"Loading {model.removesuffix(':latest')} from disk into memory…"
+
+
 def _chat_options(base_url: str, model: str, precise: bool) -> dict[str, Any]:
     options: dict[str, Any] = {"num_ctx": resolve_num_ctx(base_url, model)}
     if precise:

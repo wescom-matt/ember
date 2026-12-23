@@ -429,10 +429,25 @@
     return c.id;
   }
 
+  /* While waiting on the model, spin and count seconds: Ollama reports no load progress. */
+  function setStatus(a, text, busy) {
+    clearInterval(a.busyTimer);
+    a.busyTimer = 0;
+    a.status.classList.toggle("busy", !!busy);
+    a.status.textContent = text;
+    if (!busy) return;
+    var start = Date.now();
+    a.busyTimer = setInterval(function () {
+      if (!a.status.isConnected) { clearInterval(a.busyTimer); return; }
+      a.status.textContent = text + " " + Math.round((Date.now() - start) / 1000) + "s";
+    }, 1000);
+  }
+
   function handleEvent(a, ev) {
-    if (ev.type === "status") a.status.textContent = ev.text;
-    else if (ev.type === "token") { a.text += ev.t; a.status.textContent = ""; }
-    else if (ev.type === "think") { a.think += ev.t; }
+    if (ev.type === "status") a.thinkShown = false;
+    if (ev.type === "status") setStatus(a, ev.text, ev.busy);
+    else if (ev.type === "token") { a.text += ev.t; setStatus(a, ""); }
+    else if (ev.type === "think") { a.think += ev.t; if (a.busyTimer && !a.thinkShown) { a.thinkShown = true; setStatus(a, "Thinking…", true); } }
     else if (ev.type === "sources") a.sources = ev.sources || [];
     else if (ev.type === "notice") notice(ev.text, a.extra);
     else if (ev.type === "error") notice(ev.message, a.extra);
@@ -441,8 +456,8 @@
       if (bubbles.length) bubbles[bubbles.length - 1].textContent = ev.content || "";
     } else if (ev.type === "title" && ev.title) $("chat-title").textContent = ev.title;
     else if (ev.type === "host") { showHostEvent(ev); }
-    else if (ev.type === "action" || ev.type === "confirm") { a.status.textContent = ""; placeAction(a, ev.action); }
-    else if (ev.type === "paused") { a.paused = true; a.status.textContent = ""; }
+    else if (ev.type === "action" || ev.type === "confirm") { setStatus(a, ""); placeAction(a, ev.action); }
+    else if (ev.type === "paused") { a.paused = true; setStatus(a, ""); }
     else if (ev.type === "budget") showBudget(ev.usage, ev.code);
     else if (ev.type === "plan") {
       a.plan = el("ol", "plan");
@@ -450,7 +465,7 @@
       a.extra.appendChild(a.plan);
     } else if (ev.type === "progress" && a.plan && a.plan.children[ev.index]) {
       a.plan.children[ev.index].className = ev.status;
-      a.status.textContent = "Step " + (ev.index + 1) + " of " + ev.total + (ev.status === "done" ? " done" : "…");
+      setStatus(a, "Step " + (ev.index + 1) + " of " + ev.total + (ev.status === "done" ? " done" : "…"));
     }
   }
 
