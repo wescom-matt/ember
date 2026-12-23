@@ -23,9 +23,10 @@ KEEP_LAST = 4
 MAX_ROWS = 200
 SUMMARY_TOKENS = 220
 SUMMARY_INPUT_CHARS = 6000
+SUMMARY_ROW_CHARS = 800  # these three, and the token cap, are for 4k and grow with the window
 MAX_SUMMARY_CHARS = 900
 SUMMARY_PROMPT = (
-    "Summarize this earlier part of a chat for the assistant's memory in at most 120 words. "
+    "Summarize this earlier part of a chat for the assistant's memory, briefly. "
     "Keep the active task goal, the open question, key decisions, files written, commands run, "
     "pins, errors and remaining steps. Do not drop the current task in favor of older unrelated turns. "
     "Plain sentences, no preamble."
@@ -66,9 +67,11 @@ def _with_actions(
 
 
 def _summarize(
-    ollama_url: str, model: str, old_summary: str, rows: list[dict[str, str]], scratch: str,
+    ollama_url: str, model: str, old_summary: str, rows: list[dict[str, str]], scratch: str, ctx: int,
 ) -> str:
-    transcript = "\n".join(f"{r['role']}: {r['content'][:800]}" for r in rows)[-SUMMARY_INPUT_CHARS:]
+    per_row = budget.scale(SUMMARY_ROW_CHARS, ctx)
+    transcript = "\n".join(f"{r['role']}: {r['content'][:per_row]}" for r in rows)
+    transcript = transcript[-budget.scale(SUMMARY_INPUT_CHARS, ctx):]
     head = f"Active task:\n{scratch}\n\n" if scratch else ""
     user = head + (f"Summary so far: {old_summary}\n\n" if old_summary else "") + f"New messages:\n{transcript}"
     try:
@@ -76,16 +79,28 @@ def _summarize(
             ollama_url,
             model,
             [{"role": "system", "content": SUMMARY_PROMPT}, {"role": "user", "content": user}],
-            SUMMARY_TOKENS,
+            budget.scale(SUMMARY_TOKENS, ctx),
         )
     except RuntimeError as exc:
         LOG.warning("summary failed, keeping the old one: %s", exc)
         text = old_summary or "(older messages dropped to save space)"
-    return budget.fit(text, MAX_SUMMARY_CHARS)
+    return budget.fit(text, budget.scale(MAX_SUMMARY_CHARS, ctx))
+
+
+def _keep_count(rows: list[dict[str, str]], max_chars: int, ctx: int) -> int:
+    """Newest turns left word for word: what fits half the room beside the summary, at least KEEP_LAST."""
+    room = max(0, max_chars - budget.scale(MAX_SUMMARY_CHARS, ctx)) // 2
+    count = used = 0
+    for row in reversed(rows):
+        used += len(row["content"])
+        if used > room:
+            break
+        count += 1
+    return max(KEEP_LAST, count)
 
 
 def history(
-    db_path: Path, ollama_url: str, model: str, conv_id: int, max_chars: int
+    db_path: Path, ollama_url: str, model: str, conv_id: int, max_chars: int, ctx: int = 4096
 ) -> tuple[str, list[dict[str, str]], bool]:
     """(summary, recent turns, summarized_now). Compresses older turns when they don't fit."""
     with connect(db_path) as conn:
@@ -96,10 +111,10 @@ def history(
         scratch = taskstate.render_for(conn, conv_id)
     size = len(summary) + sum(len(r["content"]) for r in rows)
     did = False
-    keep = max(KEEP_LAST, 2)
+    keep = _keep_count(rows, max_chars, ctx)
     if size > max_chars and len(rows) > keep:
         old, rows = rows[:-keep], rows[-keep:]
-        summary = _summarize(ollama_url, model, summary, old, scratch)
+        summary = _summarize(ollama_url, model, summary, old, scratch, ctx)
         did = True
         with connect(db_path) as conn:
             conn.execute(
@@ -167,7 +182,7 @@ def prepare(
         except (RuntimeError, OSError, sqlite3.Error) as exc:
             LOG.warning("code search failed: %s", exc)
     code_text = code_index.format_chunks(chunks)
-    summary, past, did = history(db_path, ollama_url, model, conv_id, plan.chars("history"))
+    summary, past, did = history(db_path, ollama_url, model, conv_id, plan.chars("history"), window)
     parts = [system]
     if note_text:
         parts.append(f"Project notes ({project}):\n{note_text}")

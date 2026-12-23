@@ -6,14 +6,14 @@ import json
 import logging
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
-from ember import __version__, accounts, auth, config, credmem, images, ollama, projects, tools
+from ember import __version__, accounts, auth, budget, config, credmem, images, ollama, projects, tools
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
@@ -51,12 +51,23 @@ class PasswordIn(BaseModel):
     new: str = Field(min_length=config.MIN_PASSWORD, max_length=config.MAX_PASSWORD)
 
 
+def _ctx_choice(value: int | None) -> int | None:
+    if value is not None and value != 0 and value not in budget.CTX_CHOICES:
+        raise ValueError("unknown context size")
+    return value
+
+
+ContextSize = Annotated[int | None, AfterValidator(_ctx_choice)]
+
+
 class ConversationIn(BaseModel):
+    ctx: ContextSize = None
     model: str = Field(default="", max_length=100)
     kb: str = Field(default="none", max_length=32)
 
 
 class ConversationPatch(BaseModel):
+    ctx: ContextSize = None
     title: str | None = Field(default=None, min_length=1, max_length=config.MAX_TITLE)
     model: str | None = Field(default=None, max_length=100)
     kb: str | None = Field(default=None, max_length=32)
@@ -71,6 +82,7 @@ class ChatImageIn(BaseModel):
 
 
 class MessageIn(BaseModel):
+    ctx: ContextSize = None
     content: str = Field(default="", max_length=config.MAX_MESSAGE_CHARS)
     model: str = Field(min_length=1, max_length=100)
     kb: str = Field(default="none", max_length=32)
@@ -207,6 +219,7 @@ def register_chat_routes(app: FastAPI) -> None:
                 (user["id"], "New chat", model, body.kb, t, t),
             )
             conv_id = int(cur.lastrowid or 0)
+            conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx or 0, conv_id))
         return {"id": conv_id, "title": "New chat", "model": model, "kb": body.kb, "updated_at": t}
 
     @app.get("/api/conversations/{conv_id}")
@@ -246,6 +259,8 @@ def register_chat_routes(app: FastAPI) -> None:
                 (title or conv["title"], body.model or conv["model"], body.kb or conv["kb"],
                  exec_on, target_id, host_pin, conv_id),
             )
+            if body.ctx is not None:
+                conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
         return {"ok": True}
 
     @app.delete("/api/conversations/{conv_id}")
@@ -301,6 +316,10 @@ def register_chat_routes(app: FastAPI) -> None:
             raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
         begin_or_409(conv_id)
         try:
+            if body.ctx is not None:
+                with connect(_db(request)) as conn:
+                    _own_conversation(conn, conv_id, user["id"])
+                    conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
             stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
         except Exception:
             GATE.release(conv_id)

@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from ember import budget, config
-from ember.gate import check_cancel, ollama_slot
+from ember.gate import check_cancel, current_window, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
@@ -65,8 +65,23 @@ def declared_context(base_url: str, model: str) -> int | None:
     return _num_ctx_from_show(data)
 
 
+def max_context(base_url: str, model: str) -> int | None:
+    """The largest window the model itself supports, or None if Ollama doesn't say."""
+    info = show_model(base_url, model).get("model_info")
+    if not isinstance(info, dict):
+        return None
+    for key, value in info.items():
+        if str(key).endswith(".context_length") and isinstance(value, int) and value > 0:
+            return value
+    return None
+
+
 def resolve_num_ctx(base_url: str, model: str) -> int:
     """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 model cap."""
+    chosen = current_window()
+    if chosen:
+        limit = max_context(base_url, model)
+        return min(chosen, limit) if limit else chosen
     size_bytes, params = _model_size_hints(base_url, model)
     declared = declared_context(base_url, model)
     if declared is not None:
@@ -99,6 +114,11 @@ def enrich_models(base_url: str, items: list[dict[str, Any]]) -> list[dict[str, 
         except RuntimeError as exc:
             LOG.warning("vision capability check failed: %s", exc)
         row.update(budget.model_hints(name, size, params, vision))
+        declared = declared_context(base_url, name)
+        if declared is not None:  # the model's own setting wins over the guess from its name
+            row["ctx"] = budget.context_size(name, declared, size, params)
+        limit = max_context(base_url, name)
+        row["ctx_choices"] = [c for c in budget.CTX_CHOICES if not limit or c <= limit]
         out.append(row)
     return out
 

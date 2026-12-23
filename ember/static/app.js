@@ -119,12 +119,65 @@
       sel.appendChild(o);
     });
     sel.value = state.defaultModel;
+    fillCtx(0);
     showModelWarn();
   }
 
   function benchFor(name) {
     var base = String(name || "").replace(/:latest$/, "");
     return ((state.bench && state.bench.results) || []).filter(function (r) { return r.model === base && !r.error; })[0] || null;
+  }
+
+  function ctxLabel(n) { return (n / 1024) + "K"; }
+
+  function currentModel() {
+    var name = $("model-select").value;
+    return (state.models || []).filter(function (m) { return m.name === name; })[0] || null;
+  }
+
+  /* Sizes the chosen model supports. 0 is automatic. */
+  function fillCtx(want) {
+    var sel = $("ctx-select"), m = currentModel();
+    var keep = want === undefined ? Number(sel.value) || 0 : want;
+    sel.textContent = "";
+    var auto = el("option", "", "Context: auto" + (m && m.ctx ? " (" + ctxLabel(m.ctx) + ")" : ""));
+    auto.value = "0";
+    sel.appendChild(auto);
+    ((m && m.ctx_choices) || []).forEach(function (n) {
+      var o = el("option", "", "Context: " + ctxLabel(n));
+      o.value = String(n);
+      sel.appendChild(o);
+    });
+    sel.value = String(keep);
+    if (sel.selectedIndex < 0) sel.value = "0";
+    showCtxNote();
+  }
+
+  /* Reading speed in tokens a second, measured on the P1 (4 GB graphics). */
+  function readSpeed(m) {
+    var size = parseFloat(m && m.parameter_size);
+    if (m && /^llama3\.2/.test(m.name)) return 155;
+    if (!size || size > 10) return 0;
+    return size <= 2.5 ? 330 : size <= 4.5 ? 125 : 65;
+  }
+
+  function showCtxNote() {
+    var box = $("ctx-note"), n = Number($("ctx-select").value) || 0;
+    box.classList.toggle("hidden", n <= 8192);
+    if (n <= 8192) return;
+    var rate = readSpeed(currentModel());
+    var secs = rate ? Math.round(n * 0.75 / rate) : 0;
+    var time = !rate ? "much slower on this model" :
+      "about " + (secs < 90 ? secs + " seconds" : Math.round(secs / 60) + " minutes") + " to read when full (estimate for the P1)";
+    box.textContent = ctxLabel(n) + " context: uses more memory and is " + (rate ? "slower to start: " : "") + time +
+      ". Changing the size reloads the model.";
+  }
+
+  async function saveCtx() {
+    showCtxNote();
+    if (!state.current) return;
+    try { await api("PATCH", "/api/conversations/" + state.current, { ctx: Number($("ctx-select").value) }); }
+    catch (e) { notice(e.message); }
   }
 
   function showModelWarn() {
@@ -203,6 +256,7 @@
     $("empty").classList.remove("hidden");
     $("chat-title").textContent = "New chat";
     $("model-select").value = state.defaultModel;
+    fillCtx(0);
     $("kb-select").value = state.defaultKb || "none";
     $("exec-toggle").checked = false;
     $("invest-toggle").checked = false;
@@ -226,6 +280,7 @@
     state.current = id;
     $("chat-title").textContent = d.conversation.title;
     if (state.models.some(function (m) { return m.name === d.conversation.model; })) $("model-select").value = d.conversation.model;
+    fillCtx(d.conversation.ctx || 0);
     $("kb-select").value = d.conversation.kb;
     $("exec-toggle").checked = !!d.conversation.exec_on && state.caps.exec;
     state.restoring = true;
@@ -475,7 +530,7 @@
   /* ---------- sending ---------- */
   async function ensureChat() {
     if (state.current) return state.current;
-    var c = await api("POST", "/api/conversations", { model: $("model-select").value, kb: $("kb-select").value });
+    var c = await api("POST", "/api/conversations", { model: $("model-select").value, kb: $("kb-select").value, ctx: Number($("ctx-select").value) || 0 });
     state.current = c.id;
     return c.id;
   }
@@ -559,7 +614,7 @@
       return { mime: p.mime, data: p.data };
     });
     return streamInto("/api/conversations/" + id + "/messages", {
-      content: text, model: $("model-select").value, kb: $("kb-select").value, think: $("think-toggle").checked,
+      content: text, model: $("model-select").value, ctx: Number($("ctx-select").value) || 0, kb: $("kb-select").value, think: $("think-toggle").checked,
       exec: commandsOn, investigate: investOn, host_pin: pin,
       target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
       project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
@@ -1334,7 +1389,8 @@
     $("invest-paste-btn").addEventListener("click", function () { pasteSshKey().catch(function (e) { notice(e.message); }); });
     $("invest-forget-btn").addEventListener("click", function () { forgetHost().catch(function (e) { notice(e.message); }); });
     $("invest-copy-key").addEventListener("click", function () { copyText($("invest-pub").textContent, $("invest-copy-key")); });
-    $("model-select").addEventListener("change", showModelWarn);
+    $("model-select").addEventListener("change", function () { fillCtx(); showModelWarn(); });
+    $("ctx-select").addEventListener("change", saveCtx);
     $("target-select").addEventListener("change", saveChatExec);
     $("host-pill").addEventListener("change", saveHostPin);
     $("memory-btn").addEventListener("click", function () { $("memory-dlg").showModal(); loadMemory().catch(function (e) { $("memory-msg").textContent = e.message; }); });

@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from fastapi import HTTPException, Request
 
 from ember import config
-from ember.gate import GATE, BusyError, Cancelled, bind_turn, unbind_turn
+from ember.db import connect
+from ember.gate import GATE, BusyError, Cancelled, bind_turn, set_window, unbind_turn
 
 LOG = logging.getLogger("ember.pump")
 _SENTINEL = object()
@@ -25,6 +26,7 @@ class _Pipe:
     cancel: threading.Event
     client_gone: threading.Event = field(default_factory=threading.Event)
     outcome: str = "running"
+    window: int = 0
 
 
 def begin_or_409(conv_id: int) -> None:
@@ -41,6 +43,7 @@ async def pump(request: Request, conv_id: int, source: Iterator[bytes]) -> Async
         GATE.release(conv_id)
         return
     pipe = _Pipe(asyncio.Queue(maxsize=config.STREAM_QUEUE_MAX), asyncio.get_running_loop(), cancel)
+    pipe.window = _chosen_window(request, conv_id)
     worker = threading.Thread(
         target=_run_source, args=(conv_id, source, pipe), name=f"ember-turn-{conv_id}", daemon=True
     )
@@ -57,6 +60,15 @@ async def pump(request: Request, conv_id: int, source: Iterator[bytes]) -> Async
         raise
     finally:
         await _finish_pump(conv_id, worker, pipe, reason)
+
+
+def _chosen_window(request: Request, conv_id: int) -> int:
+    settings = getattr(getattr(getattr(request, "app", None), "state", None), "settings", None)
+    if settings is None:
+        return 0
+    with connect(settings.db_path) as conn:
+        row = conn.execute("SELECT ctx FROM conversations WHERE id = ?", (conv_id,)).fetchone()
+    return int(row["ctx"]) if row else 0
 
 
 async def _finish_pump(conv_id: int, worker: threading.Thread, pipe: _Pipe, reason: str) -> None:
@@ -91,6 +103,7 @@ def _watch_worker(worker: threading.Thread, conv_id: int) -> None:
 
 def _run_source(conv_id: int, source: Iterator[bytes], pipe: _Pipe) -> None:
     bind_turn(conv_id, pipe.cancel)
+    set_window(pipe.window)
     try:
         for chunk in source:
             if pipe.cancel.is_set():

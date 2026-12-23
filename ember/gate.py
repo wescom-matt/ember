@@ -121,7 +121,17 @@ def bind_turn(conv_id: int, cancel: threading.Event) -> None:
 def unbind_turn() -> None:
     _TLS.conv_id = None
     _TLS.cancel = None
+    _TLS.window = 0
     GATE.attach_closer(None)
+
+
+def set_window(tokens: int) -> None:
+    """The context size the user picked for this turn's chat; 0 means automatic."""
+    _TLS.window = tokens
+
+
+def current_window() -> int:
+    return int(getattr(_TLS, "window", 0) or 0)
 
 
 def current_conv() -> int | None:

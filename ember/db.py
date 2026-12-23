@@ -288,6 +288,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V4)
         _add_column(conn, "users", "can_exec", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "exec_on", "INTEGER NOT NULL DEFAULT 0")
+        _add_column(conn, "conversations", "ctx", "INTEGER NOT NULL DEFAULT 0")
         _add_column(conn, "conversations", "target_id", "INTEGER")
         _add_column(conn, "conversations", "radio_target_id", "INTEGER")
         _add_column(conn, "conversations", "build_target_id", "INTEGER")
@@ -332,6 +333,7 @@ def init_db(path: Path) -> None:
 
 
 _ALLOWED_COLUMNS = {
+    ("conversations", "ctx"),
     ("users", "can_exec"),
     ("conversations", "exec_on"),
     ("conversations", "target_id"),

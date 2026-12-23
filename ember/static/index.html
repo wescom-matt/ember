@@ -140,6 +140,7 @@
           <button id="attach-btn" type="button" class="btn ghost icon" title="Attach image"><svg class="ico"><use href="#i-image"/></svg></button>
           <input id="attach-file" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden>
           <select id="model-select" title="Model"></select>
+          <select id="ctx-select" class="extra" title="Context size: how much Ember can read at once"></select>
           <select id="kb-select" title="Knowledge base"></select>
           <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
           <label class="extra toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
@@ -182,6 +183,7 @@
         </details>
         <p class="muted small-text">To use a password, type <span class="mono">password: …</span> or <span class="mono">sudo password: …</span> in the chat. Ember refuses the first time. It keeps it for this chat only and never writes it down.</p>
       </div>
+      <div id="ctx-note" class="model-warn hidden"></div>
       <div id="model-warn" class="model-warn hidden"></div>
       <div id="budget" class="budget muted"></div>
       <p class="hint">Runs fully offline on this computer. Answers can be wrong; check anything safety-critical.</p>
