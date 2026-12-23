@@ -169,6 +169,11 @@ def register_chat_routes(app: FastAPI) -> None:
         default = ollama.normalize_model(settings.default_model, names) or (items[0]["name"] if items else "")
         return {"models": ollama.enrich_models(settings.ollama_url, items), "default": default}
 
+    @app.get("/api/status")
+    def status(user: User, request: Request) -> dict[str, Any]:
+        loaded = ollama.loaded_models(request.app.state.settings.ollama_url)
+        return {"ollama": loaded is not None, "loaded": loaded or []}
+
     @app.get("/api/kbs")
     def kbs(user: User, request: Request) -> dict[str, Any]:
         return {"kbs": describe(request.app.state.kbs), "default": "nomad"}
@@ -523,6 +528,8 @@ def _log_http(request: Request, status: int) -> None:
     path = request.url.path[:200]
     if not path.startswith("/api/") and path != "/":
         return
+    if path == "/api/status" and status == 200:
+        return  # polled by every open page; don't flood the log
     LOG.info("http method=%s path=%s status=%s ip=%s", request.method, path, status, _client_ip(request))
 
 

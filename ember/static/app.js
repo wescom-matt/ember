@@ -309,7 +309,7 @@
     state.sending = false;
     state.polling = false;
     setSending(false);
-    try { await openChat(id); } catch (e) { notice(e.message); }
+    try { await openChat(id); } catch (e) { if (e.name !== "TypeError") notice(e.message); }
   }
 
   async function renameChat(c) {
@@ -371,11 +371,61 @@
     return a;
   }
 
+  function phase(name) { if (window.EmberSmall) window.EmberSmall.phase(name); }
+
+  /* The thinking text stays folded; its summary line shows that work is going on. */
+  function startThink(a) {
+    var start = Date.now();
+    var tick = function () {
+      a.thinkSecs = Math.round((Date.now() - start) / 1000);
+      a.thinkLabel = "Thinking… " + a.thinkSecs + "s";
+      if (a.thoughts) a.thoughts.firstChild.textContent = a.thinkLabel;
+      if (!a.row.isConnected) clearInterval(a.thinkTimer);
+    };
+    setStatus(a, "");
+    tick();
+    setThinking(a, a.think);
+    a.thoughts.classList.add("busy");
+    a.thinkTimer = setInterval(tick, 1000);
+    phase("Thinking");
+  }
+
+  function stopThink(a) {
+    if (!a.thinkTimer) return;
+    clearInterval(a.thinkTimer);
+    a.thinkTimer = 0;
+    a.thinkLabel = "Thought for " + a.thinkSecs + "s";
+    if (a.thoughts) { a.thoughts.firstChild.textContent = a.thinkLabel; a.thoughts.classList.remove("busy"); }
+  }
+
+  function retry(text) {
+    if (state.abort || state.sending) return;
+    $("input").value = text;
+    autosize();
+    send();
+  }
+
+  /* A plain error with a way to try again. */
+  function errorNotice(parent, message, text) {
+    var n = el("div", "notice error-box");
+    var label = el("span", "", message);
+    n.appendChild(label);
+    if (text) {
+      var b = el("button", "btn small retry", "Tap to retry"); b.type = "button";
+      b.addEventListener("click", function () { n.remove(); retry(text); });
+      n.appendChild(b);
+    }
+    parent.appendChild(n);
+    if (window.EmberSmall) window.EmberSmall.check().then(function () {
+      if (!window.EmberSmall.ollamaUp()) label.textContent = "Ollama isn't answering.";
+    });
+  }
+
   function setThinking(a, text) {
     if (!text) return;
     if (!a.thoughts) {
       a.thoughts = el("details", "thoughts");
-      a.thoughts.appendChild(el("summary", "", "Thoughts"));
+      a.thoughts.appendChild(el("summary", "", a.thinkLabel || "Thoughts"));
       a.thoughts.appendChild(el("div", ""));
       a.row.insertBefore(a.thoughts, a.body);
     }
@@ -398,6 +448,7 @@
   }
 
   function finishAssistant(a, text, thinking, sources, model) {
+    stopThink(a);
     a.status.remove();
     setThinking(a, thinking);
     a.body.innerHTML = MD.render(text, { highlight: true });
@@ -435,6 +486,7 @@
     a.busyTimer = 0;
     a.status.classList.toggle("busy", !!busy);
     a.status.textContent = text;
+    if (text) phase(/from disk/.test(text) ? "Loading model" : /Thinking/.test(text) ? "Thinking" : "Working");
     if (!busy) return;
     var start = Date.now();
     a.busyTimer = setInterval(function () {
@@ -444,13 +496,12 @@
   }
 
   function handleEvent(a, ev) {
-    if (ev.type === "status") a.thinkShown = false;
     if (ev.type === "status") setStatus(a, ev.text, ev.busy);
-    else if (ev.type === "token") { a.text += ev.t; setStatus(a, ""); }
-    else if (ev.type === "think") { a.think += ev.t; if (a.busyTimer && !a.thinkShown) { a.thinkShown = true; setStatus(a, "Thinking…", true); } }
+    else if (ev.type === "token") { a.text += ev.t; stopThink(a); setStatus(a, ""); phase("Writing"); }
+    else if (ev.type === "think") { a.think += ev.t; if (!a.thinkTimer) startThink(a); }
     else if (ev.type === "sources") a.sources = ev.sources || [];
     else if (ev.type === "notice") notice(ev.text, a.extra);
-    else if (ev.type === "error") notice(ev.message, a.extra);
+    else if (ev.type === "error") errorNotice(a.extra, ev.message, a.question);
     else if (ev.type === "redact_user") {
       var bubbles = document.querySelectorAll("#messages .msg.user .bubble");
       if (bubbles.length) bubbles[bubbles.length - 1].textContent = ev.content || "";
@@ -520,6 +571,7 @@
     if (window.EMBER_DEMO) return;
     var a = addAssistant();
     a.status.textContent = "Starting…";
+    a.question = payload.images && payload.images.length ? "" : payload.content;
     state.abort = new AbortController();
     setSending(true);
     var model = $("model-select").value;
@@ -548,7 +600,10 @@
         showBusyReply();
         return;
       }
-      if (e.name !== "AbortError") { notice(e.message, a.extra); failed = true; }
+      if (e.name !== "AbortError") {
+        failed = true;
+        a.failure = e.name === "TypeError" ? "Can't reach Ember. Check the connection." : e.message;
+      }
       else notice("Stopped.", a.extra);
     } finally {
       if (keepBusy) {
@@ -559,6 +614,11 @@
       if (failed && state.current) {
         if (a.row && a.row.parentNode) a.row.remove();
         await recoverChat(state.current);
+        errorNotice($("messages"), a.failure, a.question);
+        var shown = document.querySelectorAll("#messages .msg.user .bubble");
+        var kept = shown.length && shown[shown.length - 1].textContent === a.question;
+        if (a.question && !kept && !$("input").value) { $("input").value = a.question; autosize(); }  // never lose what was typed
+        scrollDown(true);
         loadChats().catch(function (err) { console.warn(err); });
         return;
       }
@@ -625,6 +685,8 @@
     b.classList.toggle("stop", on);
     b.title = on ? "Stop" : "Send (Enter)";
     b.querySelector("use").setAttribute("href", on ? "#i-stop" : "#i-up");
+    phase(on ? "Working" : "");
+    if (!on && window.EmberSmall) window.EmberSmall.check();
   }
 
   function autosize() {

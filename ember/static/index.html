@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
 <title>Ember</title>
 <link rel="stylesheet" href="/static/vendor/hljs-github-dark.min.css">
@@ -14,6 +14,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M20 20l-4.5-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M21 16l-5.2-5.2a1 1 0 0 0-1.4 0L7 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
@@ -121,6 +122,7 @@
     <header class="topbar">
       <button id="menu-btn" class="btn ghost icon only-mobile" title="Chats"><svg class="ico"><use href="#i-menu"/></svg></button>
       <h1 id="chat-title" class="chat-title">New chat</h1>
+      <span id="state-pill" class="state-pill" role="status" data-state="ready">Ready</span>
     </header>
     <div id="scroller" class="scroller">
       <div id="empty" class="empty">
@@ -139,14 +141,15 @@
           <input id="attach-file" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden>
           <select id="model-select" title="Model"></select>
           <select id="kb-select" title="Knowledge base"></select>
-          <label class="toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
-          <label class="toggle survival" title="Survival / Recovery: worst-case off-grid recovery. Direct field-expedient designs."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
-          <select id="host-pill" class="host-pill hidden" title="Which computer Ember is acting on"></select>
-          <label id="exec-wrap" class="toggle exec hidden" title="Pin Commands mode to the target dropdown"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
-          <select id="target-select" class="hidden" title="Where commands run"></select>
-          <label id="invest-wrap" class="toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
-          <select id="project-select" title="Project: loads its notes and relevant code"></select>
-          <label class="toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
+          <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
+          <label class="extra toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
+          <label class="extra toggle survival" title="Survival / Recovery: worst-case off-grid recovery. Direct field-expedient designs."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
+          <select id="host-pill" class="extra host-pill hidden" title="Which computer Ember is acting on"></select>
+          <label id="exec-wrap" class="extra toggle exec hidden" title="Pin Commands mode to the target dropdown"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
+          <select id="target-select" class="extra hidden" title="Where commands run"></select>
+          <label id="invest-wrap" class="extra toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
+          <select id="project-select" class="extra" title="Project: loads its notes and relevant code"></select>
+          <label class="extra toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
           <span class="spacer"></span>
           <button id="send-btn" type="submit" class="send" title="Send (Enter)"><svg class="ico"><use href="#i-up"/></svg></button>
         </div>
@@ -331,6 +334,7 @@
 <div id="version" class="version"></div>
 <script src="/static/vendor/highlight.min.js"></script>
 <script src="/static/markdown.js"></script>
+<script src="/static/small.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/workshop.js"></script>

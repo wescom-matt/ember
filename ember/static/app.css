@@ -1,4 +1,4 @@
-/* Ember: static dark theme. No animations (power-sensitive). */
+/* Ember: static dark theme. The only animation is the spinner while waiting on the model (power-sensitive). */
 :root {
   --bg: #0a0a0a; --panel: #111113; --panel2: #18181b; --line: #26262b;
   --text: #ececee; --muted: #8b8b94; --accent: #ff7a1a; --accent2: #ffb36b;
@@ -178,6 +178,42 @@ input:focus, textarea:focus, select:focus { border-color: #4a4a52; }
   .msg.user .bubble { max-width: 92%; }
   .empty { margin-top: 8vh; }
   .hint { display: none; }
+}
+
+/* Status pill, Stop button, thinking and errors */
+.state-pill { margin-left: auto; flex: none; font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.state-pill[data-state="ready"] { color: #7fd18b; }
+.state-pill[data-state="busy"] { color: var(--accent2); }
+.state-pill[data-state="offline"] { color: var(--danger); border-color: var(--danger); }
+.send.stop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; padding: 0 16px; border-radius: 999px; background: var(--danger); color: #1a0000; font-weight: 650; }
+.send.stop::after { content: "Stop"; }
+.thoughts.busy summary::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.error-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Small screens */
+@media (max-width: 760px) {
+  .shell { height: 100dvh; }
+  .topbar .chat-title { flex: 1; min-width: 0; }
+  .composer { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .composer textarea { font-size: 16px; }  /* smaller text makes iOS zoom in */
+  .composer-row { gap: 6px; }
+  .composer .extra { display: none; }
+  .composer.more .extra { display: inline-flex; min-height: 36px; }
+  .composer-row .spacer { order: 4; }
+  #attach-btn, #more-btn, #menu-btn { min-width: 40px; min-height: 40px; justify-content: center; }
+  #attach-btn { order: 1; }
+  .composer select#kb-select { order: 2; max-width: 140px; min-height: 40px; }
+  #more-btn { order: 3; }
+  .composer select#model-select { order: 0; flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; min-height: 40px; text-overflow: ellipsis; }  /* own row, so the name fits */
+  .send { order: 5; flex: none; width: 48px; height: 48px; }
+  .composer.more .composer-row::after { content: ""; order: 6; flex-basis: 100%; }  /* options start a new line */
+  .composer .extra { order: 7; }
+  .budget, .version { display: none; }
+  .side-bottom { grid-template-columns: 1fr 1fr; }
+  .side-bottom .me-row, .side-bottom #ws-btn { grid-column: 1 / -1; }
+  .side-bottom .btn { min-height: 40px; font-size: 13px; padding: 6px 8px; }
+  .chat-item { min-height: 44px; }
+  .retry { min-height: 40px; }
 }
 
 /* Phase 2: commands */

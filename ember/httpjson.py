@@ -98,6 +98,8 @@ def _open(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> Any:
         raise RuntimeError(f"request failed: {exc.reason}") from exc
     except TimeoutError as exc:
         raise RuntimeError("request timed out") from exc
+    except (OSError, http.client.HTTPException) as exc:  # e.g. the server hung up before answering
+        raise RuntimeError(f"request failed: {exc}") from exc
 
 
 def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> bytes:

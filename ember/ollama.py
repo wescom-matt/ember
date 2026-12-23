@@ -219,6 +219,18 @@ def is_loaded(base_url: str, model: str) -> bool | None:
     return False
 
 
+def loaded_models(base_url: str) -> list[str] | None:
+    """Names of the models Ollama holds right now; None if it isn't answering."""
+    try:
+        data = call_json(f"{base_url}/api/ps", None, META_TIMEOUT_SEC)
+    except (RuntimeError, ValueError):
+        return None
+    models = data.get("models")
+    if not isinstance(models, list):
+        return None
+    return [str(m.get("name") or m.get("model") or "") for m in models[:20] if isinstance(m, dict)]
+
+
 def wait_status(base_url: str, model: str, doing: str) -> str:
     """The status line to show before a model call."""
     loaded = is_loaded(base_url, model)
