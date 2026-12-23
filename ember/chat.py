@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, followup, images, taskstate, toolparse
+from ember import config, followup, images, ollama, taskstate, toolparse
 from ember.context import pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -188,7 +188,8 @@ def _stream_reply(
     ollama_url: str, turn: Turn, messages: list[dict[str, Any]], reply: list[str], thinking: list[str]
 ) -> Iterator[bytes]:
     sizes = [0, 0]
-    yield _event("status", text="Thinking…" if turn.think else "Writing…")
+    text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…")
+    yield _event("status", text=text, busy=True)
     stream = stream_chat(ollama_url, turn.model, messages, turn.think)
     try:
         for kind, piece in stream:

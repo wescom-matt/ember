@@ -394,6 +394,8 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
         if allow_tools and ctx.offer_tools else None
     )
     _attach_ctx_images(ctx)
+    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…")
+    yield _event("status", text=text, busy=True)
     stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
     try:
         for kind, piece in stream:
@@ -589,7 +591,8 @@ def parse_steps(text: str) -> list[str]:
 def begin_small_steps(ctx: AgentCtx, task: str) -> Iterator[bytes]:
     """Plan the task as tiny steps, then set up the first step's fresh context."""
     ctx.task = task[:2000]
-    yield _event("status", text="Planning small steps…")
+    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Planning small steps…")
+    yield _event("status", text=text, busy=True)
     note = notes.get(Path(ctx.data_dir), ctx.project)["text"][:600] if ctx.project else ""
     user = (f"Project notes:\n{note}\n\n" if note else "") + f"Task: {ctx.task}"
     try:

@@ -545,7 +545,8 @@ def _loop(state: InvestState) -> Iterator[bytes]:
     while state.step < config.INVEST_MAX_STEPS:
         check_cancel()
         state.step += 1
-        yield _event("status", text="Working…")
+        text = ollama.wait_status(state.ollama_url, state.model, "Working…")
+        yield _event("status", text=text, busy=True)
         live = _load_live(state)
         try:
             raw = ollama.complete(state.ollama_url, state.model, _messages(state, live), 700, STEP_SCHEMA)
