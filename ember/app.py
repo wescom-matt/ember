@@ -29,6 +29,7 @@ from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.routes_invest import register_invest_routes
 from ember.routes_memory import register_memory_routes
+from ember.routes_records import register_record_routes
 from ember.textcheck import clean_message
 from ember.vault import Vault
 
@@ -594,6 +595,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_exec_routes(app)
     register_invest_routes(app)
     register_memory_routes(app)
+    register_record_routes(app)
     register_device_routes(app)
     register_code_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")

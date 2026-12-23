@@ -67,7 +67,7 @@ def test_schema_9_images_persist_and_stay_private(
     init_db(settings.db_path)
     with connect(settings.db_path) as conn:
         version = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        assert version["value"] == "9"
+        assert version["value"] == "10"
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert "message_images" in tables
     monkeypatch.setattr(ollama, "supports_vision", lambda *_a: True)

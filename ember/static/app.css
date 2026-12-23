@@ -311,3 +311,9 @@ table.chan td, table.chan th { padding: .15rem .5rem; font-size: .85rem; }
 ol.plan { font-size: 0.85rem; margin: 0.4rem 0 0.4rem 1.2rem; }
 ol.plan li.running { font-weight: 600; }
 ol.plan li.done { opacity: 0.65; text-decoration: line-through; }
+
+/* Records */
+.rec-form { display: grid; gap: 8px; margin-top: 12px; }
+.rec-form input:not([type="checkbox"]), .rec-form select, .rec-form textarea { width: 100%; min-width: 0; }
+.rec-history { display: grid; gap: 4px; margin-top: 6px; }
+#rec-list h4 { margin: 12px 0 4px; }

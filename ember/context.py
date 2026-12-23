@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import actnotes, budget, code_index, followup, memory, notes, ollama, taskstate
+from ember import actnotes, budget, code_index, followup, memory, notes, ollama, records, taskstate
 from ember.db import connect
 
 LOG = logging.getLogger("ember.context")
@@ -189,10 +189,16 @@ def prepare(
     note_text = ""
     if project:
         note_text = budget.fit(notes.get(data_dir, project)["text"], plan.chars("notes"))
+    notices: list[str] = []
     refs_room = plan.chars("refs")
+    with connect(db_path) as conn:
+        found, names = records.for_turn(conn, conv_id, question, prior,
+                                        min(budget.scale(records.LOOKUP_CHARS, window), refs_room // 2))
+    if names:
+        notices.append(f"Checked records: {', '.join(names[:8])}{'…' if len(names) > 8 else ''}")
+    refs_room -= len(found)
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
     chunks: list[dict[str, Any]] = []
-    notices: list[str] = []
     if project:
         started = code_index.refresh_async(data_dir, ollama_url, project)
         if started:
@@ -209,9 +215,9 @@ def prepare(
     if summary:
         parts.append(f"Earlier in this chat (summary): {summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
-    add_reference(messages, [code_text, kb_text, live])
+    add_reference(messages, [code_text, kb_text, found, live])
     hist_text = summary + "".join(m["content"] for m in past)
     use = budget.usage(plan, {
-        "system": system + live, "notes": note_text, "refs": code_text + kb_text, "history": hist_text,
+        "system": system + live, "notes": note_text, "refs": code_text + kb_text + found, "history": hist_text,
     })
     return Prepared(messages, use, chunks, did, notices)

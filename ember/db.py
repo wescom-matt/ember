@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -231,6 +231,39 @@ CREATE TABLE IF NOT EXISTS ssh_known (
 );
 """
 
+# Household records, what links them, and every change made to them.
+SCHEMA_V10 = """
+CREATE TABLE IF NOT EXISTS records (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    aliases TEXT NOT NULL DEFAULT '',
+    qty TEXT NOT NULL DEFAULT '',
+    location TEXT NOT NULL DEFAULT '',
+    details TEXT NOT NULL DEFAULT '',
+    shared INTEGER NOT NULL DEFAULT 1,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS record_links (
+    a_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+    b_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+    PRIMARY KEY (a_id, b_id)
+);
+CREATE TABLE IF NOT EXISTS record_log (
+    id INTEGER PRIMARY KEY,
+    record_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    before TEXT NOT NULL DEFAULT '',
+    at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_record_log ON record_log(record_id, id);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -321,6 +354,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V7)
         conn.executescript(SCHEMA_V8)
         conn.executescript(SCHEMA_V9)
+        conn.executescript(SCHEMA_V10)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),

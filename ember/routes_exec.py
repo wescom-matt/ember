@@ -13,9 +13,22 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ember import config, followup, hostpick, memory, ollama, printer, projects, roles, targets, taskstate, tools
+from ember import (
+    config,
+    followup,
+    hostpick,
+    memory,
+    ollama,
+    printer,
+    projects,
+    records,
+    roles,
+    targets,
+    taskstate,
+    tools,
+)
 from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
-from ember.budget import fit, plan
+from ember.budget import fit, plan, scale
 from ember.chat import Turn, _chunk_ref, _event, _retrieve, attach_and_strip, kb_query_for, run_turn
 from ember.context import pin_system, prepare
 from ember.db import audit, connect
@@ -180,6 +193,12 @@ def _exec_stream(
         room = plan(ctx.model, window).chars("system")
         ctx.base_system = fit(system, room)
         ctx.live = fit("\n\n".join(p for p in (taskstate.render(state), anchor) if p), room // 2)
+        with connect(ctx.db_path) as conn:
+            found, names = records.for_turn(conn, ctx.conversation_id, turn.question, "",
+                                            scale(records.LOOKUP_CHARS, window))
+        if names:
+            ctx.live = "\n\n".join(p for p in (found, ctx.live) if p)
+            yield _event("notice", text=f"Checked records: {', '.join(names[:8])}")
         yield from begin_small_steps(ctx, turn.question)
         ctx.messages = attach_and_strip(ctx.db_path, turn, ctx.messages)
     else:

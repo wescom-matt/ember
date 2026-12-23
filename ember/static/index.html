@@ -111,6 +111,7 @@
       <button id="ws-btn" class="btn ghost wide left">Workshop: radio, printer, parts, projects</button>
       <button id="admin-btn" class="btn ghost wide left hidden">Users &amp; admin</button>
       <button id="memory-btn" class="btn ghost wide left">Memory</button>
+      <button id="records-btn" class="btn ghost wide left">Records</button>
       <button id="account-btn" class="btn ghost wide left">Account</button>
       <button id="pw-btn" class="btn ghost wide left">Change password</button>
       <div class="me-row"><span id="me-name" class="me-name"></span><button id="logout-btn" class="btn ghost small">Sign out</button></div>
@@ -301,6 +302,29 @@
   <p id="memory-msg" class="muted small-text" role="status"></p>
 </dialog>
 
+<dialog id="records-dlg" class="dlg">
+  <div class="dlg-head"><h3>Records</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <p class="muted small-text">Ember looks these up when a message mentions them. Shared records are seen by every login. Do not put passwords or keys here.</p>
+  <div class="add-user">
+    <input id="rec-find" type="search" placeholder="search records" aria-label="Search records">
+    <label class="small-text"><input id="rec-deleted" type="checkbox"> Show deleted</label>
+  </div>
+  <div id="rec-list"></div>
+  <form id="rec-form" class="rec-form">
+    <select id="rec-kind" aria-label="Kind"><option value="equipment">Equipment</option><option value="item">Inventory item</option><option value="place">Place</option><option value="service">Service history</option><option value="person">Person</option><option value="note">Note</option></select>
+    <input id="rec-name" placeholder="name (e.g. Generator)" maxlength="80" required>
+    <input id="rec-aliases" placeholder="other words for it, with commas (genny, gen set)" maxlength="200">
+    <input id="rec-qty" placeholder="quantity" maxlength="40">
+    <input id="rec-location" placeholder="where it is" maxlength="80">
+    <textarea id="rec-details" placeholder="details: ratings, model, notes" maxlength="600" rows="3"></textarea>
+    <input id="rec-links" placeholder="linked records, by name, with commas" maxlength="600">
+    <label class="small-text"><input id="rec-shared" type="checkbox"> Shared with every login</label>
+    <button id="rec-save" class="btn primary" type="submit">Add record</button>
+    <button id="rec-cancel" class="btn ghost hidden" type="button">Cancel</button>
+  </form>
+  <p id="rec-msg" class="muted small-text" role="status"></p>
+</dialog>
+
 <dialog id="account-dlg" class="dlg">
   <form id="account-form">
     <div class="dlg-head"><h3>Account</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
@@ -341,5 +365,6 @@
 <script src="/static/account.js"></script>
 <script src="/static/workshop.js"></script>
 <script src="/static/code.js"></script>
+<script src="/static/records.js"></script>
 </body>
 </html>
