@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, NoReturn
 
 from ember.config import (
     MAX_HTTP_BYTES,
-    OLLAMA_STREAM_POLL_SEC,
     OLLAMA_STREAM_WALL_TIMEOUT_SEC,
     require_loopback_url,
 )
-from ember.gate import check_cancel
+from ember.gate import GATE, check_cancel
 
 MAX_LINE_BYTES = 1_000_000
 
@@ -57,6 +57,22 @@ def _set_read_timeout(response: Any, timeout_sec: float) -> None:
         sock.settimeout(timeout_sec)
 
 
+def _interrupter(response: Any) -> Callable[[], None]:
+    """What Stop calls to end a blocked read. Shutting the socket down wakes the reader at once."""
+    sock = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+
+    def interrupt() -> None:
+        if sock is None:
+            _close_response(response)
+            return
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            return  # already closed
+
+    return interrupt
+
+
 _CLOSED_READ = (OSError, ValueError, AttributeError, http.client.IncompleteRead, http.client.HTTPException)
 
 
@@ -85,27 +101,24 @@ def _open(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> Any:
 
 
 def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> bytes:
-    _set_read_timeout(response, float(OLLAMA_STREAM_POLL_SEC))
+    _set_read_timeout(response, float(min(idle_sec, wall_sec)))
     started = time.monotonic()
-    last = started
     chunks: list[bytes] = []
     total = 0
-    max_iters = int(wall_sec / OLLAMA_STREAM_POLL_SEC) + int(idle_sec / OLLAMA_STREAM_POLL_SEC) + 8
-    for _ in range(max_iters):
+    for _ in range(limit + 2):
         check_cancel()
         if time.monotonic() - started > wall_sec:
             raise RuntimeError("request exceeded time limit")
         try:
             piece = response.read(min(65_536, limit + 1 - total))
         except TimeoutError:
-            if time.monotonic() - last > idle_sec:
-                raise RuntimeError("request timed out") from None
-            continue
+            check_cancel()
+            raise RuntimeError("request timed out") from None
         except _CLOSED_READ as exc:
             _raise_read_error(exc, "request failed")
         if not piece:
+            check_cancel()  # Stop ends the read with an empty result
             return b"".join(chunks)
-        last = time.monotonic()
         chunks.append(piece)
         total += len(piece)
         if total > limit:
@@ -116,9 +129,11 @@ def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> byt
 def call_json(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> dict[str, Any]:
     wall = max(timeout_sec, OLLAMA_STREAM_WALL_TIMEOUT_SEC if timeout_sec >= 60 else timeout_sec)
     response = _open(url, payload, timeout_sec)
+    GATE.attach_closer(_interrupter(response))
     try:
         raw = _read_capped(response, MAX_HTTP_BYTES, timeout_sec, wall)
     finally:
+        GATE.attach_closer(None)
         _close_response(response)
     try:
         data = json.loads(raw.decode("utf-8"))
@@ -150,9 +165,7 @@ def stream_ndjson(
     """Yield JSON objects from a newline-delimited stream, with idle and wall-clock caps."""
     wall = timeout_sec if wall_sec is None else wall_sec
     response = _open(url, payload, timeout_sec)
-    from ember.gate import GATE
-
-    GATE.attach_closer(lambda: _close_response(response))
+    GATE.attach_closer(_interrupter(response))
     try:
         yield from _read_ndjson(response, timeout_sec, wall, max_lines)
     finally:
@@ -161,11 +174,10 @@ def stream_ndjson(
 
 
 def _read_ndjson(response: Any, idle_sec: int, wall_sec: int, max_lines: int) -> Iterator[dict[str, Any]]:
-    _set_read_timeout(response, float(OLLAMA_STREAM_POLL_SEC))
+    _set_read_timeout(response, float(min(idle_sec, wall_sec)))
     started = time.monotonic()
-    last = started
     got = 0
-    max_iters = max_lines + int(wall_sec / OLLAMA_STREAM_POLL_SEC) + int(idle_sec / OLLAMA_STREAM_POLL_SEC) + 8
+    max_iters = 2 * max_lines + 8  # room for blank lines
     for _ in range(max_iters):
         check_cancel()
         if time.monotonic() - started > wall_sec:
@@ -173,14 +185,13 @@ def _read_ndjson(response: Any, idle_sec: int, wall_sec: int, max_lines: int) ->
         try:
             line = response.readline(MAX_LINE_BYTES)
         except TimeoutError:
-            if time.monotonic() - last > idle_sec:
-                raise RuntimeError("request timed out") from None
-            continue
+            check_cancel()
+            raise RuntimeError("request timed out") from None
         except _CLOSED_READ as exc:
             _raise_read_error(exc, "stream failed")
         if not line:
+            check_cancel()  # Stop ends the read with an empty result
             return
-        last = time.monotonic()
         item = _parse_line(line)
         if item is None:
             continue

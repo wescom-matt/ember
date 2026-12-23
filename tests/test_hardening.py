@@ -210,7 +210,6 @@ def _serve(mode: str) -> tuple[ThreadingHTTPServer, int]:
 def test_stalled_stream_hits_idle_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(config, "OLLAMA_STREAM_IDLE_TIMEOUT_SEC", 1)
     monkeypatch.setattr(config, "OLLAMA_STREAM_WALL_TIMEOUT_SEC", 4)
-    monkeypatch.setattr(httpjson, "OLLAMA_STREAM_POLL_SEC", 0.2)
     server, port = _serve("stall")
     try:
         with pytest.raises(RuntimeError, match="timed out"):
@@ -221,7 +220,6 @@ def test_stalled_stream_hits_idle_timeout(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_wall_clock_timeout_on_slow_stream(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(httpjson, "OLLAMA_STREAM_POLL_SEC", 0.2)
     server, port = _serve("slow")
     try:
         with pytest.raises(RuntimeError, match="time limit"):
