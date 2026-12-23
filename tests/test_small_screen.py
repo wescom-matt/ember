@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import http.client
 import logging
-import urllib.request
 from typing import Any
 
 import pytest
@@ -54,6 +53,6 @@ def test_status_when_ollama_hangs_up(client: TestClient, monkeypatch: pytest.Mon
     def hang_up(*args: Any, **kwargs: Any) -> None:
         raise http.client.RemoteDisconnected("closed without response")
 
-    monkeypatch.setattr(urllib.request, "urlopen", hang_up)
+    monkeypatch.setattr(http.client.HTTPConnection, "request", hang_up)
     login(client, "rain", USER_PW)
     assert client.get("/api/status").json() == {"ollama": False, "loaded": []}

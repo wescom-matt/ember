@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.15.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.15.1** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -528,6 +528,14 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 - **Limits:** 50 accounts, 5,000 chats per login, 200 undo steps per record. Every text check has a limit, so one odd message can't hold up the server.
 - **Known exceptions to the rules** (kept in the risk register on the project board): open sign-up on the home LAN if an admin turns invite codes off, and in the K3s test copies (RISK-026), and Ollama and Qdrant reachable from the LAN (RISK-002).
 
+### Big models and long waits
+
+**Context** next to the model goes up to 32K when the model supports it. On the P1, `gemma4:26b` reads about 40 tokens and writes about 3 tokens a second, so a full 32K context takes over ten minutes before the first word. Ember shows an estimate first, and nobody else can get an answer until it is done.
+
+- **Time limits** (`ember/patience.py`): normally 5 minutes of silence and 10 minutes for a turn. A model over 10B, or a context over 16K, gets three times its estimated reading time plus loading time, at most 1 hour of silence and 3 hours for a turn.
+- **Watchdog:** during an answer Ember checks every 20 seconds that Ollama is there. After 6 misses in a row it ends the reply and says why.
+- **Leaving is fine:** the answer is saved when it finishes. **Stop** works at any moment.
+
 ### Nightly backups
 
 Ember backs itself up every night after 3 am, or as soon as it next runs if the computer was off. Each backup holds the database, chat pictures, radio images and notes. It is unpacked and checked before it counts, and the newest 14 are kept. Problems show under **Users & admin → Health**.
@@ -736,3 +744,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.13.0 | Plain questions stay in prose unless code or hardware design is asked for. Duplicate Nomad passages are dropped so distinct hits fill the top-k. Task scratchpad fields trim at word boundaries. |
 | 0.14.0 | Chat image uploads with browser resize for vision models. Small models can use a 16k context; the picker shows Vision, context cap, and P1 GPU fit. Unrelated Nomad hits below the relevance bar are dropped. `scripts/eval_smoke.py` checks live prompts. Schema 9. |
 | 0.15.0 | Try again and Edit; Recently deleted (30 days) and saving a chat as a file; nightly checked backups with `ember backup` and `ember restore`; one-time invite codes; Health page; sign out other devices; light and dark; home-screen icon; keyboard shortcuts; screen-reader labels; unsent text is kept per chat. Shared household records, saving records from chat, sums and safety checks in code, a context size picker and a loading indicator. `scripts/lint.sh` checks the coding rules. Schema 12. |
+| 0.15.1 | Long runs on big models: time limits that fit the model and context size, a watchdog for Ollama, Stop during a long read, and a warning with an estimated time. |

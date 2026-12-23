@@ -8,8 +8,8 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from ember import budget, config
-from ember.gate import check_cancel, current_window, ollama_slot
+from ember import budget, config, patience
+from ember.gate import GATE, check_cancel, current_window, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
@@ -17,6 +17,7 @@ LOG = logging.getLogger("ember.ollama")
 META_TIMEOUT_SEC = 3
 SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
+FAIL_TTL_SEC = 6.0
 CACHE_MAX = 32
 _SHOW: dict[str, tuple[float, dict[str, Any]]] = {}
 _PS: dict[str, tuple[float, dict[str, Any]]] = {}
@@ -118,6 +119,7 @@ def enrich_models(base_url: str, items: list[dict[str, Any]]) -> list[dict[str, 
         if declared is not None:  # the model's own setting wins over the guess from its name
             row["ctx"] = budget.context_size(name, declared, size, params)
         limit = max_context(base_url, name)
+        row["read_rate"] = patience.read_rate(budget.params_billions(name, params))
         row["ctx_choices"] = [c for c in budget.CTX_CHOICES if not limit or c <= limit]
         out.append(row)
     return out
@@ -170,13 +172,10 @@ def stream_chat(
     }
     if tools:
         payload["tools"] = tools
-    with ollama_slot():
+    limits = _patience(base_url, model)
+    with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         stream = stream_ndjson(
-            f"{base_url}/api/chat",
-            payload,
-            config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC,
-            config.OLLAMA_MAX_STREAM_LINES,
-            config.OLLAMA_STREAM_WALL_TIMEOUT_SEC,
+            f"{base_url}/api/chat", payload, limits.silent, config.OLLAMA_MAX_STREAM_LINES, limits.turn
         )
         try:
             yield from _read_chat(stream)
@@ -207,9 +206,10 @@ def complete(
     if schema is not None:
         options["temperature"] = 0
         payload["format"] = schema
-    with ollama_slot():
+    limits = _patience(base_url, model)
+    with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         check_cancel()
-        data = call_json(f"{base_url}/api/chat", payload, config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC)
+        data = call_json(f"{base_url}/api/chat", payload, limits.silent, limits.turn)
     msg = data.get("message")
     text = msg.get("content") if isinstance(msg, dict) else None
     if not isinstance(text, str):
@@ -251,8 +251,23 @@ def loaded_models(base_url: str) -> list[str] | None:
     return [str(m.get("name") or m.get("model") or "") for m in models[:20] if isinstance(m, dict)]
 
 
-def wait_status(base_url: str, model: str, doing: str) -> str:
-    """The status line to show before a model call."""
+def _patience(base_url: str, model: str) -> patience.Patience:
+    """Time limits for one call, and room for them in the turn that makes it."""
+    params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    limits = patience.for_model(params, resolve_num_ctx(base_url, model))
+    GATE.allow(limits.turn)
+    return limits
+
+
+def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, Any]] | None = None) -> str:
+    """The status line to show before a model call, with a time when the reading will be long."""
+    tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages or [])
+    note = patience.reading_note(budget.params_billions(model, _model_size_hints(base_url, model)[1]), tokens)
+    text = _load_status(base_url, model, doing)
+    return f"{text} {note} You can leave; the answer is saved." if note else text
+
+
+def _load_status(base_url: str, model: str, doing: str) -> str:
     loaded = is_loaded(base_url, model)
     if loaded is None:
         return doing
@@ -327,6 +342,7 @@ def _cached_post(
         data = call_json(url, payload, META_TIMEOUT_SEC)
     except (RuntimeError, ValueError) as exc:
         LOG.warning("ollama metadata failed for %s: %s", key[:80], exc)
+        _store(cache, key, {}, now - ttl + FAIL_TTL_SEC)  # one turn asks several times; wait once
         return {}
     _store(cache, key, data, now)
     return data

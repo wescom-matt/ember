@@ -60,11 +60,11 @@ def _set_read_timeout(response: Any, timeout_sec: float) -> None:
 def _interrupter(response: Any) -> Callable[[], None]:
     """What Stop calls to end a blocked read. Shutting the socket down wakes the reader at once."""
     sock = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+    return _shutter(sock) if sock is not None else lambda: _close_response(response)
 
+
+def _shutter(sock: socket.socket) -> Callable[[], None]:
     def interrupt() -> None:
-        if sock is None:
-            _close_response(response)
-            return
         try:
             sock.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -88,17 +88,35 @@ def _raise_read_error(exc: BaseException, prefix: str) -> NoReturn:
     raise RuntimeError(f"{prefix}: {exc}") from exc
 
 
+class _StoppableConnection(http.client.HTTPConnection):
+    """Lets Stop work from the moment it connects. Ollama sends nothing at all until its first word."""
+
+    def connect(self) -> None:
+        super().connect()
+        GATE.attach_closer(_shutter(self.sock))
+
+
+class _StoppableHandler(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(_StoppableConnection, req)
+
+
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _StoppableHandler)
+
+
 def _open(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> Any:
     request = _request(url, payload)
     try:
-        return urllib.request.urlopen(request, timeout=timeout_sec)  # noqa: S310 # nosec B310
+        return _OPENER.open(request, timeout=timeout_sec)
     except urllib.error.HTTPError as exc:
         raise _http_error(exc) from exc
     except urllib.error.URLError as exc:
+        check_cancel()
         raise RuntimeError(f"request failed: {exc.reason}") from exc
     except TimeoutError as exc:
         raise RuntimeError("request timed out") from exc
     except (OSError, http.client.HTTPException) as exc:  # e.g. the server hung up before answering
+        check_cancel()
         raise RuntimeError(f"request failed: {exc}") from exc
 
 
@@ -128,8 +146,8 @@ def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> byt
     raise RuntimeError("request exceeded time limit")
 
 
-def call_json(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> dict[str, Any]:
-    wall = max(timeout_sec, OLLAMA_STREAM_WALL_TIMEOUT_SEC if timeout_sec >= 60 else timeout_sec)
+def call_json(url: str, payload: dict[str, Any] | None, timeout_sec: int, wall_sec: int = 0) -> dict[str, Any]:
+    wall = wall_sec or max(timeout_sec, OLLAMA_STREAM_WALL_TIMEOUT_SEC if timeout_sec >= 60 else timeout_sec)
     response = _open(url, payload, timeout_sec)
     GATE.attach_closer(_interrupter(response))
     try:

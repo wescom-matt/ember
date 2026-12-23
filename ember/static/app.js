@@ -155,23 +155,17 @@
     showCtxNote();
   }
 
-  /* Reading speed in tokens a second, measured on the P1 (4 GB graphics). */
-  function readSpeed(m) {
-    var size = parseFloat(m && m.parameter_size);
-    if (m && /^llama3\.2/.test(m.name)) return 155;
-    if (!size || size > 10) return 0;
-    return size <= 2.5 ? 330 : size <= 4.5 ? 125 : 65;
-  }
-
   function showCtxNote() {
-    var box = $("ctx-note"), n = Number($("ctx-select").value) || 0;
-    box.classList.toggle("hidden", n <= 8192);
-    if (n <= 8192) return;
-    var rate = readSpeed(currentModel());
+    var box = $("ctx-note"), m = currentModel(), big = parseFloat(m && m.parameter_size) > 10;
+    var n = Number($("ctx-select").value) || (big ? m.ctx : 0), hide = !big && n <= 8192;
+    box.classList.toggle("hidden", hide);
+    if (hide) return;
+    var rate = m && m.read_rate;
     var secs = rate ? Math.round(n * 0.75 / rate) : 0;
     var time = !rate ? "much slower on this model" :
       "about " + (secs < 90 ? secs + " seconds" : Math.round(secs / 60) + " minutes") + " to read when full (estimate for the P1)";
-    box.textContent = ctxLabel(n) + " context: uses more memory and is " + (rate ? "slower to start: " : "") + time +
+    if (big) time += ", then writes slowly. Nobody else can get an answer meanwhile. You can leave and come back, or press Stop";
+    box.textContent = (big ? "Slow model. " : "") + ctxLabel(n) + " context: uses more memory and is " + (rate ? "slower to start: " : "") + time +
       ". Changing the size reloads the model.";
   }
 

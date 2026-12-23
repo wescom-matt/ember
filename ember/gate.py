@@ -38,6 +38,7 @@ class Lease:
     conv_id: int
     cancel: threading.Event = field(default_factory=threading.Event)
     closer: Callable[[], None] | None = None
+    turn_sec: int = 0  # raised for a slow model; 0 means the normal limit
 
 
 class TurnGate:
@@ -82,6 +83,26 @@ class TurnGate:
             lease = self._leases.get(conv_id)
             if lease is not None:
                 lease.closer = closer
+
+    def allow(self, turn_sec: int) -> None:
+        """Let this thread's turn run longer. Never shortens it."""
+        conv_id = current_conv()
+        with self._mu:
+            lease = self._leases.get(conv_id) if conv_id is not None else None
+            if lease is not None:
+                lease.turn_sec = max(lease.turn_sec, turn_sec)
+
+    def turn_limit(self, conv_id: int) -> int:
+        with self._mu:
+            lease = self._leases.get(conv_id)
+            return max(config.OLLAMA_STREAM_WALL_TIMEOUT_SEC, lease.turn_sec if lease is not None else 0)
+
+    def interrupt(self, conv_id: int) -> None:
+        """End the model call that is running, without marking the turn as stopped by the user."""
+        with self._mu:
+            lease = self._leases.get(conv_id)
+        if lease is not None:
+            _close_quietly(lease.closer)
 
     def stop(self, conv_id: int) -> bool:
         with self._mu:
@@ -165,7 +186,9 @@ def ollama_slot(cancel: threading.Event | None = None) -> Iterator[None]:
         if time.monotonic() >= deadline:
             break
     if not acquired:
-        raise RuntimeError("Ollama is busy with another reply. Wait, or press Stop.")
+        raise RuntimeError(
+            "Ollama is busy with another reply. A long one can take many minutes. Try again when it is done."
+        )
     try:
         check_cancel(event)
         yield

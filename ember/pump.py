@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from fastapi import HTTPException, Request
 
-from ember import config
+from ember import config, patience
 from ember.db import connect
 from ember.gate import GATE, BusyError, Cancelled, bind_turn, set_window, unbind_turn
 
@@ -95,7 +95,7 @@ async def _finish_pump(conv_id: int, worker: threading.Thread, pipe: _Pipe, reas
 
 
 def _watch_worker(worker: threading.Thread, conv_id: int) -> None:
-    join_for = float(config.OLLAMA_STREAM_WALL_TIMEOUT_SEC + config.STREAM_WORKER_JOIN_SEC)
+    join_for = float(patience.MAX_TURN_SEC + config.STREAM_WORKER_JOIN_SEC)
     worker.join(join_for)
     if worker.is_alive():
         LOG.warning("turn worker for conversation %s still running after disconnect", conv_id)
@@ -145,10 +145,10 @@ async def _drain(request: Request, conv_id: int, pipe: _Pipe) -> AsyncIterator[b
     loop = asyncio.get_running_loop()
     started = loop.time()
     last_ping = started
-    idle_loops = int(config.OLLAMA_STREAM_WALL_TIMEOUT_SEC / config.STREAM_DISCONNECT_POLL_SEC) + 4
+    idle_loops = int(patience.MAX_TURN_SEC / config.STREAM_DISCONNECT_POLL_SEC) + 4
     max_iters = config.OLLAMA_MAX_STREAM_LINES + idle_loops
     for _ in range(max_iters):
-        if loop.time() - started > config.OLLAMA_STREAM_WALL_TIMEOUT_SEC:
+        if loop.time() - started > GATE.turn_limit(conv_id):
             pipe.outcome = "wall_timeout"
             return
         if await request.is_disconnected():

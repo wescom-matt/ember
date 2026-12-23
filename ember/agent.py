@@ -399,7 +399,7 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
         if allow_tools and ctx.offer_tools else None
     )
     _attach_ctx_images(ctx)
-    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…")
+    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…", ctx.messages)
     yield _event("status", text=text, busy=True)
     stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
     try:

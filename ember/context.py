@@ -30,11 +30,13 @@ from ember import (
     wiring,
 )
 from ember.db import connect
+from ember.gate import Cancelled
 
 LOG = logging.getLogger("ember.context")
 KEEP_LAST = 4
 MAX_ROWS = 200
 SUMMARY_TOKENS = 220
+MAX_SUMMARY_TOKENS = 900  # writing is the slow part on a big model
 SUMMARY_INPUT_CHARS = 6000
 SUMMARY_ROW_CHARS = 800  # these three, and the token cap, are for 4k and grow with the window
 MAX_SUMMARY_CHARS = 900
@@ -81,7 +83,8 @@ def _with_actions(
 
 def _summarize(
     ollama_url: str, model: str, old_summary: str, rows: list[dict[str, str]], scratch: str, ctx: int,
-) -> str:
+) -> str | None:
+    """A shorter version of older messages, or None if the model could not write one."""
     per_row = budget.scale(SUMMARY_ROW_CHARS, ctx)
     transcript = "\n".join(f"{r['role']}: {r['content'][:per_row]}" for r in rows)
     transcript = transcript[-budget.scale(SUMMARY_INPUT_CHARS, ctx):]
@@ -92,11 +95,13 @@ def _summarize(
             ollama_url,
             model,
             [{"role": "system", "content": SUMMARY_PROMPT}, {"role": "user", "content": user}],
-            budget.scale(SUMMARY_TOKENS, ctx),
+            min(MAX_SUMMARY_TOKENS, budget.scale(SUMMARY_TOKENS, ctx)),
         )
+    except Cancelled:
+        raise  # Stop is not a failed summary; nothing may be saved
     except RuntimeError as exc:
         LOG.warning("summary failed, keeping the old one: %s", exc)
-        text = old_summary or "(older messages dropped to save space)"
+        return None
     return budget.fit(text, budget.scale(MAX_SUMMARY_CHARS, ctx))
 
 
@@ -127,13 +132,15 @@ def history(
     keep = _keep_count(rows, max_chars, ctx)
     if size > max_chars and len(rows) > keep:
         old, rows = rows[:-keep], rows[-keep:]
-        summary = _summarize(ollama_url, model, summary, old, scratch, ctx)
-        did = True
-        with connect(db_path) as conn:
-            conn.execute(
-                "UPDATE conversations SET summary = ?, summary_upto = ? WHERE id = ?",
-                (summary, int(old[-1]["id"]), conv_id),
-            )
+        shorter = _summarize(ollama_url, model, summary, old, scratch, ctx)
+        did = shorter is not None
+        summary = shorter or summary or "(older messages left out this time to save space)"
+        if shorter is not None:  # after a failure, the next turn tries again
+            with connect(db_path) as conn:
+                conn.execute(
+                    "UPDATE conversations SET summary = ?, summary_upto = ? WHERE id = ?",
+                    (summary, int(old[-1]["id"]), conv_id),
+                )
     room = max(400, max_chars - len(summary))
     picked: list[dict[str, str]] = []
     for r in reversed(rows):  # newest first; the newest (the question) always goes in

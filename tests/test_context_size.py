@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from ember import auth, budget, context, gate, ollama
 from ember.db import connect, init_db, now
+from ember.gate import Cancelled
 from tests.conftest import USER_PW, login
 
 MODEL = "qwen3.5-9b-4k:latest"
@@ -95,8 +97,37 @@ def test_history_and_summary_grow_with_the_window(
     room = budget.plan("m", ctx).chars("history")
     summary, past, did = context.history(db, "u", "m", int(conv or 0), room, ctx)
     assert did
-    assert asked["tokens"] == context.SUMMARY_TOKENS * ctx // 4096
+    assert asked["tokens"] == min(context.MAX_SUMMARY_TOKENS, context.SUMMARY_TOKENS * ctx // 4096)
     assert len(summary) <= context.MAX_SUMMARY_CHARS * ctx // 4096 + 2
     assert past[-1]["content"].startswith("turn 79 ")
     assert len(summary) + sum(len(m["content"]) for m in past) <= room + 2
     assert len(past) <= context.KEEP_LAST if ctx == 4096 else len(past) > context.KEEP_LAST
+
+
+@pytest.mark.parametrize("trouble", [Cancelled("stopped"), RuntimeError("request timed out")])
+def test_a_summary_that_did_not_finish_saves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, trouble: RuntimeError
+) -> None:
+    def complete(*_a: object) -> str:
+        raise trouble
+
+    monkeypatch.setattr(ollama, "complete", complete)
+    db = tmp_path / "e.db"
+    init_db(db)
+    with connect(db) as conn:
+        uid = auth.create_user(conn, "tester", "throwaway-pass-123", False)
+        conn.execute("INSERT INTO conversations(id, user_id, title, model, summary, created_at, updated_at) "
+                     "VALUES (1, ?, 't', 'm', 'the good old summary', 1, 1)", (uid,))
+        for i in range(30):
+            conn.execute("INSERT INTO messages(conversation_id, role, content, model, created_at) "
+                         "VALUES (1, 'user', ?, 'm', 1)", (f"turn {i} " + "w" * 900,))
+    if isinstance(trouble, Cancelled):
+        with pytest.raises(Cancelled):
+            context.history(db, "u", "m", 1, 4_000, 4096)
+    else:
+        summary, past, did = context.history(db, "u", "m", 1, 4_000, 4096)
+        assert (summary, did) == ("the good old summary", False)
+        assert past[-1]["content"].startswith("turn 29 ")
+    with connect(db) as conn:
+        row = conn.execute("SELECT summary, summary_upto FROM conversations").fetchone()
+    assert tuple(row) == ("the good old summary", 0)

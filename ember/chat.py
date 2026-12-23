@@ -103,6 +103,7 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
     hits: list[dict[str, Any]] = []
     stopped = False
     try:
+        yield _event("status", text="Getting the chat ready…", busy=True)  # a long chat may be shortened first
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
@@ -198,7 +199,7 @@ def _stream_reply(
     ollama_url: str, turn: Turn, messages: list[dict[str, Any]], reply: list[str], thinking: list[str]
 ) -> Iterator[bytes]:
     sizes = [0, 0]
-    text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…")
+    text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…", messages)
     yield _event("status", text=text, busy=True)
     stream = stream_chat(ollama_url, turn.model, messages, turn.think)
     try:

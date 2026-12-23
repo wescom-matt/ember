@@ -206,6 +206,7 @@ def _exec_stream(
     else:
         if turn.project:
             yield _event("status", text=f"Loading {turn.project} notes and code…")
+        yield _event("status", text="Getting the chat ready…", busy=True)
         prep = prepare(ctx.db_path, Path(ctx.data_dir), ctx.ollama_url, ctx.model, ctx.conversation_id,
                        turn.project, turn.question, system, context)
         for text in prep.notices:
