@@ -32,6 +32,7 @@ from ember import (
     ollama,
     patching,
     printer,
+    safety,
     targets,
     taskstate,
     toolparse,
@@ -537,6 +538,13 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
     return [_event("action", action={**card, **result, "mode": "auto"})], False
 
 
+def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
+    text = safety.check(ctx.question, ctx.text)
+    if text:
+        ctx.text += text
+        yield _event("token", t=text)
+
+
 def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
     paused = False
     try:
@@ -568,9 +576,11 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
             yield from more
             if ctx.step_idx >= len(ctx.steps):
                 break
+        yield from _safety_check(ctx)
         yield _event("done")
     except Cancelled:
         LOG.info("agent turn stopped for conversation %s", ctx.conversation_id)
+        yield from _safety_check(ctx)
         yield _event("notice", text="Stopped.")
         yield _event("done")
     except (RuntimeError, ValueError, VaultError) as exc:

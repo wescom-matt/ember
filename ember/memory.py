@@ -15,30 +15,42 @@ MAX_PROMPT_CHARS = 1_200
 _SECRET_MARKERS = ("password", "passwd", "passphrase", "secret", "api_key", "private key", "token")
 
 
-def prompt_text(conn: sqlite3.Connection, user_id: int) -> str:
-    """Short facts for the system prompt. Empty when the user has none."""
+def _fitting(conn: sqlite3.Connection, user_id: int, max_chars: int) -> tuple[list[str], int]:
+    """(lines that fit, oldest first; how many notes did not)."""
     rows = conn.execute(
         "SELECT title, body FROM user_memory WHERE user_id = ? ORDER BY id LIMIT ?",
         (user_id, MAX_ITEMS),
     ).fetchall()
-    if not rows:
-        return ""
     lines = ["Saved facts about this setup (local notes, not secrets):"]
     used = len(lines[0])
     for row in rows:
         line = f"- {row['title']}: {row['body']}"
-        if used + len(line) + 1 > MAX_PROMPT_CHARS:
+        if used + len(line) + 1 > max_chars:
             break
         lines.append(line)
         used += len(line) + 1
+    return lines, len(rows) - (len(lines) - 1)
+
+
+def prompt_text(conn: sqlite3.Connection, user_id: int, max_chars: int = MAX_PROMPT_CHARS) -> str:
+    """Short facts for the system prompt. Empty when the user has none."""
+    lines, _ = _fitting(conn, user_id, max_chars)
     return "\n".join(lines) if len(lines) > 1 else ""
 
 
-def for_conversation(conn: sqlite3.Connection, conversation_id: int) -> str:
+def _owner(conn: sqlite3.Connection, conversation_id: int) -> int | None:
     row = conn.execute("SELECT user_id FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
-    if row is None:
-        return ""
-    return prompt_text(conn, int(row["user_id"]))
+    return None if row is None else int(row["user_id"])
+
+
+def for_conversation(conn: sqlite3.Connection, conversation_id: int, max_chars: int = MAX_PROMPT_CHARS) -> str:
+    owner = _owner(conn, conversation_id)
+    return "" if owner is None else prompt_text(conn, owner, max_chars)
+
+
+def left_out(conn: sqlite3.Connection, conversation_id: int, max_chars: int) -> int:
+    owner = _owner(conn, conversation_id)
+    return 0 if owner is None else _fitting(conn, owner, max_chars)[1]
 
 
 def list_items(conn: sqlite3.Connection, user_id: int) -> list[dict[str, Any]]:

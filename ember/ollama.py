@@ -144,12 +144,12 @@ def running_context(base_url: str, model: str) -> int | None:
     models = data.get("models")
     if not isinstance(models, list):
         return None
-    want = (model or "").split(":")[0]
+    want = model if ":" in (model or "") else f"{model}:latest"
     for item in models[:20]:
         if not isinstance(item, dict):
             continue
         name = str(item.get("name") or item.get("model") or "")
-        if name == model or name.split(":")[0] == want:
+        if name == model or (name if ":" in name else f"{name}:latest") == want:
             raw = item.get("context_length")
             if isinstance(raw, int) and raw > 0:
                 return raw

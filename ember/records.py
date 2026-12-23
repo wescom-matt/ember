@@ -290,6 +290,12 @@ def lookup(
     return ("\n".join(lines), names) if len(lines) > 1 else ("", [])
 
 
+def owned_by_conversation(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, Any]]:
+    """Every record the chat's owner may see."""
+    row = conn.execute("SELECT user_id FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+    return _visible(conn, int(row["user_id"])) if row is not None else []
+
+
 def for_turn(
     conn: sqlite3.Connection, conversation_id: int, question: str, previous: str, max_chars: int
 ) -> tuple[str, list[str]]:

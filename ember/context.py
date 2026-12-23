@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import actnotes, budget, code_index, followup, memory, notes, ollama, records, taskstate
+from ember import actnotes, budget, calc, code_index, followup, memory, notes, ollama, records, taskstate, wiring
 from ember.db import connect
 
 LOG = logging.getLogger("ember.context")
@@ -174,7 +174,9 @@ def prepare(
     with connect(db_path) as conn:
         scratch = taskstate.render_for(conn, conv_id)
         state = taskstate.load(conn, conv_id)
-        mem = memory.for_conversation(conn, conv_id)
+        mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
+        mem = memory.for_conversation(conn, conv_id, mem_room)
+        mem_left = memory.left_out(conn, conv_id, mem_room)
         prior = ""
         last = conn.execute(
             "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
@@ -184,7 +186,7 @@ def prepare(
         if last:
             prior = str(last["content"])
     anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
-    system = budget.fit(pin_system(system, mem), plan.chars("system"))
+    system = pin_system(budget.fit(system, plan.chars("system")), mem)  # memory has its own limit
     live = budget.fit("\n\n".join(p for p in (scratch, anchor) if p), plan.chars("system") // 2)
     note_text = ""
     if project:
@@ -197,6 +199,11 @@ def prepare(
     if names:
         notices.append(f"Checked records: {', '.join(names[:8])}{'…' if len(names) > 8 else ''}")
     refs_room -= len(found)
+    if mem_left:
+        notices.append(f"{mem_left} memory note(s) did not fit at this context size and were not sent.")
+    with connect(db_path) as conn:
+        results = [*wiring.advise(question), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
+    notices.extend(f"Calculated by Ember: {r}" for r in results)
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
     chunks: list[dict[str, Any]] = []
     if project:
@@ -215,7 +222,10 @@ def prepare(
     if summary:
         parts.append(f"Earlier in this chat (summary): {summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
-    add_reference(messages, [code_text, kb_text, found, live])
+    add_reference(messages, [code_text, kb_text, found, calc.block(results), live])
+    if past and len(past[-1]["content"]) < len(question):
+        notices.append("Your message was too long for this context size, so its middle was left out. "
+                       "Pick a bigger Context or send it in parts.")
     hist_text = summary + "".join(m["content"] for m in past)
     use = budget.usage(plan, {
         "system": system + live, "notes": note_text, "refs": code_text + kb_text + found, "history": hist_text,
