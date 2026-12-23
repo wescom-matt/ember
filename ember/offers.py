@@ -13,6 +13,7 @@ from ember import facts, followup, records
 from ember.db import audit, now
 
 LOG = logging.getLogger("ember.offers")
+MAX_KEPT = 2_000  # offers remembered for each login
 SECRET_NOTICE = "Ember does not save passwords or keys in records."  # noqa: S105 # nosec B105 - a message
 LABELS = {
     "kind": "kind",
@@ -133,6 +134,12 @@ def make(
             (user_id, conversation_id, message_id, json.dumps(payload, ensure_ascii=False), now()),
         )
         out.append(_view(conn, _rows(conn, user_id, "id = ?", int(cur.lastrowid or 0))[0]))
+    if out:
+        conn.execute(
+            "DELETE FROM record_offers WHERE user_id = ? AND id NOT IN "
+            "(SELECT id FROM record_offers WHERE user_id = ? ORDER BY id DESC LIMIT ?)",
+            (user_id, user_id, MAX_KEPT),
+        )
     return out, ""
 
 

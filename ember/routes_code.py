@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ember import accounts, config, ollama, tools
@@ -247,108 +247,127 @@ def _current(steps: list[Any], index: int) -> dict[str, Any]:
     return cast(dict[str, Any], steps[index])
 
 
+CODE = APIRouter()
+
+
+@CODE.get("/api/code/settings")
+def code_settings(user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        cfg = _config(conn)
+        caps = tools.capabilities(conn, user["id"])
+        allowed = accounts.allowed_names(conn, user["id"])
+        commit_as = accounts.identity_label(conn, user["id"])
+    repos, problem = _filter_repos(*_repos(cfg), allowed)
+    models = _model_list(request)
+    shown = dict(cfg)
+    if not shown["planner_model"]:
+        shown["planner_model"] = request.app.state.settings.default_model
+    return {
+        **shown, "repos": repos, "root_error": problem, "models": models,
+        "is_admin": user["is_admin"], "commit_as": commit_as, **caps,
+    }
+
+
+@CODE.put("/api/code/settings")
+def save_code_settings(body: CodeSettingsIn, admin: Admin, request: Request) -> dict[str, Any]:
+    try:
+        root = check_repos_root(body.repos_root)
+        remote = check_remote(body.git_remote)
+        planner = _check_model(request, body.planner_model) if body.planner_model else ""
+        worker_name = body.worker_model or config.DEFAULT_WORKER_MODEL
+        worker = _check_model(request, worker_name)
+    except CodeError as exc:
+        raise _http(exc) from exc
+    with connect(_db(request)) as conn:
+        set_setting(conn, "code_repos_root", root.as_posix())
+        set_setting(conn, "code_git_remote", remote)
+        set_setting(conn, "code_planner_model", planner)
+        set_setting(conn, "code_worker_model", worker)
+        audit(conn, admin["id"], "code_settings", f"remote={remote}")
+    return code_settings(admin, request)
+
+
+@CODE.get("/api/code/repos/{name}")
+def code_repo(name: str, user: User, request: Request) -> dict[str, Any]:
+    try:
+        with connect(_db(request)) as conn:
+            if not accounts.repo_visible(conn, user["id"], name):
+                raise CodeError("that project is not in your list")
+            _root, repo, _remote = _root_repo(conn, name)
+        branch = read_branch(repo)
+        branches = local_branches(repo)
+    except CodeError as exc:
+        raise _http(exc) from exc
+    return {"name": name, "branch": branch, "branches": branches[:40]}
+
+
+@CODE.get("/api/code/jobs")
+def code_jobs(user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        rows = conn.execute(
+            "SELECT id, repo, branch, request, status, summary, updated_at FROM code_jobs "
+            "WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+            (user["id"], MAX_JOBS),
+        ).fetchall()
+    return {"jobs": [dict(row) for row in rows]}
+
+
+@CODE.post("/api/code/jobs")
+def create_job(body: JobIn, user: User, request: Request) -> dict[str, Any]:
+    return _create_job(body, user, request)
+
+
+@CODE.get("/api/code/jobs/{job_id}")
+def get_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    try:
+        with connect(_db(request)) as conn:
+            return _public(conn, job_id, user["id"])
+    except CodeError as exc:
+        raise _http(exc) from exc
+
+
+@CODE.post("/api/code/jobs/{job_id}/plan")
+def edit_plan(job_id: int, body: PlanTextIn, user: User, request: Request) -> dict[str, Any]:
+    return _edit_plan(job_id, body, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/approve")
+def approve_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    return _approve(job_id, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/reject")
+def reject_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    return _reject(job_id, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/prepare")
+def prepare_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    return _prepare(job_id, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/apply")
+def apply_job(job_id: int, body: ApplyIn, user: User, request: Request) -> dict[str, Any]:
+    return _apply(job_id, body, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/skip")
+def skip_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    return _skip(job_id, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/fix")
+def fix_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
+    return _fix(job_id, user, request)
+
+
+@CODE.post("/api/code/jobs/{job_id}/commit")
+def commit_job(job_id: int, body: CommitIn, user: User, request: Request) -> dict[str, Any]:
+    return _commit(job_id, body, user, request)
+
+
 def register_code_routes(app: FastAPI) -> None:
-    @app.get("/api/code/settings")
-    def code_settings(user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            cfg = _config(conn)
-            caps = tools.capabilities(conn, user["id"])
-            allowed = accounts.allowed_names(conn, user["id"])
-            commit_as = accounts.identity_label(conn, user["id"])
-        repos, problem = _filter_repos(*_repos(cfg), allowed)
-        models = _model_list(request)
-        shown = dict(cfg)
-        if not shown["planner_model"]:
-            shown["planner_model"] = request.app.state.settings.default_model
-        return {
-            **shown, "repos": repos, "root_error": problem, "models": models,
-            "is_admin": user["is_admin"], "commit_as": commit_as, **caps,
-        }
-
-    @app.put("/api/code/settings")
-    def save_code_settings(body: CodeSettingsIn, admin: Admin, request: Request) -> dict[str, Any]:
-        try:
-            root = check_repos_root(body.repos_root)
-            remote = check_remote(body.git_remote)
-            planner = _check_model(request, body.planner_model) if body.planner_model else ""
-            worker_name = body.worker_model or config.DEFAULT_WORKER_MODEL
-            worker = _check_model(request, worker_name)
-        except CodeError as exc:
-            raise _http(exc) from exc
-        with connect(_db(request)) as conn:
-            set_setting(conn, "code_repos_root", root.as_posix())
-            set_setting(conn, "code_git_remote", remote)
-            set_setting(conn, "code_planner_model", planner)
-            set_setting(conn, "code_worker_model", worker)
-            audit(conn, admin["id"], "code_settings", f"remote={remote}")
-        return code_settings(admin, request)
-
-    @app.get("/api/code/repos/{name}")
-    def code_repo(name: str, user: User, request: Request) -> dict[str, Any]:
-        try:
-            with connect(_db(request)) as conn:
-                if not accounts.repo_visible(conn, user["id"], name):
-                    raise CodeError("that project is not in your list")
-                _root, repo, _remote = _root_repo(conn, name)
-            branch = read_branch(repo)
-            branches = local_branches(repo)
-        except CodeError as exc:
-            raise _http(exc) from exc
-        return {"name": name, "branch": branch, "branches": branches[:40]}
-
-    @app.get("/api/code/jobs")
-    def code_jobs(user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            rows = conn.execute(
-                "SELECT id, repo, branch, request, status, summary, updated_at FROM code_jobs "
-                "WHERE user_id = ? ORDER BY id DESC LIMIT ?",
-                (user["id"], MAX_JOBS),
-            ).fetchall()
-        return {"jobs": [dict(row) for row in rows]}
-
-    @app.post("/api/code/jobs")
-    def create_job(body: JobIn, user: User, request: Request) -> dict[str, Any]:
-        return _create_job(body, user, request)
-
-    @app.get("/api/code/jobs/{job_id}")
-    def get_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        try:
-            with connect(_db(request)) as conn:
-                return _public(conn, job_id, user["id"])
-        except CodeError as exc:
-            raise _http(exc) from exc
-
-    @app.post("/api/code/jobs/{job_id}/plan")
-    def edit_plan(job_id: int, body: PlanTextIn, user: User, request: Request) -> dict[str, Any]:
-        return _edit_plan(job_id, body, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/approve")
-    def approve_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        return _approve(job_id, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/reject")
-    def reject_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        return _reject(job_id, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/prepare")
-    def prepare_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        return _prepare(job_id, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/apply")
-    def apply_job(job_id: int, body: ApplyIn, user: User, request: Request) -> dict[str, Any]:
-        return _apply(job_id, body, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/skip")
-    def skip_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        return _skip(job_id, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/fix")
-    def fix_job(job_id: int, user: User, request: Request) -> dict[str, Any]:
-        return _fix(job_id, user, request)
-
-    @app.post("/api/code/jobs/{job_id}/commit")
-    def commit_job(job_id: int, body: CommitIn, user: User, request: Request) -> dict[str, Any]:
-        return _commit(job_id, body, user, request)
+    app.include_router(CODE)
 
 
 def _model_list(request: Request) -> list[dict[str, Any]]:

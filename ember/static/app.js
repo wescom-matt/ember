@@ -50,8 +50,8 @@
     var opts = { method: method, headers: { "X-Ember": "1" }, credentials: "same-origin" };
     if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
     var res = await fetch(path, opts);
-    var data = null;
-    try { data = await res.json(); } catch (e) { data = null; }
+    var data;
+    try { data = await res.json(); } catch { data = null; }
     if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("sign in required"); }
     if (!res.ok) throw apiError(data, res.status);
     return data;
@@ -98,7 +98,7 @@
       state.models = d.models; state.defaultModel = d.default;
     } catch (e) { state.models = []; state.defaultModel = ""; notice("Ollama is not responding: " + e.message); }
     var sel = $("model-select");
-    try { state.bench = await api("GET", "/api/models/info"); } catch (e) { state.bench = { results: [] }; }
+    try { state.bench = await api("GET", "/api/models/info"); } catch { state.bench = { results: [] }; }
     sel.textContent = "";
     state.models.forEach(function (m) {
       var b = benchFor(m.name);
@@ -637,6 +637,41 @@
     }, true);
   }
 
+  async function showFailure(a) {
+    if (a.row && a.row.parentNode) a.row.remove();
+    await recoverChat(state.current);
+    errorNotice($("messages"), a.failure, a.question);
+    var shown = document.querySelectorAll("#messages .msg.user .bubble");
+    var kept = shown.length && shown[shown.length - 1].textContent === a.question;
+    if (a.question && !kept && !$("input").value) { $("input").value = a.question; autosize(); }  // never lose what was typed
+    scrollDown(true);
+    loadChats().catch(function (err) { console.warn(err); });
+  }
+
+  /* The chat is already answering: put the text back and wait for that reply. */
+  function alreadyBusy(a, message, payload, addedUser) {
+    if (a.row && a.row.parentNode) a.row.remove();
+    if (addedUser) {
+      dropLastUser();
+      if (payload && payload.content) { $("input").value = payload.content; autosize(); }
+    }
+    notice(message);
+    showBusyReply();
+    state.abort = null;
+    scrollDown(false);
+  }
+
+  function endReply(a, model) {
+    if (a.paused && !a.text) { a.status.remove(); a.body.remove(); }
+    else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
+    else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model);
+    state.abort = null;
+    state.sending = false;
+    setSending(false);
+    scrollDown(false);
+    loadChats().catch(function (e) { console.warn(e); });
+  }
+
   async function streamInto(url, payload, addedUser) {
     if (window.EMBER_DEMO) return;
     var a = addAssistant();
@@ -645,8 +680,6 @@
     state.abort = new AbortController();
     setSending(true);
     var model = $("model-select").value;
-    var keepBusy = false;
-    var failed = false;
     try {
       var res = await fetch(url, {
         method: "POST", credentials: "same-origin", signal: state.abort.signal,
@@ -659,48 +692,14 @@
       }
       await readStream(res, a);
     } catch (e) {
-      if (e.status === 409) {
-        if (a.row && a.row.parentNode) a.row.remove();
-        if (addedUser) {
-          dropLastUser();
-          if (payload && payload.content) { $("input").value = payload.content; autosize(); }
-        }
-        notice(e.message);
-        keepBusy = true;
-        showBusyReply();
-        return;
-      }
-      if (e.name !== "AbortError") {
-        failed = true;
+      if (e.status === 409) { alreadyBusy(a, e.message, payload, addedUser); return; }
+      if (e.name === "AbortError") notice("Stopped.", a.extra);
+      else {
         a.failure = e.name === "TypeError" ? "Can't reach Ember. Check the connection." : e.message;
+        if (state.current) { await showFailure(a); return; }
       }
-      else notice("Stopped.", a.extra);
-    } finally {
-      if (keepBusy) {
-        state.abort = null;
-        scrollDown(false);
-        return;
-      }
-      if (failed && state.current) {
-        if (a.row && a.row.parentNode) a.row.remove();
-        await recoverChat(state.current);
-        errorNotice($("messages"), a.failure, a.question);
-        var shown = document.querySelectorAll("#messages .msg.user .bubble");
-        var kept = shown.length && shown[shown.length - 1].textContent === a.question;
-        if (a.question && !kept && !$("input").value) { $("input").value = a.question; autosize(); }  // never lose what was typed
-        scrollDown(true);
-        loadChats().catch(function (err) { console.warn(err); });
-        return;
-      }
-      if (a.paused && !a.text) { a.status.remove(); a.body.remove(); }
-      else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
-      else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model);
-      state.abort = null;
-      state.sending = false;
-      setSending(false);
-      scrollDown(false);
-      loadChats().catch(function (e) { console.warn(e); });
     }
+    endReply(a, model);
   }
 
   async function stopTurn() {
@@ -938,7 +937,7 @@
 
   async function loadTargets() {
     var d;
-    try { d = await api("GET", "/api/targets"); } catch (e) { d = { targets: [], exec: false }; }
+    try { d = await api("GET", "/api/targets"); } catch { d = { targets: [], exec: false }; }
     state.caps = d; state.targets = d.targets || []; state.hosts = d.hosts || [];
     var sel = $("target-select");
     sel.textContent = "";
@@ -1185,13 +1184,6 @@
     var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
     if (card) card.remove();
     await streamInto("/api/actions/" + id + "/decide", { decision: decision, command: command || "" }, false);
-  }
-
-  async function decide(id, run) {
-    if (state.abort || state.sending) return;
-    var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
-    if (card) card.remove();
-    await streamInto("/api/actions/" + id + "/decide", { run: run }, false);
   }
 
   function showTab(name) {
@@ -1477,7 +1469,7 @@
     try {
       var me = await api("GET", "/api/me");
       await showApp(me);
-    } catch (e) {
+    } catch {
       if (state.me === null) showLogin();
     }
   }

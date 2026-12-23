@@ -25,8 +25,9 @@ case "$IMAGE_REPO" in
   *[!A-Za-z0-9._:/-]*) echo "refusing image repo" >&2; exit 2 ;;
 esac
 
-sed -e "s|__IMAGE__|${IMAGE_REPO}:${IMAGE_TAG}|" -e "s|__NODEPORT__|${port}|" k8s/ember.yaml \
-  | kubectl -n "$ns" apply -f -
+# Built first, so a failed sed stops here instead of sending half a manifest.
+manifest=$(sed -e "s|__IMAGE__|${IMAGE_REPO}:${IMAGE_TAG}|" -e "s|__NODEPORT__|${port}|" k8s/ember.yaml)
+printf '%s\n' "$manifest" | kubectl -n "$ns" apply -f -
 
 if kubectl -n "$ns" rollout status deployment/ember --timeout=300s; then
   exit 0

@@ -74,7 +74,7 @@ _UNIT = (
     r"gallons?|gal|quarts?|liters?|litres?|pounds?|lbs?|feet|foot|ft|inch(?:es)?|gauge|awg|btu|hp|horsepower|gb|tb|psi|"
     r"gpm|cfm|cc)\b"
 )
-_SPEC = re.compile(r"(?<![\w.])(\d+(?:,\d{3})*(?:\.\d+)?)[\s-]*(" + _UNIT + ")", re.IGNORECASE)
+_SPEC = re.compile(r"(?<![\w.])(\d{1,12}(?:,\d{3}){0,6}(?:\.\d{1,9})?)[\s-]*(" + _UNIT + ")", re.IGNORECASE)
 _UNITS = (
     (r"kilowatt[\s-]*h|kwh", "kWh"),
     (r"watt[\s-]*h|wh", "Wh"),
@@ -364,7 +364,8 @@ class Thing:
             text,
             re.IGNORECASE,
         )
-        assert head is not None  # noqa: S101 # nosec B101 - every part is optional
+        if head is None:  # cannot happen: every part is optional
+            raise ValueError("unreadable phrase")
         rest = text[head.end() :]
         number = (head["of"] or "").split()[:1] or [head["n"] or head["word"] or ""]
         word = number[0].lower()
@@ -415,7 +416,8 @@ def _cut(text: str) -> tuple[str, str]:
 
 
 def _new(kind: str, name: str, **fields: Any) -> Fact:
-    assert kind in KINDS  # noqa: S101 # nosec B101
+    if kind not in KINDS:
+        raise ValueError("unknown kind of record")
     links = fields.pop("links", [])
     hint = fields.pop("hint", "")
     record = {
@@ -779,9 +781,12 @@ def _plain_note(rest: str, items: list[Fact]) -> Fact | None:
 
 def read(text: str, items: list[Fact], previous: str = "", today: date | None = None, auto: bool = True) -> list[Fact]:
     """Record changes this message suggests, at most MAX_FACTS. auto=False: only when asked to remember."""
+    if len(text) > MAX_EXPLICIT_CHARS:
+        return []
+    text = re.sub(r"[^\S\n]+", " ", text).strip()  # runs of spaces make the patterns below slow
     today = today or date.today()
     asked = _ADD_TO.match(text) or _EXPLICIT.match(text)
-    if asked and len(text) <= MAX_EXPLICIT_CHARS:
+    if asked:
         rest = asked["rest"].strip(" .!?")
         if rest.lower() in ("", "it", "that", "this", "please"):
             rest = previous if len(previous) <= MAX_AUTO_CHARS and not previous.rstrip().endswith("?") else ""

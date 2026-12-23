@@ -8,13 +8,14 @@ radio or starts/cancels a print requires `confirm: true` from the UI dialog.
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import tempfile
 import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -36,6 +37,9 @@ from ember.runner import (
 from ember.vault import Vault, VaultError
 
 RADIO_TIMEOUT_SEC = 240
+
+
+LOG = logging.getLogger("ember.devices")
 
 
 class RadioIn(BaseModel):
@@ -159,182 +163,185 @@ def _fail(exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(exc)[:300])
 
 
-def register_radio_routes(app: FastAPI) -> None:  # noqa: C901
-    @app.get("/api/radio")
-    def radio_home(user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            return {
-                "models": [m.__dict__ for m in radio.MODELS.values()],
-                "radios": radio.list_radios(conn),
-                "hosts": roles.candidates(conn, "radio"),
-                "active": roles.active_host(conn, "radio", None),
-                "helper": radio.helper_available(),
-            }
+RADIO = APIRouter()
 
-    @app.post("/api/radio/radios")
-    def add_radio(body: RadioIn, user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            try:
-                radio_id = radio.add_radio(conn, body.name, body.model_key, body.port, body.notes)
-            except radio.RadioError as exc:
-                raise _fail(exc) from exc
-            audit(conn, user["id"], "radio_added", f"id={radio_id} model={body.model_key}")
-        return {"id": radio_id}
 
-    @app.post("/api/radio/ports")
-    def radio_ports(body: HostIn, user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            spec, secret = _host(conn, _vault(request), "radio", body.host_id)
-        command = radio.ports_command(spec.os)
-        result = _run(spec, secret, command)
-        out = _log(request, user["id"], spec, "radio_ports", command, False, result, secret)
-        return {"host": spec.name, "ports": radio.parse_ports(result.output, spec.os), "output": out}
+@RADIO.get("/api/radio")
+def radio_home(user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        return {
+            "models": [m.__dict__ for m in radio.MODELS.values()],
+            "radios": radio.list_radios(conn),
+            "hosts": roles.candidates(conn, "radio"),
+            "active": roles.active_host(conn, "radio", None),
+            "helper": radio.helper_available(),
+        }
 
-    @app.post("/api/radio/radios/{radio_id}/backup")
-    def radio_backup(radio_id: int, body: HostIn, user: User, request: Request) -> dict[str, Any]:
-        """Read the radio (always safe) and store the image as a backup on the P1."""
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            row = _radio_row(conn, radio_id)
-            spec, secret = _host(conn, _vault(request), "radio", body.host_id)
-        model = radio.get_model(str(row["model_key"]))
-        port = body.port or str(row["port"])
+
+@RADIO.post("/api/radio/radios")
+def add_radio(body: RadioIn, user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
         try:
-            if model.mode == "live":
-                return _live_snapshot(request, user["id"], spec, secret, model, port, radio_id)
-            remote = radio.remote_file(radio_id, f"backup-{now()}", spec.os)
-            command = radio.download_command(model, port, remote, spec.os)
+            radio_id = radio.add_radio(conn, body.name, body.model_key, body.port, body.notes)
         except radio.RadioError as exc:
             raise _fail(exc) from exc
-        result = _run(spec, secret, f"CHIRP_TESTENV=1 {command}" if spec.os != "windows" else command)
-        out = _log(request, user["id"], spec, "radio_download", command, False, result, secret)
-        if result.exit_code != 0:
-            raise HTTPException(status_code=502, detail=f"download failed: {out[-600:]}")
-        item = _pull_image(request, user["id"], spec, secret, radio_id, remote, "backup", None, "read from radio")
-        return {**item, "output": out}
+        audit(conn, user["id"], "radio_added", f"id={radio_id} model={body.model_key}")
+    return {"id": radio_id}
 
-    @app.get("/api/radio/images/{image_id}/channels")
-    def radio_channels(image_id: int, user: User, request: Request) -> dict[str, Any]:
-        settings = _settings(request)
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            try:
-                path, row = radio.image_path(conn, settings.data_dir, image_id)
-                model = radio.get_model(str(row["model_key"]))
-                parent = int(row["parent_id"] or 0)
-                parent_path = radio.image_path(conn, settings.data_dir, parent)[0] if parent else None
-            except radio.RadioError as exc:
-                raise _fail(exc) from exc
+
+@RADIO.post("/api/radio/ports")
+def radio_ports(body: HostIn, user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
+        spec, secret = _host(conn, _vault(request), "radio", body.host_id)
+    command = radio.ports_command(spec.os)
+    result = _run(spec, secret, command)
+    out = _log(request, user["id"], spec, "radio_ports", command, False, result, secret)
+    return {"host": spec.name, "ports": radio.parse_ports(result.output, spec.os), "output": out}
+
+
+@RADIO.post("/api/radio/radios/{radio_id}/backup")
+def radio_backup(radio_id: int, body: HostIn, user: User, request: Request) -> dict[str, Any]:
+    """Read the radio (always safe) and store the image as a backup on the P1."""
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
+        row = _radio_row(conn, radio_id)
+        spec, secret = _host(conn, _vault(request), "radio", body.host_id)
+    model = radio.get_model(str(row["model_key"]))
+    port = body.port or str(row["port"])
+    try:
+        if model.mode == "live":
+            return _live_snapshot(request, user["id"], spec, secret, model, port, radio_id)
+        remote = radio.remote_file(radio_id, f"backup-{now()}", spec.os)
+        command = radio.download_command(model, port, remote, spec.os)
+    except radio.RadioError as exc:
+        raise _fail(exc) from exc
+    result = _run(spec, secret, f"CHIRP_TESTENV=1 {command}" if spec.os != "windows" else command)
+    out = _log(request, user["id"], spec, "radio_download", command, False, result, secret)
+    if result.exit_code != 0:
+        raise HTTPException(status_code=502, detail=f"download failed: {out[-600:]}")
+    item = _pull_image(request, user["id"], spec, secret, radio_id, remote, "backup", None, "read from radio")
+    return {**item, "output": out}
+
+
+@RADIO.get("/api/radio/images/{image_id}/channels")
+def radio_channels(image_id: int, user: User, request: Request) -> dict[str, Any]:
+    settings = _settings(request)
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
         try:
-            if row["kind"] == "snapshot":
-                return {"channels": [], "text": path.read_text(errors="replace")[:20000], "diff": []}
-            chans = radio.channels(model, path)
-            diff = radio.diff_channels(radio.channels(model, parent_path), chans) if parent_path else []
+            path, row = radio.image_path(conn, settings.data_dir, image_id)
+            model = radio.get_model(str(row["model_key"]))
+            parent = int(row["parent_id"] or 0)
+            parent_path = radio.image_path(conn, settings.data_dir, parent)[0] if parent else None
         except radio.RadioError as exc:
             raise _fail(exc) from exc
-        return {"channels": chans, "diff": diff}
+    try:
+        if row["kind"] == "snapshot":
+            return {"channels": [], "text": path.read_text(errors="replace")[:20000], "diff": []}
+        chans = radio.channels(model, path)
+        diff = radio.diff_channels(radio.channels(model, parent_path), chans) if parent_path else []
+    except radio.RadioError as exc:
+        raise _fail(exc) from exc
+    return {"channels": chans, "diff": diff}
 
-    @app.post("/api/radio/images/{image_id}/edit")
-    def radio_edit(image_id: int, body: EditIn, user: User, request: Request) -> dict[str, Any]:
-        """Apply channel edits to a copy; the original image is never changed."""
-        settings = _settings(request)
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            try:
-                path, row = radio.image_path(conn, settings.data_dir, image_id)
-                model = radio.get_model(str(row["model_key"]))
-            except radio.RadioError as exc:
-                raise _fail(exc) from exc
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "edited.img"
-            try:
-                old = radio.channels(model, path)
-                new = radio.apply_edits(model, path, out, body.edits)
-            except radio.RadioError as exc:
-                raise _fail(exc) from exc
-            with connect(_db(request)) as conn:
-                item = radio.store_image(
-                    conn,
-                    settings.data_dir,
-                    int(row["radio_id"]),
-                    out,
-                    "edited",
-                    image_id,
-                    f"{len(body.edits)} edit(s)",
-                    user["id"],
-                )
-                audit(conn, user["id"], "radio_edited", f"image={item['id']} from={image_id}")
-        return {**item, "diff": radio.diff_channels(old, new)}
 
-    @app.post("/api/radio/images/{image_id}/upload")
-    def radio_upload(image_id: int, body: UploadIn, user: User, request: Request) -> dict[str, Any]:
-        """Write an image to the radio. Needs confirm=true. A fresh backup is read first."""
-        if not body.confirm:
-            raise HTTPException(status_code=400, detail="uploading to a radio needs confirmation")
-        settings = _settings(request)
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            try:
-                path, row = radio.image_path(conn, settings.data_dir, image_id)
-                model = radio.get_model(str(row["model_key"]))
-            except radio.RadioError as exc:
-                raise _fail(exc) from exc
-            radio_row = _radio_row(conn, int(row["radio_id"]))
-            spec, secret = _host(conn, _vault(request), "radio", body.host_id)
-        radio_id = int(row["radio_id"])
-        if model.mode != "clone":
-            raise HTTPException(status_code=400, detail=model.note)
-        stamp = now()
-        new_remote = radio.remote_file(radio_id, f"upload-{stamp}", spec.os)
-        pre_remote = radio.remote_file(radio_id, f"preupload-{stamp}", spec.os)
-        sent = push_file(spec, secret, path, new_remote)
-        if not sent.ok:
-            raise HTTPException(status_code=502, detail=f"could not copy image to {spec.name}: {sent.error}")
+@RADIO.post("/api/radio/images/{image_id}/edit")
+def radio_edit(image_id: int, body: EditIn, user: User, request: Request) -> dict[str, Any]:
+    """Apply channel edits to a copy; the original image is never changed."""
+    settings = _settings(request)
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
         try:
-            command = radio.upload_command(model, body.port or str(radio_row["port"]), pre_remote, new_remote, spec.os)
+            path, row = radio.image_path(conn, settings.data_dir, image_id)
+            model = radio.get_model(str(row["model_key"]))
         except radio.RadioError as exc:
             raise _fail(exc) from exc
-        result = _run(
-            spec, secret, f"CHIRP_TESTENV=1; export CHIRP_TESTENV; {command}" if spec.os != "windows" else command
-        )
-        out = _log(request, user["id"], spec, "radio_upload", command, True, result, secret)
-        backup: dict[str, Any] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "edited.img"
         try:
-            backup = _pull_image(
-                request,
+            old = radio.channels(model, path)
+            new = radio.apply_edits(model, path, out, body.edits)
+        except radio.RadioError as exc:
+            raise _fail(exc) from exc
+        with connect(_db(request)) as conn:
+            item = radio.store_image(
+                conn,
+                settings.data_dir,
+                int(row["radio_id"]),
+                out,
+                "edited",
+                image_id,
+                f"{len(body.edits)} edit(s)",
                 user["id"],
-                spec,
-                secret,
-                radio_id,
-                pre_remote,
-                "backup",
-                None,
-                "automatic backup before upload",
             )
-        except HTTPException:
-            backup = {}
-        with connect(_db(request)) as conn:
-            audit(conn, user["id"], "radio_upload", f"image={image_id} exit={result.exit_code}")
-            if result.exit_code == 0:
-                conn.execute(
-                    "INSERT INTO radio_images(radio_id, kind, file_name, sha256, size, parent_id, note, user_id, "
-                    "created_at) VALUES (?, 'uploaded', ?, ?, ?, ?, ?, ?, ?)",
-                    (
-                        radio_id,
-                        row["file_name"],
-                        row["sha256"],
-                        row["size"],
-                        image_id,
-                        f"uploaded via {spec.name}",
-                        user["id"],
-                        now(),
-                    ),
-                )
-        if result.exit_code != 0:
-            raise HTTPException(status_code=502, detail=f"upload failed: {out[-600:]}")
-        return {"ok": True, "backup": backup, "output": out}
+            audit(conn, user["id"], "radio_edited", f"image={item['id']} from={image_id}")
+    return {**item, "diff": radio.diff_channels(old, new)}
+
+
+@RADIO.post("/api/radio/images/{image_id}/upload")
+def radio_upload(image_id: int, body: UploadIn, user: User, request: Request) -> dict[str, Any]:
+    """Write an image to the radio. Needs confirm=true. A fresh backup is read first."""
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail="uploading to a radio needs confirmation")
+    settings = _settings(request)
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
+        try:
+            path, row = radio.image_path(conn, settings.data_dir, image_id)
+            model = radio.get_model(str(row["model_key"]))
+        except radio.RadioError as exc:
+            raise _fail(exc) from exc
+        radio_row = _radio_row(conn, int(row["radio_id"]))
+        spec, secret = _host(conn, _vault(request), "radio", body.host_id)
+    radio_id = int(row["radio_id"])
+    if model.mode != "clone":
+        raise HTTPException(status_code=400, detail=model.note)
+    stamp = now()
+    new_remote = radio.remote_file(radio_id, f"upload-{stamp}", spec.os)
+    pre_remote = radio.remote_file(radio_id, f"preupload-{stamp}", spec.os)
+    sent = push_file(spec, secret, path, new_remote)
+    if not sent.ok:
+        raise HTTPException(status_code=502, detail=f"could not copy image to {spec.name}: {sent.error}")
+    try:
+        command = radio.upload_command(model, body.port or str(radio_row["port"]), pre_remote, new_remote, spec.os)
+    except radio.RadioError as exc:
+        raise _fail(exc) from exc
+    result = _run(
+        spec, secret, f"CHIRP_TESTENV=1; export CHIRP_TESTENV; {command}" if spec.os != "windows" else command
+    )
+    out = _log(request, user["id"], spec, "radio_upload", command, True, result, secret)
+    backup = _kept_backup(request, user["id"], spec, secret, radio_id, pre_remote)
+    with connect(_db(request)) as conn:
+        audit(conn, user["id"], "radio_upload", f"image={image_id} exit={result.exit_code}")
+        if result.exit_code == 0:
+            conn.execute(
+                "INSERT INTO radio_images(radio_id, kind, file_name, sha256, size, parent_id, note, user_id, "
+                "created_at) VALUES (?, 'uploaded', ?, ?, ?, ?, ?, ?, ?)",
+                (radio_id, row["file_name"], row["sha256"], row["size"], image_id, f"uploaded via {spec.name}",
+                 user["id"], now()),
+            )
+    if result.exit_code != 0:
+        raise HTTPException(status_code=502, detail=f"upload failed: {out[-600:]}")
+    return {"ok": True, "backup": backup, "output": out}
+
+
+def register_radio_routes(app: FastAPI) -> None:
+    app.include_router(RADIO)
+
+
+def _kept_backup(
+    request: Request, user_id: int, spec: TargetSpec, secret: Secret | None, radio_id: int, remote: str
+) -> dict[str, Any]:
+    """Fetch the copy read before an upload. The upload already ran, so a failure here is logged, not raised."""
+    try:
+        return _pull_image(
+            request, user_id, spec, secret, radio_id, remote, "backup", None, "automatic backup before upload"
+        )
+    except HTTPException as exc:
+        LOG.warning("backup before radio upload was not kept: %s", exc.detail)
+        return {}
 
 
 def _pull_image(
@@ -387,94 +394,104 @@ def _live_snapshot(
     return {**item, "output": out}
 
 
-def register_printer_routes(app: FastAPI) -> None:
-    def printer_spec(request: Request, user_id: int, target_id: int) -> tuple[TargetSpec, printer.PrinterSpec]:
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user_id)
-            spec, secret = _host(conn, _vault(request), "printer", target_id)
-        if spec.kind != "printer":
-            raise HTTPException(status_code=400, detail="that target is not a printer")
-        return spec, printer.PrinterSpec(spec.host, secret.value if secret else "")
+PRINTER = APIRouter()
 
-    def done(
-        request: Request,
-        user_id: int,
-        spec: TargetSpec,
-        kind: str,
-        text: str,
-        risky: bool,
-        result: dict[str, Any] | None,
-        error: str,
-    ) -> None:
-        run = RunResult(0 if result is not None else None, json.dumps(result or {})[:4000], error)
-        _log(request, user_id, spec, kind, text, risky, run, None)
 
-    @app.post("/api/printer/{action}")
-    def printer_action(action: str, body: PrinterIn, user: User, request: Request) -> dict[str, Any]:
-        if action not in printer.ACTIONS:
-            raise HTTPException(status_code=404, detail="unknown printer action")
-        if action in printer.CONFIRM_ACTIONS and not body.confirm:
-            raise HTTPException(status_code=400, detail=f"'{action}' needs confirmation")
-        spec, pspec = printer_spec(request, user["id"], body.target_id)
+def _printer_spec(request: Request, user_id: int, target_id: int) -> tuple[TargetSpec, printer.PrinterSpec]:
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user_id)
+        spec, secret = _host(conn, _vault(request), "printer", target_id)
+    if spec.kind != "printer":
+        raise HTTPException(status_code=400, detail="that target is not a printer")
+    return spec, printer.PrinterSpec(spec.host, secret.value if secret else "")
+
+
+def _printer_done(
+    request: Request,
+    user_id: int,
+    spec: TargetSpec,
+    kind: str,
+    text: str,
+    risky: bool,
+    result: dict[str, Any] | None,
+    error: str,
+) -> None:
+    run = RunResult(0 if result is not None else None, json.dumps(result or {})[:4000], error)
+    _log(request, user_id, spec, kind, text, risky, run, None)
+
+
+@PRINTER.post("/api/printer/{action}")
+def printer_action(action: str, body: PrinterIn, user: User, request: Request) -> dict[str, Any]:
+    if action not in printer.ACTIONS:
+        raise HTTPException(status_code=404, detail="unknown printer action")
+    if action in printer.CONFIRM_ACTIONS and not body.confirm:
+        raise HTTPException(status_code=400, detail=f"'{action}' needs confirmation")
+    spec, pspec = _printer_spec(request, user["id"], body.target_id)
+    try:
+        result = printer.run_action(pspec, action, body.file)
+    except (printer.PrinterError, OSError, ValueError) as exc:
+        if action != "status":
+            _printer_done(request, user["id"], spec, "printer", f"printer {action} {body.file}", True, None, str(exc))
+        raise _fail(exc) from exc
+    if action != "status":  # status is polled; don't flood the log
+        _printer_done(
+            request,
+            user["id"],
+            spec,
+            "printer",
+            f"printer {action} {body.file}".strip(),
+            action in printer.CONFIRM_ACTIONS,
+            result,
+            "",
+        )
+    return {"printer": spec.name, "result": result}
+
+
+@PRINTER.post("/api/printer-slice")
+def printer_slice(body: SliceIn, user: User, request: Request) -> dict[str, Any]:
+    """Slice a model on the build host with OrcaSlicer + CC2 profiles (no printer contact)."""
+    with connect(_db(request)) as conn:
+        _require_exec(conn, user["id"])
+        build, secret = _host(conn, _vault(request), "build", body.build_host_id)
+    try:
+        model = check_remote_path(body.model)
+        outdir = check_remote_path(body.outdir)
+        command = printer.slice_command(build.os, model, body.nozzle, body.process, body.filament, outdir)
+    except (printer.PrinterError, ValueError) as exc:
+        raise _fail(exc) from exc
+    result = _run(build, secret, command)
+    out = _log(request, user["id"], build, "slice", command, False, result, secret)
+    if result.exit_code != 0:
+        raise HTTPException(status_code=502, detail=f"slicing failed: {out[-600:]}")
+    sep = "\\" if build.os == "windows" else "/"
+    return {"host": build.name, "gcode": f"{outdir}{sep}plate_1.gcode", "output": out[-2000:]}
+
+
+@PRINTER.post("/api/printer-upload")
+def printer_upload(body: PrintUploadIn, user: User, request: Request) -> dict[str, Any]:
+    """Copy a sliced .gcode from the build host to the printer (does not start it)."""
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail="sending a file to the printer needs confirmation")
+    spec, pspec = _printer_spec(request, user["id"], body.target_id)
+    with connect(_db(request)) as conn:
+        build, secret = _host(conn, _vault(request), "build", body.build_host_id)
+    name = Path(body.path.replace("\\", "/")).name
+    with tempfile.TemporaryDirectory() as tmp:
+        local = Path(tmp) / "job.gcode"
+        got = fetch_file(build, secret, body.path, local, printer.MAX_GCODE_BYTES)
+        if not got.ok:
+            raise HTTPException(status_code=502, detail=f"could not read {body.path} on {build.name}: {got.error}")
         try:
-            result = printer.run_action(pspec, action, body.file)
+            result = printer.upload(pspec, local, body.file or name)
         except (printer.PrinterError, OSError, ValueError) as exc:
-            if action != "status":
-                done(request, user["id"], spec, "printer", f"printer {action} {body.file}", True, None, str(exc))
+            _printer_done(request, user["id"], spec, "printer", f"printer upload {name}", True, None, str(exc))
             raise _fail(exc) from exc
-        if action != "status":  # status is polled; don't flood the log
-            done(
-                request,
-                user["id"],
-                spec,
-                "printer",
-                f"printer {action} {body.file}".strip(),
-                action in printer.CONFIRM_ACTIONS,
-                result,
-                "",
-            )
-        return {"printer": spec.name, "result": result}
+    _printer_done(request, user["id"], spec, "printer", f"printer upload {name}", True, result, "")
+    return {"printer": spec.name, "result": result}
 
-    @app.post("/api/printer-slice")
-    def printer_slice(body: SliceIn, user: User, request: Request) -> dict[str, Any]:
-        """Slice a model on the build host with OrcaSlicer + CC2 profiles (no printer contact)."""
-        with connect(_db(request)) as conn:
-            _require_exec(conn, user["id"])
-            build, secret = _host(conn, _vault(request), "build", body.build_host_id)
-        try:
-            model = check_remote_path(body.model)
-            outdir = check_remote_path(body.outdir)
-            command = printer.slice_command(build.os, model, body.nozzle, body.process, body.filament, outdir)
-        except (printer.PrinterError, ValueError) as exc:
-            raise _fail(exc) from exc
-        result = _run(build, secret, command)
-        out = _log(request, user["id"], build, "slice", command, False, result, secret)
-        if result.exit_code != 0:
-            raise HTTPException(status_code=502, detail=f"slicing failed: {out[-600:]}")
-        sep = "\\" if build.os == "windows" else "/"
-        return {"host": build.name, "gcode": f"{outdir}{sep}plate_1.gcode", "output": out[-2000:]}
 
-    @app.post("/api/printer-upload")
-    def printer_upload(body: PrintUploadIn, user: User, request: Request) -> dict[str, Any]:
-        """Copy a sliced .gcode from the build host to the printer (does not start it)."""
-        if not body.confirm:
-            raise HTTPException(status_code=400, detail="sending a file to the printer needs confirmation")
-        spec, pspec = printer_spec(request, user["id"], body.target_id)
-        with connect(_db(request)) as conn:
-            build, secret = _host(conn, _vault(request), "build", body.build_host_id)
-        name = Path(body.path.replace("\\", "/")).name
-        with tempfile.TemporaryDirectory() as tmp:
-            local = Path(tmp) / "job.gcode"
-            got = fetch_file(build, secret, body.path, local, printer.MAX_GCODE_BYTES)
-            if not got.ok:
-                raise HTTPException(status_code=502, detail=f"could not read {body.path} on {build.name}: {got.error}")
-            try:
-                result = printer.upload(pspec, local, body.file or name)
-            except (printer.PrinterError, OSError, ValueError) as exc:
-                done(request, user["id"], spec, "printer", f"printer upload {name}", True, None, str(exc))
-                raise _fail(exc) from exc
-        done(request, user["id"], spec, "printer", f"printer upload {name}", True, result, "")
-        return {"printer": spec.name, "result": result}
+def register_printer_routes(app: FastAPI) -> None:
+    app.include_router(PRINTER)
 
 
 class PartSliceIn(BaseModel):

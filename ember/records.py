@@ -20,6 +20,7 @@ SHARED_BY_DEFAULT = frozenset({"equipment", "item", "place", "service"})
 FIELDS = {"name": 80, "aliases": 200, "qty": 40, "location": 80, "details": 600}
 MAX_RECORDS = 5_000
 MAX_LINKS = 20
+MAX_CHANGES_PER_RECORD = 200  # older ones can no longer be undone
 LOOKUP_CHARS = 1_400  # for a 4k window; grows with the window
 HEADER = (
     "Saved records that match this message, from this household's database. "
@@ -156,6 +157,11 @@ def _log(conn: sqlite3.Connection, record_id: int, user_id: int, action: str, be
     conn.execute(
         "INSERT INTO record_log(record_id, user_id, action, before, at) VALUES (?, ?, ?, ?, ?)",
         (record_id, user_id, action, json.dumps(before) if before else "", now()),
+    )
+    conn.execute(
+        "DELETE FROM record_log WHERE record_id = ? AND id NOT IN "
+        "(SELECT id FROM record_log WHERE record_id = ? ORDER BY id DESC LIMIT ?)",
+        (record_id, record_id, MAX_CHANGES_PER_RECORD),
     )
 
 

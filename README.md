@@ -513,7 +513,9 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 - **Commands** run through argument lists (never `shell=True`) and are gated by the master switch, the user's permission, the risk checks and Confirm cards, with timeouts and output limits. SSH host keys are trusted on first use, and a changed key is refused.
 - **Service:** runs as your user (`systemd --user`) with a private file mask. `NoNewPrivileges` is off so an approved Investigate `sudo -S` can run. The process is still not root.
 - **Investigate passwords** typed in a chat are kept in memory for that chat only. They are not written to the database, the log, or disk, and they are removed from the stored transcript. The first offer in a chat is refused.
-- **No secrets in the repo.** Coding rules are in `.cursor/rules/` (NASA Power of 10, SEI CERT, Bandit).
+- **No secrets in the repo.** Coding rules are in `.cursor/rules/` (NASA Power of 10, SEI CERT, Bandit). `scripts/lint.sh` and `tests/test_rules.py` check them.
+- **Limits:** 50 accounts, 5,000 chats per login, 200 undo steps per record. Every text check has a limit, so one odd message can't hold up the server.
+- **Known exceptions to the rules** (kept in the risk register on the project board): open sign-up on the home LAN (RISK-026), and Ollama and Qdrant reachable from the LAN (RISK-002).
 
 ## 16. ColdBoot
 
@@ -649,6 +651,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 ```bash
 EMBER_DEV=1 ./install.sh
 .venv/bin/python -m pytest -q
+scripts/lint.sh            # every check below, plus shellcheck, ESLint, pip-audit and npm audit
 .venv/bin/ruff check . && .venv/bin/mypy ember coldboot/cbmodels.py coldboot/projects_cache.py
 .venv/bin/bandit -q -c pyproject.toml -r ember coldboot scripts
 .venv/bin/shellcheck -x coldboot.sh install.sh bin/ember coldboot/buildhost/install-buildhost.sh scripts/*.sh

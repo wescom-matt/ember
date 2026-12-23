@@ -19,8 +19,12 @@ USABLE_LITHIUM = 0.8
 SUN_HOURS = 4.0
 SOLAR_EFFICIENCY = 0.75
 MAX_RESULTS = 4
+MAX_QUESTION = 4_000  # characters read for a sum
+MAX_DEPTH = 60  # nested brackets and signs
 
-_NUM = r"(\d+(?:,\d{3})*(?:\.\d+)?)"
+# Every repeat has a limit and a number is tried once, from its first digit: a message made of
+# thousands of digits must not hold up the server.
+_NUM = r"(?<!\d)(\d{1,12}(?:,\d{3}){0,6}(?:\.\d{1,9})?)"
 _WATTS = re.compile(_NUM + r"[\s-]*(kw|kilowatts?|w|watts?)\b", re.IGNORECASE)
 _GEAR = re.compile(_NUM + r"[\s-]*(?:kw|kilowatts?|w|watts?)[\s-]+(?:inverter|solar|panels?|generator|charger)\b",
                    re.IGNORECASE)  # a rating of the equipment, not the load on it
@@ -47,13 +51,16 @@ def _show(value: float) -> str:
     return f"{value:,.0f}" if abs(value) >= 1000 else f"{value:.4g}"
 
 
-def _walk(node: ast.AST) -> float:
+def _walk(node: ast.AST, depth: int = 0) -> float:
+    """Recursion is bounded: at most MAX_DEPTH levels, on an expression of at most 120 characters."""
+    if depth > MAX_DEPTH:
+        raise ValueError("too deeply nested")
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
         return float(node.value)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
-        return float(_OPS[type(node.op)](_walk(node.operand)))
+        return float(_OPS[type(node.op)](_walk(node.operand, depth + 1)))
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
-        left, right = _walk(node.left), _walk(node.right)
+        left, right = _walk(node.left, depth + 1), _walk(node.right, depth + 1)
         if isinstance(node.op, ast.Pow) and (abs(right) > 12 or abs(left) > 1e6):
             raise ValueError("too large")
         return float(_OPS[type(node.op)](left, right))
@@ -62,7 +69,10 @@ def _walk(node: ast.AST) -> float:
 
 def arithmetic(question: str) -> str:
     """Only a message that is nothing but a sum: dates, part numbers and prose are left alone."""
-    match = _ASK.match(question or "")
+    question = (question or "").strip()
+    if len(question) > 200:  # the sum itself may be 120 at most
+        return ""
+    match = _ASK.match(question)
     if not match or len(match.group(1)) > 120:
         return ""
     body = match.group(1)
@@ -221,6 +231,7 @@ def _current(question: str) -> list[str]:
 
 def work(question: str, previous: str, records: list[dict[str, Any]]) -> list[str]:
     """Results for this message, or nothing when it asks for no sum Ember knows."""
+    question, previous = question[:MAX_QUESTION], previous[:MAX_QUESTION]
     found = _recharge(question, records) or _runtime(question, previous, records)
     found = found or _inverter(question, records) or _current(question)
     if not found:

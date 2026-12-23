@@ -29,12 +29,11 @@ DEGENERATE_RETRY = (
     "Answer in plain text and continue the current task."
 )
 _NUM = re.compile(r"^\d{1,2}$")
-_PUNCT = re.compile(r"[?.!,]+$")
 
 
 def normalize(text: str) -> str:
     cleaned = " ".join((text or "").strip().lower().split())
-    return _PUNCT.sub("", cleaned).strip()
+    return cleaned.rstrip("?.!,").strip()
 
 
 def is_greeting(text: str) -> bool:

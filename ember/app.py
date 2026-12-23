@@ -8,7 +8,7 @@ import sqlite3
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field
@@ -169,166 +169,185 @@ def register_auth_routes(app: FastAPI) -> None:
         return {"ok": True}
 
 
-def register_chat_routes(app: FastAPI) -> None:
-    @app.get("/api/models")
-    def models(user: User, request: Request) -> dict[str, Any]:
-        settings: Settings = request.app.state.settings
-        try:
-            items = ollama.list_models(settings.ollama_url)
-        except RuntimeError as exc:
-            LOG.warning("ollama model list failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Ollama is not responding") from exc
-        names = {m["name"] for m in items}
-        default = ollama.normalize_model(settings.default_model, names) or (items[0]["name"] if items else "")
-        return {"models": ollama.enrich_models(settings.ollama_url, items), "default": default}
+CHAT = APIRouter()
 
-    @app.get("/api/status")
-    def status(user: User, request: Request) -> dict[str, Any]:
-        loaded = ollama.loaded_models(request.app.state.settings.ollama_url)
-        return {"ollama": loaded is not None, "loaded": loaded or []}
 
-    @app.get("/api/kbs")
-    def kbs(user: User, request: Request) -> dict[str, Any]:
-        return {"kbs": describe(request.app.state.kbs), "default": "nomad"}
+@CHAT.get("/api/models")
+def models(user: User, request: Request) -> dict[str, Any]:
+    settings: Settings = request.app.state.settings
+    try:
+        items = ollama.list_models(settings.ollama_url)
+    except RuntimeError as exc:
+        LOG.warning("ollama model list failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Ollama is not responding") from exc
+    names = {m["name"] for m in items}
+    default = ollama.normalize_model(settings.default_model, names) or (items[0]["name"] if items else "")
+    return {"models": ollama.enrich_models(settings.ollama_url, items), "default": default}
 
-    @app.get("/api/conversations")
-    def list_conversations(user: User, request: Request, q: str = "") -> dict[str, Any]:
-        term = " ".join(q.split())[: config.MAX_SEARCH_CHARS]
-        sql = "SELECT id, title, model, kb, updated_at FROM conversations c WHERE user_id = ?"
-        args: list[Any] = [user["id"]]
-        if term:
-            sql += (
-                " AND (title LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM messages m"
-                " WHERE m.conversation_id = c.id AND m.content LIKE ? ESCAPE '\\'))"
-            )
-            args += [_like(term), _like(term)]
-        sql += " ORDER BY updated_at DESC LIMIT ?"
-        args.append(config.MAX_CONVERSATIONS_LIST)
-        with connect(_db(request)) as conn:
-            rows = conn.execute(sql, args).fetchall()
-        return {"conversations": [dict(r) for r in rows]}
 
-    @app.post("/api/conversations")
-    def new_conversation(body: ConversationIn, user: User, request: Request) -> dict[str, Any]:
-        _check_kb(request, body.kb)
-        model = body.model or request.app.state.settings.default_model
-        t = now()
-        with connect(_db(request)) as conn:
-            cur = conn.execute(
-                "INSERT INTO conversations(user_id, title, model, kb, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (user["id"], "New chat", model, body.kb, t, t),
-            )
-            conv_id = int(cur.lastrowid or 0)
-            conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx or 0, conv_id))
-        return {"id": conv_id, "title": "New chat", "model": model, "kb": body.kb, "updated_at": t}
+@CHAT.get("/api/status")
+def status(user: User, request: Request) -> dict[str, Any]:
+    loaded = ollama.loaded_models(request.app.state.settings.ollama_url)
+    return {"ollama": loaded is not None, "loaded": loaded or []}
 
-    @app.get("/api/conversations/{conv_id}")
-    def get_conversation(conv_id: int, user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            conv = _own_conversation(conn, conv_id, user["id"])
-            rows = conn.execute(
-                "SELECT id, role, content, thinking, sources, model, created_at FROM messages "
-                "WHERE conversation_id = ? ORDER BY id LIMIT ?",
-                (conv_id, config.MAX_MESSAGES_PER_CONVERSATION),
-            ).fetchall()
-            pics = images.list_for_messages(conn, [int(r["id"]) for r in rows])
-            actions = list_actions(conn, conv_id)
-            waiting = offers.listing(conn, user["id"], conv_id)
-        messages = []
-        for r in rows:
-            item = dict(r)
-            item["sources"] = json.loads(r["sources"] or "[]")
-            item["images"] = pics.get(int(r["id"]), [])
-            messages.append(item)
-        conv_out = dict(conv)
-        conv_out["busy"] = GATE.is_busy(conv_id)
-        return {"conversation": conv_out, "messages": messages, "actions": actions, "offers": waiting}
 
-    @app.patch("/api/conversations/{conv_id}")
-    def patch_conversation(conv_id: int, body: ConversationPatch, user: User, request: Request) -> dict[str, Any]:
-        if body.kb is not None:
-            _check_kb(request, body.kb)
-        with connect(_db(request)) as conn:
-            conv = _own_conversation(conn, conv_id, user["id"])
-            title = body.title.strip() if body.title else conv["title"]
-            exec_on = conv["exec_on"] if body.exec_on is None else int(body.exec_on)
-            target_id = conv["target_id"] if body.target_id is None else body.target_id
-            host_pin = conv["host_pin"] if body.host_pin is None else (body.host_pin.strip() or "auto")[:40]
-            conn.execute(
-                "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, host_pin = ? "
-                "WHERE id = ?",
-                (title or conv["title"], body.model or conv["model"], body.kb or conv["kb"],
-                 exec_on, target_id, host_pin, conv_id),
-            )
-            if body.ctx is not None:
-                conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
-        return {"ok": True}
+@CHAT.get("/api/kbs")
+def kbs(user: User, request: Request) -> dict[str, Any]:
+    return {"kbs": describe(request.app.state.kbs), "default": "nomad"}
 
-    @app.delete("/api/conversations/{conv_id}")
-    def delete_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
-        settings: Settings = request.app.state.settings
-        with connect(_db(request)) as conn:
-            _own_conversation(conn, conv_id, user["id"])
-            images.delete_conversation_files(conn, settings.data_dir, conv_id)
-            conn.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
-        credmem.drop_chat(conv_id)
-        return {"ok": True}
 
-    @app.post("/api/conversations/{conv_id}/stop")
-    def stop_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
-        with connect(_db(request)) as conn:
-            _own_conversation(conn, conv_id, user["id"])
-        stopped = GATE.stop(conv_id)
-        return {"ok": True, "stopped": stopped}
-
-    @app.get("/api/conversations/{conv_id}/images/{image_id}")
-    def get_chat_image(conv_id: int, image_id: int, user: User, request: Request) -> FileResponse:
-        settings: Settings = request.app.state.settings
-        with connect(_db(request)) as conn:
-            _own_conversation(conn, conv_id, user["id"])
-            found = images.file_for_image(conn, settings.data_dir, conv_id, user["id"], image_id)
-        if found is None:
-            raise HTTPException(status_code=404, detail="image not found")
-        path, mime = found
-        return FileResponse(path, media_type=mime, headers={"Cache-Control": "private, max-age=3600"})
-
-    @app.post("/api/conversations/{conv_id}/messages")
-    async def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
-        uploads = [img.model_dump() for img in body.images]
-        try:
-            records = images.decode_uploads(uploads)
-            content = clean_message(body.content, allow_empty=bool(records))
-        except (ValueError, images.ImageError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if not content and not records:
-            raise HTTPException(status_code=400, detail="type a message first")
-        if not content:
-            content = "[image]"
-        kb = _check_kb(request, body.kb)
-        model = _check_model(request, body.model)
-        settings: Settings = request.app.state.settings
-        vision = _sees(settings.ollama_url, model)
-        if records and not vision:
-            raise HTTPException(status_code=400, detail=images.VISION_HINT)
-        think = body.think and _thinks(settings.ollama_url, model)
-        if body.project and not any(p["name"] == body.project for p in projects.load(settings.data_dir)):
-            raise HTTPException(status_code=400, detail="unknown project")
-        if body.investigate and body.exec:
-            raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
-        begin_or_409(conv_id)
-        try:
-            if body.ctx is not None:
-                with connect(_db(request)) as conn:
-                    _own_conversation(conn, conv_id, user["id"])
-                    conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
-            stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
-        except Exception:
-            GATE.release(conv_id)
-            raise
-        return StreamingResponse(
-            pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+@CHAT.get("/api/conversations")
+def list_conversations(user: User, request: Request, q: str = "") -> dict[str, Any]:
+    term = " ".join(q.split())[: config.MAX_SEARCH_CHARS]
+    sql = "SELECT id, title, model, kb, updated_at FROM conversations c WHERE user_id = ?"
+    args: list[Any] = [user["id"]]
+    if term:
+        sql += (
+            " AND (title LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM messages m"
+            " WHERE m.conversation_id = c.id AND m.content LIKE ? ESCAPE '\\'))"
         )
+        args += [_like(term), _like(term)]
+    sql += " ORDER BY updated_at DESC LIMIT ?"
+    args.append(config.MAX_CONVERSATIONS_LIST)
+    with connect(_db(request)) as conn:
+        rows = conn.execute(sql, args).fetchall()
+    return {"conversations": [dict(r) for r in rows]}
+
+
+@CHAT.post("/api/conversations")
+def new_conversation(body: ConversationIn, user: User, request: Request) -> dict[str, Any]:
+    _check_kb(request, body.kb)
+    model = body.model or request.app.state.settings.default_model
+    t = now()
+    with connect(_db(request)) as conn:
+        held = conn.execute("SELECT COUNT(*) FROM conversations WHERE user_id = ?", (user["id"],)).fetchone()[0]
+        if held >= config.MAX_CONVERSATIONS_PER_USER:
+            raise HTTPException(status_code=400, detail="too many chats; delete some old ones first")
+        cur = conn.execute(
+            "INSERT INTO conversations(user_id, title, model, kb, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (user["id"], "New chat", model, body.kb, t, t),
+        )
+        conv_id = int(cur.lastrowid or 0)
+        conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx or 0, conv_id))
+    return {"id": conv_id, "title": "New chat", "model": model, "kb": body.kb, "updated_at": t}
+
+
+@CHAT.get("/api/conversations/{conv_id}")
+def get_conversation(conv_id: int, user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        conv = _own_conversation(conn, conv_id, user["id"])
+        rows = conn.execute(
+            "SELECT id, role, content, thinking, sources, model, created_at FROM messages "
+            "WHERE conversation_id = ? ORDER BY id LIMIT ?",
+            (conv_id, config.MAX_MESSAGES_PER_CONVERSATION),
+        ).fetchall()
+        pics = images.list_for_messages(conn, [int(r["id"]) for r in rows])
+        actions = list_actions(conn, conv_id)
+        waiting = offers.listing(conn, user["id"], conv_id)
+    messages = []
+    for r in rows:
+        item = dict(r)
+        item["sources"] = json.loads(r["sources"] or "[]")
+        item["images"] = pics.get(int(r["id"]), [])
+        messages.append(item)
+    conv_out = dict(conv)
+    conv_out["busy"] = GATE.is_busy(conv_id)
+    return {"conversation": conv_out, "messages": messages, "actions": actions, "offers": waiting}
+
+
+@CHAT.patch("/api/conversations/{conv_id}")
+def patch_conversation(conv_id: int, body: ConversationPatch, user: User, request: Request) -> dict[str, Any]:
+    if body.kb is not None:
+        _check_kb(request, body.kb)
+    with connect(_db(request)) as conn:
+        conv = _own_conversation(conn, conv_id, user["id"])
+        title = body.title.strip() if body.title else conv["title"]
+        exec_on = conv["exec_on"] if body.exec_on is None else int(body.exec_on)
+        target_id = conv["target_id"] if body.target_id is None else body.target_id
+        host_pin = conv["host_pin"] if body.host_pin is None else (body.host_pin.strip() or "auto")[:40]
+        conn.execute(
+            "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, host_pin = ? "
+            "WHERE id = ?",
+            (title or conv["title"], body.model or conv["model"], body.kb or conv["kb"],
+             exec_on, target_id, host_pin, conv_id),
+        )
+        if body.ctx is not None:
+            conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
+    return {"ok": True}
+
+
+@CHAT.delete("/api/conversations/{conv_id}")
+def delete_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
+    settings: Settings = request.app.state.settings
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+        images.delete_conversation_files(conn, settings.data_dir, conv_id)
+        conn.execute("DELETE FROM conversations WHERE id = ?", (conv_id,))
+    credmem.drop_chat(conv_id)
+    return {"ok": True}
+
+
+@CHAT.post("/api/conversations/{conv_id}/stop")
+def stop_conversation(conv_id: int, user: User, request: Request) -> dict[str, bool]:
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+    stopped = GATE.stop(conv_id)
+    return {"ok": True, "stopped": stopped}
+
+
+@CHAT.get("/api/conversations/{conv_id}/images/{image_id}")
+def get_chat_image(conv_id: int, image_id: int, user: User, request: Request) -> FileResponse:
+    settings: Settings = request.app.state.settings
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+        found = images.file_for_image(conn, settings.data_dir, conv_id, user["id"], image_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="image not found")
+    path, mime = found
+    return FileResponse(path, media_type=mime, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@CHAT.post("/api/conversations/{conv_id}/messages")
+def send_message(conv_id: int, body: MessageIn, user: User, request: Request) -> StreamingResponse:
+    uploads = [img.model_dump() for img in body.images]
+    try:
+        records = images.decode_uploads(uploads)
+        content = clean_message(body.content, allow_empty=bool(records))
+    except (ValueError, images.ImageError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not content and not records:
+        raise HTTPException(status_code=400, detail="type a message first")
+    if not content:
+        content = "[image]"
+    kb = _check_kb(request, body.kb)
+    model = _check_model(request, body.model)
+    settings: Settings = request.app.state.settings
+    vision = _sees(settings.ollama_url, model)
+    if records and not vision:
+        raise HTTPException(status_code=400, detail=images.VISION_HINT)
+    think = body.think and _thinks(settings.ollama_url, model)
+    if body.project and not any(p["name"] == body.project for p in projects.load(settings.data_dir)):
+        raise HTTPException(status_code=400, detail="unknown project")
+    if body.investigate and body.exec:
+        raise HTTPException(status_code=400, detail="turn off Commands, or turn off Investigate")
+    begin_or_409(conv_id)
+    try:
+        if body.ctx is not None:
+            with connect(_db(request)) as conn:
+                _own_conversation(conn, conv_id, user["id"])
+                conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
+        stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
+    except Exception:
+        GATE.release(conv_id)
+        raise
+    return StreamingResponse(
+        pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+    )
+
+
+def register_chat_routes(app: FastAPI) -> None:
+    app.include_router(CHAT)
 
 
 def _start_turn(

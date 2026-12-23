@@ -13,3 +13,4 @@ __pycache__/
 *.key
 *.bak-pre-*
 preview-out/
+node_modules/

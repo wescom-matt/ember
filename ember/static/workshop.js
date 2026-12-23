@@ -152,7 +152,7 @@
   }
   async function prAction(action) {
     var needs = { start: 1, resume: 1, cancel: 1 }[action];
-    var file = action === "start" ? ($("pr-file").value.trim() || ws.lastGcode.split(/[\/\\]/).pop()) : "";
+    var file = action === "start" ? ($("pr-file").value.trim() || ws.lastGcode.split(/[/\\]/).pop()) : "";
     if (needs && !window.confirm((action === "start" ? "Start printing " + file : action.charAt(0).toUpperCase() + action.slice(1) + " the print") + " on the printer?\nCheck the bed is clear and the right filament is loaded.")) return;
     await run(api("POST", "/api/printer/" + action, prBody({ file: file, confirm: !!needs })));
     await prStatus();
@@ -167,7 +167,7 @@
     $("pr-send").classList.remove("hidden");
   }
   async function prSend() {
-    var name = ws.lastGcode.split(/[\/\\]/).slice(-3).join("-").replace(/[^A-Za-z0-9._-]/g, "_");
+    var name = ws.lastGcode.split(/[/\\]/).slice(-3).join("-").replace(/[^A-Za-z0-9._-]/g, "_");
     if (!name.toLowerCase().endsWith(".gcode")) name += ".gcode";
     if (!window.confirm("Send " + ws.lastGcode + " to the printer as " + name + "? (It will not start yet.)")) return;
     await run(api("POST", "/api/printer-upload", prBody({ build_host_id: ws.lastBuild || 0, path: ws.lastGcode, file: name, confirm: true })));

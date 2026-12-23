@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ember.calc import INVERTER_EFFICIENCY, _number, _show, _watts
+from ember.calc import INVERTER_EFFICIENCY, MAX_QUESTION, _number, _show, _watts
 
 # AWG: (amps it may carry, ohms per 1000 ft), thinnest first
 WIRE: dict[str, tuple[float, float]] = {
@@ -20,15 +20,16 @@ FUSES = (3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 1
 CONTINUOUS = 1.25  # a load left on is sized at 125 %
 MAX_DROP = 0.03
 
-_AMPS = re.compile(r"(\d+(?:,\d{3})*(?:\.\d+)?)[\s-]*(?:(?-i:A)\b|amps?\b|amperes?\b)(?![\s-]*hours?)", re.IGNORECASE)
+_AMPS = re.compile(r"(?<!\d)(\d{1,12}(?:,\d{3}){0,6}(?:\.\d{1,9})?)"
+                   r"[\s-]*(?:(?-i:A)\b|amps?\b|amperes?\b)(?![\s-]*hours?)", re.IGNORECASE)
 _SIZE = r"([1-4]/0|0000|000|00|\d{1,2})"
 _GAUGE = re.compile(rf"(?<![\d./]){_SIZE}[\s-]*(?:awg|gauge|ga\b)|\bawg[\s-]*{_SIZE}(?![\d/])", re.IGNORECASE)
 _CABLE = re.compile(r"(?<![\d./])(14|12|10|8|6)/[234][\s-]*(?:wire|cable|romex|nm)\b", re.IGNORECASE)  # "12/2 wire"
 _CIRCUIT = re.compile(r"\b(breaker|circuit|outlet|receptacle)\b", re.IGNORECASE)
 _WIRING = re.compile(r"\b(wire|wiring|cable|gauge|awg|fuse|breaker)\b", re.IGNORECASE)
 _RATING = re.compile(r"\b(rated|ratings?|ampacity|capacity|derat\w*|good for|handles?)\b", re.IGNORECASE)
-_LENGTH = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(feet|foot|ft|meters?|metres?|m)\b", re.IGNORECASE)
-_VOLTS = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(?:v|volts?|vdc|vac)\b", re.IGNORECASE)
+_LENGTH = re.compile(r"(?<!\d)(\d{1,12}(?:\.\d{1,9})?)[\s-]*(feet|foot|ft|meters?|metres?|m)\b", re.IGNORECASE)
+_VOLTS = re.compile(r"(?<!\d)(\d{1,12}(?:\.\d{1,9})?)[\s-]*(?:v|volts?|vdc|vac)\b", re.IGNORECASE)
 
 
 def _gauges(text: str) -> list[str]:
@@ -64,7 +65,8 @@ def smallest_wire(amps: float, feet: float = 0.0, volts: float = 0.0, margin: fl
 
 def advise(question: str) -> list[str]:
     """Figures for a wiring question that states its load."""
-    if not _WIRING.search(question or ""):
+    question = (question or "")[:MAX_QUESTION]
+    if not _WIRING.search(question):
         return []
     amps, volts = _load(question)
     named = _gauges(question)[:2]

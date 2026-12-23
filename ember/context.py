@@ -171,6 +171,28 @@ def add_reference(messages: list[dict[str, Any]], blocks: list[str]) -> None:
         messages[-1] = {**messages[-1], "content": with_reference(str(messages[-1].get("content") or ""), blocks)}
 
 
+def _earlier_question(conn: sqlite3.Connection, conv_id: int) -> str:
+    row = conn.execute(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET 1",
+        (conv_id,),
+    ).fetchone()
+    return str(row["content"]) if row else ""
+
+
+def _find_code(
+    data_dir: Path, ollama_url: str, project: str, question: str, room: int, notices: list[str]
+) -> list[dict[str, Any]]:
+    if not project:
+        return []
+    if code_index.refresh_async(data_dir, ollama_url, project):
+        notices.append(f"Indexing {project}'s code in the background; code search improves when it's done.")
+    try:
+        return code_index.search(data_dir, ollama_url, project, question, room)
+    except (RuntimeError, OSError, sqlite3.Error) as exc:
+        LOG.warning("code search failed: %s", exc)
+        return []
+
+
 def prepare(
     db_path: Path,
     data_dir: Path,
@@ -184,50 +206,31 @@ def prepare(
 ) -> Prepared:
     window = ollama.resolve_num_ctx(ollama_url, model)
     plan = budget.plan(model, window)
+    refs_room = plan.chars("refs")
+    mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
+    notices: list[str] = []
     with connect(db_path) as conn:
         scratch = taskstate.render_for(conn, conv_id)
         state = taskstate.load(conn, conv_id)
-        mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
         mem = memory.for_conversation(conn, conv_id, mem_room)
         mem_left = memory.left_out(conn, conv_id, mem_room)
-        prior = ""
-        last = conn.execute(
-            "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
-            "ORDER BY id DESC LIMIT 1 OFFSET 1",
-            (conv_id,),
-        ).fetchone()
-        if last:
-            prior = str(last["content"])
+        prior = _earlier_question(conn, conv_id)
+        found, names = records.for_turn(conn, conv_id, question, prior,
+                                        min(budget.scale(records.LOOKUP_CHARS, window), refs_room // 2))
+        results = [*wiring.advise(question), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
+        offer_note = offers.note(conn, conv_id)
     anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
     system = pin_system(budget.fit(system, plan.chars("system")), mem)  # memory has its own limit
     live = budget.fit("\n\n".join(p for p in (scratch, anchor) if p), plan.chars("system") // 2)
-    note_text = ""
-    if project:
-        note_text = budget.fit(notes.get(data_dir, project)["text"], plan.chars("notes"))
-    notices: list[str] = []
-    refs_room = plan.chars("refs")
-    with connect(db_path) as conn:
-        found, names = records.for_turn(conn, conv_id, question, prior,
-                                        min(budget.scale(records.LOOKUP_CHARS, window), refs_room // 2))
+    note_text = budget.fit(notes.get(data_dir, project)["text"], plan.chars("notes")) if project else ""
     if names:
         notices.append(f"Checked records: {', '.join(names[:8])}{'…' if len(names) > 8 else ''}")
     refs_room -= len(found)
     if mem_left:
         notices.append(f"{mem_left} memory note(s) did not fit at this context size and were not sent.")
-    with connect(db_path) as conn:
-        results = [*wiring.advise(question), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
-        offer_note = offers.note(conn, conv_id)
     notices.extend(f"Calculated by Ember: {r}" for r in results)
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
-    chunks: list[dict[str, Any]] = []
-    if project:
-        started = code_index.refresh_async(data_dir, ollama_url, project)
-        if started:
-            notices.append(f"Indexing {project}'s code in the background; code search improves when it's done.")
-        try:
-            chunks = code_index.search(data_dir, ollama_url, project, question, refs_room - len(kb_text))
-        except (RuntimeError, OSError, sqlite3.Error) as exc:
-            LOG.warning("code search failed: %s", exc)
+    chunks = _find_code(data_dir, ollama_url, project, question, refs_room - len(kb_text), notices)
     code_text = code_index.format_chunks(chunks)
     summary, past, did = history(db_path, ollama_url, model, conv_id, plan.chars("history"), window)
     parts = [system]

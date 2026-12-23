@@ -163,69 +163,27 @@ class Cache:
         req.write_bytes(res.stdout)
         for plat, (uv_plat, tags) in PLATFORMS.items():
             lock = req.with_suffix(f".{plat}.lock")
-            if not self.run(
-                [
-                    self.uv,
-                    "pip",
-                    "compile",
-                    "-q",
-                    "--python-version",
-                    PY,
-                    "--python-platform",
-                    uv_plat,
-                    "--no-header",
-                    "--no-annotate",
-                    str(req),
-                    "-o",
-                    str(lock),
-                ]
-            ):
+            if not self.run([
+                self.uv, "pip", "compile", "-q", "--python-version", PY, "--python-platform", uv_plat,
+                "--no-header", "--no-annotate", str(req), "-o", str(lock),
+            ]):
                 continue
-            plat_args = [a for t in tags for a in ("--platform", t)]
-            ok = self.run(
-                [
-                    self.python,
-                    "-m",
-                    "pip",
-                    "download",
-                    "-q",
-                    "--no-deps",
-                    "--only-binary=:all:",
-                    "--python-version",
-                    PY,
-                    "--implementation",
-                    "cp",
-                    *plat_args,
-                    "-r",
-                    str(lock),
-                    "-d",
-                    str(self.dest / "projects" / "wheels" / plat),
-                ]
-            )
-            if not ok:  # fall back to one package at a time so one sdist-only package does not block the rest
-                for line in lock.read_text().splitlines():
-                    if line and not line.startswith(("#", " ")):
-                        self.run(
-                            [
-                                self.python,
-                                "-m",
-                                "pip",
-                                "download",
-                                "-q",
-                                "--no-deps",
-                                "--python-version",
-                                PY,
-                                "--implementation",
-                                "cp",
-                                *plat_args,
-                                line.split(";")[0].strip(),
-                                "-d",
-                                str(self.dest / "projects" / "wheels" / plat),
-                            ]
-                        )
+            self.download_wheels(lock, plat, tags)
             shutil.copy2(lock, self.dest / "projects" / "wheels" / f"{proj['name']}-{lock.name.split('-', 1)[1]}")
         self.manifest["wheels"].setdefault(proj["name"], []).append(req_path)
         print(f"  ok    {proj['name']}: wheels for {req_path} (Linux + Windows, Python {PY})")
+
+    def download_wheels(self, lock: Path, plat: str, tags: Any) -> None:
+        plat_args = [a for t in tags for a in ("--platform", t)]
+        base = [self.python, "-m", "pip", "download", "-q", "--no-deps"]
+        target = ["--python-version", PY, "--implementation", "cp", *plat_args]
+        dest = ["-d", str(self.dest / "projects" / "wheels" / plat)]
+        if self.run([*base, "--only-binary=:all:", *target, "-r", str(lock), *dest]):
+            return
+        # fall back to one package at a time so one sdist-only package does not block the rest
+        for line in lock.read_text().splitlines():
+            if line and not line.startswith(("#", " ")):
+                self.run([*base, *target, line.split(";")[0].strip(), *dest])
 
     # ---- npm ----
     def node_bin(self) -> Path | None:

@@ -50,7 +50,7 @@ class Det:
 def frames(stream: BinaryIO) -> Iterator[tuple[int, bytes]]:
     """Yield (frame_number, tlv_bytes) for each complete frame."""
     buf = b""
-    while True:
+    while True:  # ends at end of file; a live port waits with the serial timeout
         chunk = stream.read(4096)
         if not chunk:
             return

@@ -87,6 +87,7 @@ pipeline {
             .venv/bin/pip install --require-hashes -r requirements.txt
             .venv/bin/pip install --require-hashes -r requirements-dev.txt
             .venv/bin/ruff check .
+            .venv/bin/mypy ember
             .venv/bin/bandit -q -r ember -c pyproject.toml
             .venv/bin/pytest
           '''

@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -262,71 +262,80 @@ def _decide_run(body: DecideIn) -> tuple[bool, str]:
     return bool(body.run), ""
 
 
-def register_user_exec_routes(app: FastAPI) -> None:
-    @app.get("/api/targets")
-    def user_targets(user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            caps = tools.capabilities(conn, user["id"])
-            items = targets.list_targets(conn, enabled_only=True) if caps["can_exec"] else []
-            active = {r: roles.global_active(conn, r) for r in roles.ACTIVE_ROLES}
-            pills = hostpick.pill_choices(conn) if caps["can_exec"] else [{"id": "auto", "label": "Auto"}]
-        public = [{k: t[k] for k in ("id", "name", "kind", "os", "host", "roles")} for t in items]
-        return {"targets": public, "active": active, "hosts": pills, **caps}
+USER_EXEC = APIRouter()
 
-    @app.get("/api/conversations/{conv_id}/hosts")
-    def chat_hosts(conv_id: int, user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            _own_conversation(conn, conv_id, user["id"])
-            return {"hosts": roles.chat_hosts(conn, conv_id)}
 
-    @app.put("/api/conversations/{conv_id}/hosts")
-    def set_chat_hosts(conv_id: int, body: ActiveIn, user: User, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            _own_conversation(conn, conv_id, user["id"])
-            if not tools.user_can_exec(conn, user["id"]):
-                raise HTTPException(status_code=403, detail="you can't run commands")
-            try:
-                roles.set_chat_host(conn, conv_id, body.role, body.target_id)
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            return {"hosts": roles.chat_hosts(conn, conv_id)}
+@USER_EXEC.get("/api/targets")
+def user_targets(user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        caps = tools.capabilities(conn, user["id"])
+        items = targets.list_targets(conn, enabled_only=True) if caps["can_exec"] else []
+        active = {r: roles.global_active(conn, r) for r in roles.ACTIVE_ROLES}
+        pills = hostpick.pill_choices(conn) if caps["can_exec"] else [{"id": "auto", "label": "Auto"}]
+    public = [{k: t[k] for k in ("id", "name", "kind", "os", "host", "roles")} for t in items]
+    return {"targets": public, "active": active, "hosts": pills, **caps}
 
-    @app.post("/api/actions/{action_id}/decide")
-    async def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
-        settings = request.app.state.settings
-        with connect(_db(request)) as conn:
-            preview = conn.execute(
-                "SELECT a.kind FROM actions a JOIN conversations c ON c.id = a.conversation_id "
-                "WHERE a.id = ? AND a.user_id = ? AND c.user_id = ?",
-                (action_id, user["id"], user["id"]),
-            ).fetchone()
-            if preview is not None and str(preview["kind"] or "") == "investigate":
-                raise HTTPException(status_code=409, detail="this command uses the Investigate buttons")
-            run, edited = _decide_run(body)
-            if run and not tools.exec_allowed(conn, user["id"]):
-                raise HTTPException(status_code=403, detail="command running is turned off")
-            if edited:
-                _check_edit_command(conn, action_id, user["id"], edited)
-            row = _claim_action(conn, action_id, user["id"])
-            _own_conversation(conn, int(row["conversation_id"]), user["id"])
-            model = str(json.loads(row["context"]).get("model") or settings.default_model)
-            think = bool(json.loads(row["context"]).get("think"))
-            audit(conn, user["id"], "command_confirmed" if run else "command_cancelled", f"action={action_id}")
-        ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user["id"],
-                       int(row["conversation_id"]), 0, model, think, int(row["target_id"] or 0))
-        with connect(_db(request)) as conn:
-            after = conn.execute("SELECT after_message_id FROM actions WHERE id = ?", (action_id,)).fetchone()
-        ctx.after_message_id = int(after["after_message_id"])
-        conv_id = ctx.conversation_id
-        begin_or_409(conv_id)
+
+@USER_EXEC.get("/api/conversations/{conv_id}/hosts")
+def chat_hosts(conv_id: int, user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+        return {"hosts": roles.chat_hosts(conn, conv_id)}
+
+
+@USER_EXEC.put("/api/conversations/{conv_id}/hosts")
+def set_chat_hosts(conv_id: int, body: ActiveIn, user: User, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user["id"])
+        if not tools.user_can_exec(conn, user["id"]):
+            raise HTTPException(status_code=403, detail="you can't run commands")
         try:
-            stream = resume(ctx, action_id, run, edited)
-        except Exception:
-            GATE.release(conv_id)
-            raise
-        return StreamingResponse(
-            pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
-        )
+            roles.set_chat_host(conn, conv_id, body.role, body.target_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"hosts": roles.chat_hosts(conn, conv_id)}
+
+
+@USER_EXEC.post("/api/actions/{action_id}/decide")
+def decide(action_id: int, body: DecideIn, user: User, request: Request) -> StreamingResponse:
+    settings = request.app.state.settings
+    with connect(_db(request)) as conn:
+        preview = conn.execute(
+            "SELECT a.kind FROM actions a JOIN conversations c ON c.id = a.conversation_id "
+            "WHERE a.id = ? AND a.user_id = ? AND c.user_id = ?",
+            (action_id, user["id"], user["id"]),
+        ).fetchone()
+        if preview is not None and str(preview["kind"] or "") == "investigate":
+            raise HTTPException(status_code=409, detail="this command uses the Investigate buttons")
+        run, edited = _decide_run(body)
+        if run and not tools.exec_allowed(conn, user["id"]):
+            raise HTTPException(status_code=403, detail="command running is turned off")
+        if edited:
+            _check_edit_command(conn, action_id, user["id"], edited)
+        row = _claim_action(conn, action_id, user["id"])
+        _own_conversation(conn, int(row["conversation_id"]), user["id"])
+        model = str(json.loads(row["context"]).get("model") or settings.default_model)
+        think = bool(json.loads(row["context"]).get("think"))
+        audit(conn, user["id"], "command_confirmed" if run else "command_cancelled", f"action={action_id}")
+    ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user["id"],
+                   int(row["conversation_id"]), 0, model, think, int(row["target_id"] or 0))
+    with connect(_db(request)) as conn:
+        after = conn.execute("SELECT after_message_id FROM actions WHERE id = ?", (action_id,)).fetchone()
+    ctx.after_message_id = int(after["after_message_id"])
+    conv_id = ctx.conversation_id
+    begin_or_409(conv_id)
+    try:
+        stream = resume(ctx, action_id, run, edited)
+    except Exception:
+        GATE.release(conv_id)
+        raise
+    return StreamingResponse(
+        pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+    )
+
+
+def register_user_exec_routes(app: FastAPI) -> None:
+    app.include_router(USER_EXEC)
 
 
 def register_admin_exec_routes(app: FastAPI) -> None:
@@ -384,87 +393,98 @@ def register_admin_exec_routes(app: FastAPI) -> None:
     register_target_routes(app)
 
 
-def register_target_routes(app: FastAPI) -> None:
-    @app.post("/api/admin/targets")
-    def add_target(body: TargetIn, admin: Admin, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            try:
-                target_id = targets.save_target(conn, targets.validate_target(body.model_dump()), None)
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            audit(conn, admin["id"], "target_added", f"id={target_id}")
-        return {"id": target_id}
+TARGETS = APIRouter()
 
-    @app.put("/api/admin/targets/{target_id}")
-    def edit_target(target_id: int, body: TargetIn, admin: Admin, request: Request) -> dict[str, bool]:
-        with connect(_db(request)) as conn:
-            try:
-                targets.save_target(conn, targets.validate_target(body.model_dump()), target_id)
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            audit(conn, admin["id"], "target_changed", f"id={target_id}")
-        return {"ok": True}
 
-    @app.patch("/api/admin/targets/{target_id}")
-    def patch_target(target_id: int, body: TargetPatch, admin: Admin, request: Request) -> dict[str, bool]:
-        with connect(_db(request)) as conn:
-            if not conn.execute("SELECT 1 FROM targets WHERE id = ?", (target_id,)).fetchone():
-                raise HTTPException(status_code=404, detail="no such target")
-            if body.enabled is not None:
-                conn.execute("UPDATE targets SET enabled = ? WHERE id = ?", (int(body.enabled), target_id))
-            if body.reset_fingerprint:
-                conn.execute("UPDATE targets SET host_fingerprint = '' WHERE id = ?", (target_id,))
-            audit(conn, admin["id"], "target_changed", f"id={target_id}")
-        return {"ok": True}
+@TARGETS.post("/api/admin/targets")
+def add_target(body: TargetIn, admin: Admin, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        try:
+            target_id = targets.save_target(conn, targets.validate_target(body.model_dump()), None)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        audit(conn, admin["id"], "target_added", f"id={target_id}")
+    return {"id": target_id}
 
-    @app.delete("/api/admin/targets/{target_id}")
-    def delete_target(target_id: int, admin: Admin, request: Request) -> dict[str, bool]:
-        with connect(_db(request)) as conn:
-            if conn.execute("DELETE FROM targets WHERE id = ?", (target_id,)).rowcount != 1:
-                raise HTTPException(status_code=404, detail="no such target")
-            audit(conn, admin["id"], "target_deleted", f"id={target_id}")
-        return {"ok": True}
 
-    @app.post("/api/admin/targets/{target_id}/test")
-    def test_target(target_id: int, admin: Admin, request: Request) -> dict[str, Any]:
-        with connect(_db(request)) as conn:
-            try:
-                spec, secret = targets.resolve(conn, _vault(request), target_id, for_commands=False)
-            except (ValueError, VaultError) as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if spec.kind == "printer":
-            del secret
-            return _test_printer(spec.host)
-        probe = "Write-Output ember-ok" if spec.os == "windows" else "echo ember-ok"
-        if spec.kind == "local":
-            result = run_local(probe, config.SSH_CONNECT_TIMEOUT_SEC)
-        else:
-            result = run_ssh(spec, secret, probe, config.SSH_CONNECT_TIMEOUT_SEC * 2)
-        text = redact(cap(result.output + (f"\n{result.error}" if result.error else ""), 500),
-                      [secret.value] if secret else [])
+@TARGETS.put("/api/admin/targets/{target_id}")
+def edit_target(target_id: int, body: TargetIn, admin: Admin, request: Request) -> dict[str, bool]:
+    with connect(_db(request)) as conn:
+        try:
+            targets.save_target(conn, targets.validate_target(body.model_dump()), target_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        audit(conn, admin["id"], "target_changed", f"id={target_id}")
+    return {"ok": True}
+
+
+@TARGETS.patch("/api/admin/targets/{target_id}")
+def patch_target(target_id: int, body: TargetPatch, admin: Admin, request: Request) -> dict[str, bool]:
+    with connect(_db(request)) as conn:
+        if not conn.execute("SELECT 1 FROM targets WHERE id = ?", (target_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="no such target")
+        if body.enabled is not None:
+            conn.execute("UPDATE targets SET enabled = ? WHERE id = ?", (int(body.enabled), target_id))
+        if body.reset_fingerprint:
+            conn.execute("UPDATE targets SET host_fingerprint = '' WHERE id = ?", (target_id,))
+        audit(conn, admin["id"], "target_changed", f"id={target_id}")
+    return {"ok": True}
+
+
+@TARGETS.delete("/api/admin/targets/{target_id}")
+def delete_target(target_id: int, admin: Admin, request: Request) -> dict[str, bool]:
+    with connect(_db(request)) as conn:
+        if conn.execute("DELETE FROM targets WHERE id = ?", (target_id,)).rowcount != 1:
+            raise HTTPException(status_code=404, detail="no such target")
+        audit(conn, admin["id"], "target_deleted", f"id={target_id}")
+    return {"ok": True}
+
+
+@TARGETS.post("/api/admin/targets/{target_id}/test")
+def test_target(target_id: int, admin: Admin, request: Request) -> dict[str, Any]:
+    with connect(_db(request)) as conn:
+        try:
+            spec, secret = targets.resolve(conn, _vault(request), target_id, for_commands=False)
+        except (ValueError, VaultError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if spec.kind == "printer":
         del secret
-        with connect(_db(request)) as conn:
-            if result.new_fingerprint:
-                targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
-            audit(conn, admin["id"], "target_tested", f"id={target_id} exit={result.exit_code}")
-            fp = conn.execute("SELECT host_fingerprint FROM targets WHERE id = ?", (target_id,)).fetchone()
-        ok = result.exit_code == 0 and "ember-ok" in result.output
-        return {"ok": ok, "output": text.strip(), "fingerprint": fp["host_fingerprint"] if fp else ""}
+        return _test_printer(spec.host)
+    probe = "Write-Output ember-ok" if spec.os == "windows" else "echo ember-ok"
+    if spec.kind == "local":
+        result = run_local(probe, config.SSH_CONNECT_TIMEOUT_SEC)
+    else:
+        result = run_ssh(spec, secret, probe, config.SSH_CONNECT_TIMEOUT_SEC * 2)
+    text = redact(cap(result.output + (f"\n{result.error}" if result.error else ""), 500),
+                  [secret.value] if secret else [])
+    del secret
+    with connect(_db(request)) as conn:
+        if result.new_fingerprint:
+            targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
+        audit(conn, admin["id"], "target_tested", f"id={target_id} exit={result.exit_code}")
+        fp = conn.execute("SELECT host_fingerprint FROM targets WHERE id = ?", (target_id,)).fetchone()
+    ok = result.exit_code == 0 and "ember-ok" in result.output
+    return {"ok": ok, "output": text.strip(), "fingerprint": fp["host_fingerprint"] if fp else ""}
 
-    @app.get("/api/admin/audit")
-    def audit_log(admin: Admin, request: Request, limit: int = 200) -> dict[str, Any]:
-        n = max(1, min(limit, 1000))
-        with connect(_db(request)) as conn:
-            actions = conn.execute(
-                "SELECT a.id, a.created_at, a.finished_at, u.username, a.target_name, a.kind, a.command, a.risk, "
-                "a.risk_reasons, a.status, a.mode, a.exit_code FROM actions a LEFT JOIN users u ON u.id = a.user_id "
-                "ORDER BY a.id DESC LIMIT ?", (n,),
-            ).fetchall()
-            events = conn.execute(
-                "SELECT e.at, u.username, e.event, e.detail FROM audit e LEFT JOIN users u ON u.id = e.user_id "
-                "ORDER BY e.id DESC LIMIT ?", (n,),
-            ).fetchall()
-        return {"actions": [dict(r) for r in actions], "events": [dict(r) for r in events]}
+
+@TARGETS.get("/api/admin/audit")
+def audit_log(admin: Admin, request: Request, limit: int = 200) -> dict[str, Any]:
+    n = max(1, min(limit, 1000))
+    with connect(_db(request)) as conn:
+        actions = conn.execute(
+            "SELECT a.id, a.created_at, a.finished_at, u.username, a.target_name, a.kind, a.command, a.risk, "
+            "a.risk_reasons, a.status, a.mode, a.exit_code FROM actions a LEFT JOIN users u ON u.id = a.user_id "
+            "ORDER BY a.id DESC LIMIT ?", (n,),
+        ).fetchall()
+        events = conn.execute(
+            "SELECT e.at, u.username, e.event, e.detail FROM audit e LEFT JOIN users u ON u.id = e.user_id "
+            "ORDER BY e.id DESC LIMIT ?", (n,),
+        ).fetchall()
+    return {"actions": [dict(r) for r in actions], "events": [dict(r) for r in events]}
+
+
+def register_target_routes(app: FastAPI) -> None:
+    app.include_router(TARGETS)
 
 
 def _test_printer(host: str) -> dict[str, Any]:

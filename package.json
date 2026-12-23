@@ -1,0 +1,13 @@
+{
+  "name": "ember-lint",
+  "private": true,
+  "description": "Checks for the page scripts only. Nothing here is served or shipped.",
+  "scripts": {
+    "lint": "eslint --max-warnings 0 ember/static"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

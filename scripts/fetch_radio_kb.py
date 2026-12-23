@@ -153,6 +153,20 @@ def sections_for(src: dict[str, str], path: Path) -> list[tuple[str, str]]:
     return html_sections(text)
 
 
+def fetch_all(sources: list[dict[str, Any]], raw: Path, only: str | None, today: str) -> None:
+    for src in sources:
+        if only and src["pack"] != only:
+            continue
+        try:
+            size = download(src, raw)
+        except (OSError, ValueError) as exc:
+            print(f"  ! {src['id']}: {exc} (keeping any older copy)")
+            continue
+        (raw / f"{src['id']}.date").write_text(today)
+        print(f"  ok {src['id']}: {size:,} bytes")
+        time.sleep(1)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rebuild", action="store_true", help="only rebuild the index from saved files")
@@ -164,17 +178,8 @@ def main() -> int:
     raw.mkdir(parents=True, exist_ok=True)
     today = dt.date.today().isoformat()
     sources = all_sources()
-    for src in sources:
-        if args.rebuild or (args.only and src["pack"] != args.only):
-            continue
-        try:
-            size = download(src, raw)
-        except (OSError, ValueError) as exc:
-            print(f"  ! {src['id']}: {exc} (keeping any older copy)")
-            continue
-        (raw / f"{src['id']}.date").write_text(today)
-        print(f"  ok {src['id']}: {size:,} bytes")
-        time.sleep(1)
+    if not args.rebuild:
+        fetch_all(sources, raw, args.only, today)
     tle_dir = kb / "tle"
     tle_dir.mkdir(exist_ok=True)
     tmp = index_path(data_dir).with_suffix(".tmp")

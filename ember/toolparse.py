@@ -14,6 +14,7 @@ RETRY_HINT = (
 DROPPED_NOTICE = "_(dropped a malformed tool call; no command was run)_"
 _JSON_OBJ = re.compile(r"\{.*\}", re.DOTALL)
 _MAX_SCAN = 80_000
+_MAX_UNMATCHED = 200  # opening braces with no end; past this the rest is kept as it is
 
 
 def parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -45,7 +46,7 @@ def calls_from_text(text: str) -> list[dict[str, Any]]:
         return []
     try:
         data = json.loads(match.group(0))
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         return []
     if not isinstance(data, dict):
         return []
@@ -71,13 +72,15 @@ def strip_tool_blobs(text: str) -> tuple[str, bool]:
     dropped = False
     i = 0
     n = len(raw)
-    while i < n:
+    unmatched = 0
+    while i < n and unmatched < _MAX_UNMATCHED:
         if raw[i] != "{":
             out.append(raw[i])
             i += 1
             continue
         end = _match_brace(raw, i)
         if end < 0:
+            unmatched += 1
             out.append(raw[i])
             i += 1
             continue
@@ -88,6 +91,7 @@ def strip_tool_blobs(text: str) -> tuple[str, bool]:
             continue
         out.append(blob)
         i = end + 1
+    out.append(raw[i:])
     cleaned = _strip_empty_fences("".join(out)).strip()
     return cleaned, dropped
 
@@ -128,11 +132,11 @@ def _args(raw: Any) -> tuple[dict[str, Any], str]:
     text = raw.strip()
     try:
         data = json.loads(text)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         fixed = _soften(text)
         try:
             data = json.loads(fixed)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             return {}, RETRY_HINT
     if not isinstance(data, dict):
         return {}, RETRY_HINT
@@ -176,7 +180,7 @@ def _match_brace(text: str, start: int) -> int:
 def _is_tool_blob(blob: str) -> bool:
     try:
         data = json.loads(blob)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         return False
     if not isinstance(data, dict):
         return False
