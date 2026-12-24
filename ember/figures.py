@@ -28,6 +28,7 @@ _UNITS: tuple[tuple[str, str, float], ...] = (
     (r"(?:tbsps?|tablespoon(?:ful)?s?)\b", "volume", 14.79),
 )
 _WITHIN = {"torque": 0.07, "pressure": 0.07, "mass": 0.02, "volume": 0.25}
+_ACROSS = 0.08  # between two different units
 _FILLER = r"(?:\s*(?:level|scant|heaping|rounded|flat|fluid)\b)?[\s-]*"
 _ANY_UNIT = "|".join(f"(?P<u{i}>{pattern})" for i, (pattern, _, _) in enumerate(_UNITS))
 _AMOUNT = re.compile(rf"(?<![\w./])(?P<a>{_NUMBER})(?:\s*(?:-|–|to|or)\s*(?P<b>{_NUMBER}))?{_FILLER}(?:{_ANY_UNIT})",
@@ -41,7 +42,8 @@ _MATTERS = re.compile(r"\b(bleach\w*|chlor\w+|iodine|peroxide|permanganate|lye|a
                       r"antibiotic\w*|tablets?|syrup|rehydrat\w*|fertili[sz]er|epsom|pesticide\w*|insecticide\w*|"
                       r"herbicide\w*|boil(?:ed)? water|disinfect\w*|epinephrine|by mouth|inject\w*)\b", re.IGNORECASE)
 
-_SERIOUS = re.compile(r"\b(rehydrat\w*|dehydrat\w*|diarrh\w*|bleach\w*|antibiotic\w*|overdose|infection)\b", re.IGNORECASE)
+_SERIOUS = re.compile(r"\b(rehydrat\w*|dehydrat\w*|diarrh\w*|bleach\w*|antibiotic\w*|overdose|infection)\b",
+                      re.IGNORECASE)
 
 
 def _value(text: str) -> float:
@@ -54,36 +56,42 @@ def _value(text: str) -> float:
     return total
 
 
-def amounts(text: str) -> Iterator[tuple[str, str, tuple[float, ...], int]]:
-    """(as written, kind, values in the base unit, where) for each amount in a text."""
+def amounts(text: str) -> Iterator[tuple[str, int, tuple[float, ...]]]:
+    """(as written, which unit, values in the base unit) for each amount in a text."""
     text = _SPELLED.sub(lambda m: _WORDS[m.group(1).lower()], text[:MAX_TEXT].replace("½", "1/2").replace("¼", "1/4"))
     for found in _AMOUNT.finditer(text):
-        kind, size = next((k, s) for i, (_, k, s) in enumerate(_UNITS) if found.group(f"u{i}"))
-        values = tuple(_value(found.group(g)) * size for g in ("a", "b") if found.group(g))
-        yield " ".join(found.group(0).split()), kind, values, found.start()
+        unit = next(i for i in range(len(_UNITS)) if found.group(f"u{i}"))
+        values = tuple(_value(found.group(g)) * _UNITS[unit][2] for g in ("a", "b") if found.group(g))
+        yield " ".join(found.group(0).split()), unit, values
 
 
-def _known(kind: str, value: float, known: list[tuple[str, float]]) -> bool:
-    return any(kind == k and abs(value - v) <= _WITHIN[kind] * max(value, v) for k, v in known)
+def _same(unit: int, value: float, other: int, known: float) -> bool:
+    """The same amount. Written in another unit it must match closely: 100 ml of water is not 7 spoons of sugar."""
+    kind = _UNITS[unit][1]
+    within = _WITHIN[kind] if unit == other else min(_WITHIN[kind], _ACROSS)
+    return kind == _UNITS[other][1] and abs(value - known) <= within * max(value, known)
 
 
 def unsupported(reply: str, given: Iterable[str]) -> list[str]:
     """Amounts in the reply that are in none of the texts the model was given."""
     reply = reply[:MAX_TEXT]
-    known = [(kind, v) for text in given for _, kind, values, _ in amounts(text) for v in values]
+    known = [(unit, v) for text in given for _, unit, values in amounts(text) for v in values]
     out: list[str] = []
     serious = bool(_SERIOUS.search(reply))
     for line in reply.split("\n"):
-        for shown, kind, values, _ in amounts(line):
-            if kind == "volume" and not serious and not _MATTERS.search(line):
-                continue
-            if all(_known(kind, v, known) for v in values) or shown in out:
+        if not serious and not _MATTERS.search(line):
+            here = [a for a in amounts(line) if _UNITS[a[1]][1] != "volume"]
+        else:
+            here = list(amounts(line))
+        backed = [any(_same(unit, v, u, k) for u, k in known for v in values) for _, unit, values in here]
+        for n, (shown, unit, values) in enumerate(here):
+            if all(any(_same(unit, v, u, k) for u, k in known) for v in values) or shown in out:
                 continue
             # "18 lb-ft (25 Nm)": one of the pair being known is enough
-            pair = [v for _, k, vs, _ in amounts(line) for v in vs if k == kind and v not in values]
-            if any(_known(kind, v, known) and _known(kind, v, [(kind, x) for x in values]) for v in pair):
-                continue
-            out.append(shown)
+            twins = (m for m, (_, u, vs) in enumerate(here)
+                     if m != n and backed[m] and all(any(_same(unit, v, u, w) for w in vs) for v in values))
+            if next(twins, None) is None:
+                out.append(shown)
     return out[:MAX_NAMED]
 
 
