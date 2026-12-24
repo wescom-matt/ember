@@ -405,7 +405,7 @@ def guidance(question: str, card_text: str, context: str | None, earlier: str = 
                 "hours and days, and what to watch for. At most 8 short points. "
                 "Do not tell them to see a doctor or add warnings: the card already did.")
     elif _SICK.search(question or "") and not _NOT_SICK.search(question or ""):
-        note = _RULES + "End with one short sentence, in your own words, about reaching trained help."
+        note = _RULES + "End with one short sentence, in your own words, about trained help. Say it once."
     else:
         return context
     return "\n\n".join(part for part in (context, note) if part)

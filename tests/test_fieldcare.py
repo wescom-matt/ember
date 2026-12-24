@@ -83,7 +83,7 @@ def test_the_model_is_told_how_to_use_the_card() -> None:
     note = fieldcare.guidance("a snake bit me", fieldcare.show(card), "PASSAGES") or ""
     assert note.startswith("PASSAGES") and "do not repeat it or contradict it" in note
     general = fieldcare.guidance("how do I treat a fever in a child", "", None) or ""
-    assert "Never refuse" in general and "once only" in general
+    assert "Never refuse" in general and "Say it once" in general
     assert fieldcare.guidance("how do I solder", "", "PASSAGES") == "PASSAGES"
     assert fieldcare.guidance("my chickens have worms", "", None) is None
 
