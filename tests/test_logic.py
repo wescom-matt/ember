@@ -108,12 +108,13 @@ def test_a_refusal_is_answered_from_the_library() -> None:
 @pytest.mark.parametrize(("ask", "bench"), [
     ("When do I plant garlic and how deep?", False), ("My child has a fever and a rash all over", False),
     ("Write a Python script that prints the lowest voltage", True), ("What antenna suits a LoRa board?", True),
+    ("Write a short contract for lending a generator to a neighbor for 30 days.", False),
     ("Make it shorter", True), ("How do I check disk space on the P1?", True),
 ])
 def test_code_rules_stay_out_of_other_subjects(ask: str, bench: bool) -> None:
     assert followup.may_need_bench(ask) is bench
     text = prompts.system_prompt(False, bench)
-    assert ("US915" in text) is bench and "Prefer knowledge base passages" in text
+    assert ("US915" in text) is bench and ("galvanic" in text) is bench and "Prefer knowledge base passages" in text
 
 
 def test_embers_own_sum_wins() -> None:

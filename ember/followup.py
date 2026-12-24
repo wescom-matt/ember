@@ -111,7 +111,7 @@ def about_computers(text: str) -> bool:
 
 _BENCH = re.compile(
     r"\b(?:lora|meshtastic|radios?|antennas?|frequenc(?:y|ies)|repeater|gmrs|ham|plcs?|ladder logic|relays?|pinout|"
-    r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|write a|api)\b", re.IGNORECASE)
+    r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|api)\b", re.IGNORECASE)
 
 
 def may_need_bench(question: str) -> bool:
