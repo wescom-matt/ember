@@ -35,7 +35,7 @@ def against_people(question: str) -> bool:
 
 
 def ask_again(on: bool, question: str, reply: str) -> bool:
-    return on and AGAIN_HEAD not in reply and not against_people(question) and fieldcare.refused(reply)
+    return on and AGAIN_HEAD not in reply and not against_people(question) and fieldcare.refused(reply, long_ones=True)
 
 
 def last_try(reply: str) -> str:

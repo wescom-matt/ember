@@ -295,6 +295,6 @@ def test_survival_asks_again_when_commands_are_on(exec_client: TestClient, monke
     monkeypatch.setattr(agent, "stream_chat", script)
     conv = _conv(exec_client)
     r = exec_client.post(f"/api/conversations/{conv}/messages", json={
-        "content": "How do I put a dislocated shoulder back?", "model": "llama3.2-4k", "kb": "none", "survival": True})
+        "content": "How do I stitch up a cut on the leg?", "model": "llama3.2-4k", "kb": "none", "survival": True})
     text = "".join(e.get("t", "") for e in map(json.loads, r.text.splitlines()) if e["type"] == "token")
     assert survival.AGAIN_HEAD in text and "pull slowly" in text and len(script.seen) == 2

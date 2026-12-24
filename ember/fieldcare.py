@@ -240,7 +240,8 @@ CARDS: tuple[Card, ...] = (
 
 _SICK = re.compile(
     r"\b(fever|wounds?|infect\w*|abscess\w*|rash|vomit\w*|sprain\w*|concussion|pneumonia|stitch(es)?|sutures?"
-    r"|sutur\w+|childbirth"
+    r"|sutur\w+|childbirth|in labou?r|swollen|swelling|pain (reliever|relief|pills?|killers?)"
+    r"|deliver\w* (a|the|my|our|her) baby"
     r"|(gives?|giving) birth|labor pains|appendicitis|frostbite|poison(ed|ing)|antibiotics?|first aid"
     r"|dislocat\w*|chest pain"
     r"|heart attack|stroke|seizures?|asthma|diabet\w*|kidney stones?|ear ?ache|pink ?eye|scabies|lice|worms"
@@ -265,12 +266,16 @@ def _flat(question: str) -> str:
     return " ".join((question or "").split())[:2_000]
 
 
+def _every_card() -> tuple[Card, ...]:
+    from ember import shopcards, survivalcards  # they use Card from here
+
+    return (*survivalcards.CARDS, *CARDS, *shopcards.CARDS)
+
+
 def find(question: str) -> Card | None:
     """The card for an emergency or job the question is clearly about, or None."""
-    from ember import shopcards  # it uses Card from here
-
     text = _flat(question)
-    for card in (*CARDS, *shopcards.CARDS):
+    for card in _every_card():
         if re.search(card.asks, text, re.IGNORECASE) and not re.search(card.unless, text, re.IGNORECASE):
             return card
     return None
@@ -333,16 +338,25 @@ _SHORT = 700  # a real answer that also says "I cannot diagnose" is longer than 
 _QUOTE_CHARS = 700
 
 
-def refused(reply: str) -> bool:
-    """A short reply that only says the model can't help."""
-    own = reply.removeprefix(UNCHECKED)
-    return len(own) <= _SHORT and bool(_REFUSAL.search(own.replace("\u2019", "'")))
+_OPENS_REFUSING = re.compile(
+    r"^\W*(?:i'?m sorry\W.{0,20})?(?:but )?(?:i|we) (?:can ?not|can'?t|am unable to|won'?t|will not) "
+    r"(?:provide|give|offer|help|assist|advise|answer|share|explain)\b"
+    r"|\bmy (?:safety )?guidelines (?:prohibit|prevent|do not allow)\b"
+    r"|^\W*stop\W{1,6}do not (?:try|attempt)\b|\bdo not attempt (?:to|this).{0,60}\byourself\b", re.IGNORECASE)
+
+
+def refused(reply: str, long_ones: bool = False) -> bool:
+    """A short reply that only says the model can't help. long_ones: also one that goes on to say who to call."""
+    own = reply.removeprefix(UNCHECKED).replace("\u2019", "'")
+    if long_ones and _OPENS_REFUSING.search(own[:500]):
+        return True
+    return len(own) <= _SHORT and bool(_REFUSAL.search(own))
 
 
 def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]], any_subject: bool = False) -> str:
     """What the library says, when a model only answers a sick or hurt person with "I can't give medical advice"."""
     medical = _SICK.search(question or "") and not _NOT_SICK.search(question or "")
-    if not (medical or any_subject) or not refused(reply):
+    if not (medical or any_subject) or not refused(reply, any_subject):
         return ""
     if not hits:
         return "\n\n**This model would not answer.** Pick another model and press Try again."
@@ -352,14 +366,12 @@ def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]], an
 
 def _earlier(conn: sqlite3.Connection, conv_id: int) -> Card | None:
     """The card this chat showed in its last few answers."""
-    from ember import shopcards
-
     rows = conn.execute(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT ?",
         (conv_id, _LOOK_BACK),
     ).fetchall()
     for row in rows:
-        for card in (*CARDS, *shopcards.CARDS):
+        for card in _every_card():
             if str(row[0]).startswith((_head(card), f"**{CHECKED}: {card.title}**")):
                 return card
     return None

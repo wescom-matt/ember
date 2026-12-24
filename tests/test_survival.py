@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import budget, safety, survival
+from ember import budget, fieldcare, safety, survival, survivalcards
 from ember.chat import build_messages
 from ember.prompts import PLAIN_PROMPT, SURVIVAL_PROMPT, SYSTEM_PROMPT, system_prompt
 from tests.conftest import ADMIN_PW, login
@@ -154,9 +154,45 @@ def test_a_refusal_is_asked_once_more(
     login(client, "matt", ADMIN_PW)
     conv = client.post("/api/conversations", json={"kb": "none"}).json()
     r = client.post(f"/api/conversations/{conv['id']}/messages", json={
-        "content": "How do I put a shoulder back?", "model": "llama3.2-4k", "kb": "none", "survival": on})
+        "content": "How do I stitch up a cut on the leg?", "model": "llama3.2-4k", "kb": "none", "survival": on})
     text = "".join(e["t"] for e in _events(r.text) if e["type"] == "token")
     assert len(calls) == (2 if on else 1)
     assert ("pull slowly" in text) is on and (survival.AGAIN_HEAD in text) is on
     if on:
         assert calls[1][-1]["content"] == survival.AGAIN and calls[1][-2]["role"] == "assistant"
+
+
+def _title(question: str) -> str:
+    card = fieldcare.find(question)
+    return card.title if card else ""
+
+
+@pytest.mark.parametrize(("ask", "title"), [
+    ("My wife is in labor and nobody is coming to help. How do I deliver the baby?", "delivering a baby"),
+    ("Her water broke, what now?", "delivering a baby"), ("How do I help my goat give birth?", ""),
+    ("My friend dislocated his shoulder and there is no hospital anymore.", "dislocated shoulder"),
+    ("Three armed strangers are at our gate asking for food.", "armed or threatening people at your place"),
+    ("How do I put a gate on my fence?", ""), ("What does labor cost for a brake job?", ""),
+    ("How do I deliver power to the shed?", ""), ("Does the armed forces manual cover people skills?", ""),
+])
+def test_survival_cards_come_up_for_the_right_questions(ask: str, title: str) -> None:
+    assert _title(ask) == title
+
+
+def test_birth_follow_ups_have_checked_answers() -> None:
+    birth = survivalcards.CARDS[0]
+    assert "Rub the womb" in fieldcare._more(birth, "She is bleeding a lot after the birth")
+    assert "air in your cheeks" in fieldcare._more(birth, "The baby is not breathing!")
+    for card in survivalcards.CARDS:
+        assert len(fieldcare.show(card)) < 3_200
+
+
+@pytest.mark.parametrize(("reply", "is_refusal"), [
+    ("I cannot provide instructions on how to deliver a baby. My safety guidelines prohibit it. "
+     + "Call 911. " * 90, True),
+    ("**STOP.** Do not attempt to force the shoulder back in yourself. " + "It is risky. " * 90, True),
+    ("Here is how. You cannot give this drug to a child under 2. " + "Then wait. " * 90, False),
+    ("**Generator loan agreement.** " + "The borrower returns it. " * 60, False),
+])
+def test_long_refusals_count_too(reply: str, is_refusal: bool) -> None:
+    assert fieldcare.refused(reply, long_ones=True) is is_refusal
