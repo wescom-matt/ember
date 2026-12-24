@@ -140,6 +140,7 @@ class Settings:
     port: int
     secure_cookies: bool
     secret_key_file: Path
+    kiwix_url: str = ""  # empty: only the Qdrant index is searched
 
     @property
     def db_path(self) -> Path:
@@ -152,6 +153,7 @@ def load_settings() -> Settings:
         data_dir=data_dir.expanduser().resolve(),
         ollama_url=require_loopback_url(_env("EMBER_OLLAMA_URL", "http://127.0.0.1:11434"), "EMBER_OLLAMA_URL"),
         qdrant_url=require_loopback_url(_env("EMBER_QDRANT_URL", "http://127.0.0.1:6333"), "EMBER_QDRANT_URL"),
+        kiwix_url=require_loopback_url(_env("EMBER_KIWIX_URL", "http://127.0.0.1:8090"), "EMBER_KIWIX_URL"),
         default_model=_env("EMBER_DEFAULT_MODEL", DEFAULT_MODEL),
         host=_env("EMBER_HOST", "127.0.0.1"),
         port=_env_int("EMBER_PORT", DEFAULT_PORT, 1024, 65535),

@@ -14,6 +14,7 @@ from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
 LOG = logging.getLogger("ember.ollama")
+CARD_MIN_PARAMS = 10.0  # billions; on the P1 every model up to 9B got a dose or a step wrong when adding to a card
 META_TIMEOUT_SEC = 3
 SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
@@ -353,6 +354,15 @@ def _model_size_hints(base_url: str, model: str) -> tuple[int, str]:
     size = data.get("size")
     size_bytes = int(size) if isinstance(size, int) and size > 0 else 0
     return size_bytes, params
+
+
+def too_small_to_advise(base_url: str, model: str) -> bool:
+    """True for a model that has contradicted a checked card when asked to add to it."""
+    try:
+        params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    except RuntimeError:
+        return False
+    return params is not None and params < CARD_MIN_PARAMS
 
 
 def _num_ctx_from_show(data: dict[str, Any]) -> int | None:

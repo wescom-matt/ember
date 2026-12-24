@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.15.4** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.16.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -56,6 +56,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 |---|---|---|
 | Nomad (Project Nomad, Docker) | Offline library (medical, repair, radio, outdoors...). Installed separately. | `/opt/project-nomad` |
 | Qdrant (in Nomad) | Library search index, `nomad_knowledge_base`, about 3.6 million passages | `127.0.0.1:6333` |
+| Kiwix (in Nomad) | The library server. Ember searches the books that Qdrant has not indexed through it | `127.0.0.1:8090` |
 | Ollama 0.40.14 (in Nomad) | Runs the AI models | `127.0.0.1:11434` |
 | Models | `qwen3.5-9b-4k` (default, can use tools), `qwen3.5-9b-8k` (bigger memory, slower on full turns; section 14), `llama3.2-4k`, `llama3.2-1b-4k`, `nomic-embed-text:v1.5` (search). "4k" models are the base models with a smaller memory window so they fit the 4 GB T1000 card. | |
 | nomad-search | Library search command, also used by Goose | `nomad-search "question"` |
@@ -110,7 +111,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 
 **The screen**
 - **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Memory**, **Account**, **Change password**.
-- **Chat box:** pick the model (each one shows its size, a short label, **Vision** when it can see images, the context cap, and a P1 fit hint: **Fast / GPU**, **Partial RAM**, or **Slow / RAM**), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Attach up to 4 photos with the image button, the phone camera/gallery, or paste. Ember shrinks each photo in the browser (about 1024 px, JPEG) before upload. Vision models such as Qwen 3.5 or Gemma 4 can read them; other models ask you to pick a vision model. Under the box: a context indicator and, for the 8k model, a speed warning.
+- **Chat box:** pick the model (each one shows its size, a short label, a second line saying what it is good for, **Vision** when it can see images, the context cap, and a P1 fit hint: **Fast / GPU**, **Partial RAM**, or **Slow / RAM**), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Attach up to 4 photos with the image button, the phone camera/gallery, or paste. Ember shrinks each photo in the browser (about 1024 px, JPEG) before upload. Vision models such as Qwen 3.5 or Gemma 4 can read them; other models ask you to pick a vision model. Under the box: a context indicator and, for the 8k model, a speed warning.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
 **The `ember` command (on the P1)**
@@ -515,7 +516,7 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 
 ## 15. Security model
 
-- **Offline:** Ember only talks to Ollama and Qdrant on `127.0.0.1`. Commands use the computers you add. Investigate can also SSH to a host you name in the chat, after you approve the command.
+- **Offline:** Ember only talks to Ollama, Qdrant and Kiwix on `127.0.0.1`. Commands use the computers you add. Investigate can also SSH to a host you name in the chat, after you approve the command.
 - **Passwords:** stored as argon2id hashes. A login locks for 5 minutes after 5 failures. Security answers are hashed the same way. Password and username recovery allows 5 tries per 15 minutes.
 - **Accounts:** sign-up needs a one-time invite code unless an admin turns that off. A new account is not an admin. Commits pass the chosen name and email on that git command only. This version stores no GitHub tokens.
 - **Sessions:** random tokens, kept only as hashes. Cookies are HttpOnly, SameSite=Strict and Secure, and last 7 days.
@@ -560,6 +561,20 @@ Use **`qwen3.5:2b`** for this. Sizes on offer follow these results: 128K up to 4
 - **Time limits** (`ember/patience.py`): normally 5 minutes of silence and 10 minutes for a turn. For a model over 10B, or when reading a full context would take over 2.5 minutes, the limit is three times that estimate plus loading time, at most 1 hour of silence and 3 hours for a turn.
 - **Watchdog:** during an answer Ember checks every 20 seconds that Ollama is there. After 6 misses in a row it ends the reply and says why.
 - **Leaving is fine:** the answer is saved when it finishes. **Stop** works at any moment.
+
+### How the Nomad library is searched
+
+Nomad's own index (Qdrant) covers about a third of the books. Ember adds the rest, without changing Nomad:
+
+1. **Qdrant**, by meaning, as before.
+2. **Kiwix word search** for every English book that has fewer than 200 passages in Qdrant. A book that Nomad indexes later moves over by itself.
+3. **The PDF packs** (medicine, water, disaster, food, knots, military medicine). Neither Nomad nor Kiwix can search inside these, so Ember keeps its own small index in `~/.local/share/ember/library/packs.db` (about 50 MB, 117 books). It builds itself shortly after the first start and again each month; `ember index-packs` does it now. Scanned books with no text, such as the Special Forces medical handbook, cannot be read.
+
+All results are scored by the same embedding model and ranked together. This takes about 4 seconds. If Kiwix is down, Ember answers from Qdrant alone. `EMBER_KIWIX_URL` changes the address.
+
+### Field cards and shop cards
+
+For 12 emergencies Ember shows checked steps itself, before the model starts (`ember/fieldcare.py`), and tells the model to add to them, not repeat or contradict them. `ember/shopcards.py` does the same for soldering, finding a shorted capacitor, a dead power supply, removing a chip and the Nissan 3.5 V6 water pump. In testing, every model up to 9B got an amount or a step wrong when it added to a card, so with those the card stands alone. Likely follow-ups (honey for sugar, a bleach label with no strength, how long a tourniquet stays on, bolt torque) have checked answers of their own. Other follow-ups go to the model, with the card and an order to keep to it, and the reply starts by saying it is not checked. Each card names its sources and mentions getting help once. To change a card, edit its text, check it against the source, and run `tests/test_fieldcare.py`.
 
 ### Nightly backups
 
@@ -734,6 +749,7 @@ scripts/lint.sh            # every check below, plus shellcheck, ESLint, pip-aud
   - `projects.py`, `dev_kb.py`
   - `budget.py`, `context.py` (context budget, rolling summary), `code_index.py`, `notes.py`, `build_errors.py`, `patching.py`, `bench.py`, `images.py` (chat photo validation and storage)
   - `accounts.py`, `routes_account.py`: sign-up, recovery, and per-account project and commit choices
+  - `kb.py`, `library.py`, `kiwix.py`, `packs.py`: library search; `fieldcare.py`, `shopcards.py`: checked cards
   - `gate.py`, `pump.py`, `textcheck.py`: one reply at a time, cancel/timeouts, and message cleaning
   - `investigate.py`, `invest_classify.py`, `invest_run.py`, `credmem.py`, `model_labels.py`: Investigate mode and model picker labels
   - `hostpick.py`, `memory.py`, `toolparse.py`, `exec_cmd.py`, `routes_memory.py`: unified host routing, local memory, 9B tool-call recovery, password sudo
@@ -773,3 +789,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.15.2 | Larger contexts on smaller models (64K and 128K), messages up to 280,000 characters when the context holds them, text files as attachments, and a faster password scan for long texts. |
 | 0.15.3 | A model that gets stuck on a hidden tool call no longer ends in "(no reply)": Ember asks again for a written answer. "How to…" questions are answered in words by Llama models instead of being offered file tools. No single reply can run without end. |
 | 0.15.4 | A new question is no longer pulled back to the chat's first subject, and Ember's own notes are cut from replies. Llama models: file requests no longer get lost in the edit tool, Ember asks for the text and prepares the file for approval itself, and code is shown in the chat unless a place to save it is named. Disk answers skip drives that exist only in memory. New checks under a reply: made-up books and links, eating after days without food, and a misread question. |
+| 0.16.0 | Ember searches the whole Nomad library: books missing from the Qdrant index through Kiwix, and 117 PDF books through its own index. Checked field cards for 12 emergencies and shop cards for five workshop jobs appear before the model writes. More and longer passages reach the model, ranked by the job asked about. The model picker has a second line saying what each model is good for. |

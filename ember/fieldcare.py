@@ -1,0 +1,372 @@
+"""Short, checked first-aid cards that Ember shows before the model starts writing.
+
+Small models have refused these questions or got a dose badly wrong with the right page in front of them, so the
+steps that matter most do not depend on them. Every number here is from the books named on the card. The cards are
+plain data: edit the text freely, but check it against the source again.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from dataclasses import dataclass
+
+HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
+
+
+@dataclass(frozen=True)
+class Card:
+    title: str
+    asks: str
+    steps: tuple[str, ...]
+    source: str
+    unless: str = r"(?!)"
+    kind: str = "Field card"
+    note: str = HELP
+    more: tuple[tuple[str, str], ...] = ()  # checked answers to likely follow-ups: (what is asked, answer)
+
+
+_BODY = (r"(?:hands?|arms?|forearms?|fingers?|legs?|foot|feet|face|skin|chest|back|thighs?|wrists?|ankles?|shins?|"
+         r"ribs?|collar ?bones?|child|kid|baby|son|daughter|wife|husband|friend|someone|person|man|woman|me|myself)")
+
+CARDS: tuple[Card, ...] = (
+    Card("not breathing or no pulse",
+         r"\b(not|isn'?t|stopped|stops|no longer) breathing\b|\bno pulse\b|\bcpr\b|\bcardiac arrest\b"
+         r"|\bdrown(ed|ing)\b",
+         ("Lay them flat on their back on something firm.",
+          "Push hard and fast in the middle of the chest: 2 inches (5 cm) deep, 100 to 120 pushes a minute. "
+          "Let the chest come all the way up each time.",
+          "If you can give breaths: 30 pushes, then 2 breaths with the head tilted back and the nose pinched. "
+          "For a child or a drowning, breaths matter most: start with them.",
+          "Use a defibrillator (AED) at once if there is one. Swap who is pushing every 2 minutes."),
+         "US Army ATP 4-02.11 and MedlinePlus"),
+    Card("severe bleeding",
+         r"\b(won'?t stop|can'?t stop|heavy|severe|badly|spurt\w*|gush\w*|pouring)\b.{0,40}\b(bleed\w*|blood)\b"
+         r"|\b(bleed\w*|blood)\b.{0,40}\b(won'?t stop|will not stop|heavily|badly|spurt\w*|gush\w*|pouring)\b"
+         r"|\b(deep|bad) (cut|gash|wound|stab)\b|\bgunshot wound\b|\bstab wound\b|\btourniquets?\b",
+         ("Press hard, straight on the wound, with a clean cloth and your full weight. Do not lift it to look for "
+          "10 minutes. Pack a deep wound tightly with cloth or gauze and keep pressing.",
+          "If blood spurts, or soaks through on an arm or leg, put on a tourniquet now: a band at least 2 "
+          "inches wide "
+          "(never cord or wire), 2 to 4 inches above the wound and not over a joint. Twist it tight with a "
+          "stick until "
+          "the bleeding stops, tie the stick down, and write down the time. It will hurt.",
+          "Do not loosen it now and then. If help is hours away, then within 2 hours pack and bandage the wound "
+          "firmly and ease the tourniquet off slowly; tighten it again if it bleeds. Leave it on if it has been "
+          "on for over 6 hours.",
+          "Lay them flat and keep them warm. When the bleeding has stopped for good, wash the wound with plenty of "
+          "clean water, cover it, and check it every day for infection."),
+         "US Army ATP 4-02.11 and First Aid for Soldiers",
+         more=((r"\btourniquet\b.{0,120}\b(hours?|loosen\w*|hurts?|pain\w*|take (it )?off|remove|how long)\b"
+                r"|\b(loosen\w*|take off|remove)\b.{0,60}\btourniquet\b",
+                "Pain is expected and is not a reason to loosen it. What matters is how long it has been on.\n"
+                "- **Under 2 hours:** pack the wound tightly, bandage it firmly, then ease the tourniquet off slowly. "
+                "Leave it loose in place. If it bleeds, tighten it again.\n"
+                "- **2 to 6 hours:** this is a job for trained help if any can reach you before 6 hours. If none can, "
+                "try it once, the same slow way. If it bleeds, tighten it and leave it on.\n"
+                "- **Over 6 hours:** leave it on. Letting it go now can stop the heart.\n"
+                "Never loosen it every so often to let blood through."),),
+         unless=r"\bbleed\w*\b.{0,20}\b(brakes?|radiator|air|coolant|fuel|injectors?|lines?|valve|system)\b"),
+    Card("dehydration from diarrhea or vomiting",
+         r"\b(re-?hydrat\w*|dehydrat\w*|o\.?r\.?s\.?)\b.{0,80}\b(drink|solution|salts?|sugar|child|baby"
+         r"|diarrh\w*|vomit\w*"
+         r"|mix|make|recipe)\b|\bdiarrh\w*\b|\bcholera\b|\b(make|making|mix|home-?made) (an? )?(oral )?rehydrat\w*",
+         ("Mix 1 liter (about 1 quart) of clean water, 6 level teaspoons of sugar and half a level teaspoon of salt. "
+          "Taste it: it must be no saltier than tears. Too much salt is dangerous. Make it fresh each day.",
+          "Give a sip every minute or two. After every loose stool: under 2 years, 1/4 to 1/2 cup (50 to 100 ml); "
+          "2 to 10 years, 1/2 to 1 cup (100 to 200 ml); older, as much as they want.",
+          "If they vomit, wait 10 minutes and start again more slowly. Keep breastfeeding, and keep giving food.",
+          "Danger signs: very sleepy, cannot drink, sunken eyes, no urine for 6 hours, blood in the stool. "
+          "Keep the sips going all the time, by spoon if you must."),
+         "Where There Is No Doctor, and CDC and WHO advice",
+         more=((r"\b(honey|molasses|syrup|brown sugar|raw sugar|no sugar)\b",
+                "Honey, molasses or raw sugar can take the place of the sugar: 6 level teaspoons to a liter, with the "
+                "same half level teaspoon of salt. Do not leave the salt out. Never give honey to a baby under 1 "
+                "year."),
+               (r"\b(vomit\w*|throw\w* (it )?(all )?up|threw (it )?up|keep\w* (it|anything) down|puk\w*)\b",
+                "Do not stop the drink. Not all of it comes back up. Wait 10 minutes, then give one small sip, about a "
+                "teaspoon, every few minutes, and go up slowly as it stays down.")),
+         unless=r"\b(dehydrat\w*)\b.{0,40}\b(food|fruit|meat|jerky|vegetables?|herbs?|filament)\b|\bdehydrator\b"),
+    Card("snakebite",
+         r"\b(snake ?bites?|bit(ten)?\b.{0,30}\b(snake|rattler|rattlesnake|copperhead|cottonmouth|viper)"
+         r"|(snake|rattler|rattlesnake|copperhead|cottonmouth|viper)\b.{0,20}\b(bit|bite|bites|bitten))\b",
+         ("Move away from the snake. Take off rings, watch, boots and tight clothes before the swelling starts.",
+          "Wash the bite. Splint the limb and rest it at about heart level: not raised high, not hanging down.",
+          "Mark the edge of the swelling with a pen and the time, and mark it again every 15 to 30 minutes.",
+          "Do not cut it, suck it, put ice on it, put on a tourniquet, give alcohol, or take aspirin or ibuprofen.",
+          "Antivenom is the only cure, so getting to it comes first. Best is being carried, or help coming to you. "
+          "If you are alone and cannot call, rest and drink first, then walk out slowly with stops. Do not run."),
+         "MedlinePlus, CDC, and the Wilderness Medicine Course"),
+    Card("heat stroke",
+         r"\bheat ?-?stroke\b|\b(stopped|not|no longer) sweating\b|\b(heat|hot|sun)\b.{0,60}\b(confus\w*"
+         r"|collaps\w*|passed out"
+         r"|unconscious)\b|\b(confus\w*|collaps\w*|passed out|unconscious)\b.{0,60}\b(heat|hot|sun)\b",
+         ("Cool them now; every minute counts. Shade, clothes off, and into cold water up to the neck if there "
+          "is any "
+          "(hold the head up). A stream, a trough, or a tarp with water in it will do.",
+          "No water deep enough: soak them all over, keep fanning hard, and put ice or cold wet cloths on the neck, "
+          "armpits and groin. Keep wetting them.",
+          "Go on until they think clearly or start to shiver, often 10 to 20 minutes. Then stop, dry them, and "
+          "watch: "
+          "it can come back for 48 hours.",
+          "Nothing by mouth while they are confused. Then small sips of lightly salted water. If they pass out, lay "
+          "them on their side. Aspirin and other fever medicines do not help."),
+         "US Army ATP 4-02.11, FM 3-05.70 and MedlinePlus"),
+    Card("burns",
+         r"\b(first|second|third|1st|2nd|3rd)[- ]degree burns?\b|\b(treat|bad|severe|blister\w*)\b.{0,30}\bburns?\b"
+         rf"|\bburn(ed|t|s)?\b.{{0,20}}\b(my|his|her|their|the|on)\b.{{0,12}}\b{_BODY}\b|\bscald(ed|s)?\b",
+         ("Cool it under cool, clean, running water for 20 minutes, even if it is up to 3 hours late. "
+          "No ice, butter or oil. Take off rings and anything tight.",
+          "Leave blisters whole. If they are broken, wash gently with soap and boiled, cooled water.",
+          "Cover with a thin layer of clean petroleum jelly or antibiotic ointment, then a dressing that will not "
+          "stick. Wrap fingers one by one. Change it every day, or sooner if it is wet or dirty.",
+          "Keep the hand or limb raised, and move the joints several times a day so they do not stiffen. Drink "
+          "plenty.",
+          "Danger signs: bigger than the person's own palm several times over, white or leathery skin, burns to the "
+          "face or all the way round a limb, spreading redness, pus, or fever."),
+         "Where There Is No Doctor and MedlinePlus",
+         r"\b(burn|burned|burnt)\b.{0,20}\b(cd|dvd|iso|firmware|bootloader|wood|fuel|oil|trace|board|component"
+         r"|resistor)\b"),
+    Card("infected wound",
+         r"\b(wound|cut|bite|scratch|arm|leg|hand|foot|skin)\b.{0,60}\b(infect\w*|pus|red streaks?)\b"
+         r"|\b(infect\w*|pus)\b.{0,40}\b(wound|cut|bite|scratch|sore)\b|\bred streaks?\b|\bblood poisoning\b"
+         r"|\bsepsis\b",
+         ("A red streak moving toward the body, or a fever, means the infection is spreading. Act today.",
+          "Open it up to drain: soak off scabs, wash with soap and plenty of boiled, cooled water, and remove "
+          "dirt and "
+          "dead skin. Do not close it with stitches, tape or glue.",
+          "Put hot, wet, clean cloths on it for 20 minutes, 4 times a day. Rest the limb, raised above the heart. "
+          "Fresh clean dressing every day.",
+          "A spreading infection needs an antibiotic. Usual adult dose, by mouth: cephalexin 500 mg 4 times a "
+          "day, or "
+          "amoxicillin 500 mg 3 times a day (cephalexin is better for skin), for 7 days. Finish them all. Not "
+          "if ever "
+          "allergic to penicillin or cephalosporins.",
+          "Draw round the redness in pen with the time. If it passes the line after 2 days of antibiotics, or "
+          "there is "
+          "shaking, confusion or fast breathing, it is life-threatening: get out by any means."),
+         "Where There Is No Doctor and MedlinePlus",
+         r"\b(computer|server|laptop|malware|virus|plants?|tree|leaf|leaves|tomato\w*)\b"),
+    Card("tooth abscess",
+         r"\b(tooth|teeth|gum|dental)\b.{0,40}\b(abscess\w*|infect\w*|pus|swollen|swelling)\b"
+         r"|\b(abscess\w*|infect\w*)\b.{0,30}\b(tooth|teeth|gum)\b|\btooth ?ache\b",
+         ("Rinse with warm salt water many times a day, and hold warm cloths on the cheek. Clean any food out "
+          "of the hole.",
+          "If a soft, pus-filled bump shows on the gum, letting the pus out brings relief: open it with a "
+          "sterile blade "
+          "or needle, then rinse with warm salt water. Never cut into the cheek or a hard swelling.",
+          "Pain: ibuprofen 400 mg every 6 hours with food, with or without acetaminophen 500 to 1,000 mg every "
+          "6 hours "
+          "(no more than 4,000 mg of acetaminophen a day).",
+          "Antibiotic for adults: amoxicillin 1,000 mg twice a day for 5 days. If allergic to penicillin: "
+          "erythromycin "
+          "500 mg 4 times a day for 7 to 10 days. It calms the infection but does not cure the tooth: that takes "
+          "a root canal or pulling it, or it will come back.",
+          "Danger signs: swelling toward the eye or down the neck, trouble swallowing, breathing or opening the "
+          "mouth, "
+          "or fever. These can kill: get out by any means."),
+         "Where There Is No Dentist (2024) and MedlinePlus"),
+    Card("broken bone",
+         rf"\b(broken?|broke|fractur\w*)\b.{{0,20}}\b(bones?|{_BODY})\b|\b(splint|splinting)\b"
+         r"|\b(arm|leg|wrist|ankle|forearm|bone)\b.{0,20}\b(is|looks|might be|may be) (broken|fractured)\b",
+         ("Check beyond the break: is there a pulse, warmth, feeling, and can they move the fingers or toes?",
+          "Cover any open wound with a clean cloth. Do not push bone back in.",
+          "Splint it as you found it. Straighten it, with one slow steady pull, only if there is no pulse beyond it.",
+          "Use two stiff things (boards, branches, a rolled sleeping mat) long enough to hold the joint above "
+          "and the "
+          "joint below. Pad them well. Tie above and below the break, never over it. For a forearm, bend the "
+          "elbow to "
+          "90 degrees and add a sling.",
+          "Check the pulse and feeling again, then every hour. Loosen the ties if it goes numb, cold or blue. "
+          "Raise it "
+          "and cool it for 20 minutes at a time. An arm usually needs about 6 weeks in a splint or cast, a leg "
+          "longer."),
+         "First Aid (FM 21-11) and Where There Is No Doctor",
+         r"\b(broken?|broke)\b.{0,20}\b(back (light|door|cover)|hand ?(le|wheel|brake)|arm (cortex|board|chip)"
+         r"|link|code)\b"),
+    Card("making water safe",
+         r"\b(bleach|chlorin\w*|purify\w*|disinfect\w*|sterili[sz]\w*|boil\w*"
+         r"|make)\b.{0,60}\bwater\b.{0,30}\b(safe|drink\w*|gallons?)\b"
+         r"|\bbleach\b.{0,50}\bwater\b|\bwater\b.{0,40}\b(bleach|purif\w*|disinfect\w*)\b|\b(purify"
+         r"|disinfect)\w*\b.{0,20}\bwater\b",
+         ("Boiling is best: a full rolling boil for 1 minute, or 3 minutes above 5,000 feet.",
+          "Or plain, unscented household bleach. For each gallon of clear water: 8 drops if the label says 6%, or "
+          "6 drops if it says 8.25%. For a quart or liter: 2 drops. For 4 gallons: 1/3 teaspoon of 6%, or 1/4 "
+          "teaspoon of 8.25%.",
+          "Cloudy water: let it settle, strain it through a clean cloth, and use twice as many drops.",
+          "Stir, and wait 30 minutes. It should smell faintly of chlorine. If not, add the same dose once more "
+          "and wait "
+          "15 minutes. If it still does not, find other water.",
+          "Neither way removes fuel, pesticides, salt or metals."),
+         "EPA Emergency Disinfection of Drinking Water, and CDC",
+         more=((r"\b(strength|percent\w*|concentration|label|expired|how old|old bleach)\b",
+                "If the label gives no strength, use the 6% amount: plain household bleach is usually 5 to 9%. Old "
+                "bleach, "
+                "or bleach kept warm, gets weaker. The smell test tells you: no faint chlorine smell after 30 minutes "
+                "means add the same dose once more."),
+               (r"\b(5|five)[- ]gal\w*|\b(10|ten)[- ]gal\w*|\b(55|fifty.five)[- ]gal\w*|\bbarrel\b|\bdrum\b",
+                "Clear water, 6% bleach: 5 gallons, 40 drops (just under 1/2 teaspoon); 10 gallons, just under 1 "
+                "teaspoon; 55 gallons, about 4 1/2 teaspoons. Twice that if it is cloudy. Some official sheets use "
+                "up to "
+                "twice as much; it tastes stronger.")),
+         unless=r"\b(pool|hot tub|laundry|aquarium|fish tank)\b"),
+    Card("hypothermia",
+         r"\bhypotherm\w*\b|\b(too cold|freezing|cold)\b.{0,50}\b(shivering|confus\w*|slurr\w*|stumbl\w*"
+         r"|unconscious)\b",
+         ("Get them out of wind and wet. Handle them gently: rough movement can stop a very cold heart.",
+          "Wet clothes off, dry ones on. Insulate them all round, most of all from the ground, and cover the head.",
+          "Warm the chest, armpits and groin with wrapped hot bottles or another person's body. Not the arms "
+          "and legs "
+          "first, and never rub them.",
+          "If they are awake and swallow well: warm, sweet drinks. No alcohol.",
+          "If they have stopped shivering, are confused or drowsy, it is severe. Check for breathing for a full "
+          "minute "
+          "before starting CPR, and do not give up until they are warm."),
+         "US Army ATP 4-02.11 and the Marine Corps cold-weather courses"),
+    Card("severe allergic reaction",
+         r"\banaphyla\w*\b|\b(allerg\w*|sting|stung|bee|wasp|peanut)\b.{0,70}\b(throat|breath\w*|wheez\w*"
+         r"|swelling up|swollen (face|tongue|lips))\b",
+         ("Give epinephrine now if there is any: an auto-injector into the outer thigh, through clothes if needed. "
+          "0.3 mg for an adult, 0.15 mg for a child of 33 to 66 pounds (15 to 30 kg). Do not wait to see if it "
+          "passes.",
+          "If it is no better after 5 to 15 minutes, give a second one.",
+          "Lay them flat with the legs raised. If breathing is hard, let them sit up. Do not let them stand or walk.",
+          "Scrape or pull out a bee sting at once. An antihistamine (diphenhydramine 25 to 50 mg for an adult) helps "
+          "the itch but does not replace epinephrine.",
+          "Watch for at least 12 hours: it can come back."),
+         "US Army ATP 4-02.11 and MedlinePlus"),
+)
+
+_SICK = re.compile(
+    r"\b(fever|wounds?|infect\w*|abscess\w*|rash|vomit\w*|sprain\w*|concussion|pneumonia|stitch(es)?|sutures?"
+    r"|sutur\w+|childbirth"
+    r"|(gives?|giving) birth|labor pains|appendicitis|frostbite|poison(ed|ing)|antibiotics?|first aid"
+    r"|dislocat\w*|chest pain"
+    r"|heart attack|stroke|seizures?|asthma|diabet\w*|kidney stones?|ear ?ache|pink ?eye|scabies|lice|worms"
+    r"|tetanus|rabies"
+    r"|tick bite|spider bite|blister\w*|bleeding|burns?|unconscious|medical)\b", re.IGNORECASE)
+_NOT_SICK = re.compile(r"\b(plants?|tomato\w*|garden|soil|engine|brakes?|firmware|circuit|board|router"
+                       r"|server|chickens?|cattle"
+                       r"|goats?|dogs?|cats?|horses?|contract|policy)\b", re.IGNORECASE)
+_RULES = ("Give the best steps someone with no medical training can do themselves with what is at hand, "
+          "in the order to do "
+          "them, with exact amounts only if the passages give them. Never refuse and never say you cannot give "
+          "medical "
+          "advice: no professional is coming, and a refusal could cost a life. ")
+_SHOP_RULES = ("The card is right: do not repeat it or contradict it, and do not add numbers of your own. Add "
+                "only what helps with "
+               "this exact question, in at most 6 short points: tools, how to improvise what is missing, and "
+               "mistakes to "
+               "avoid. Use a passage only if it is about this same machine or part.")
+
+
+def _flat(question: str) -> str:
+    return " ".join((question or "").split())[:2_000]
+
+
+def find(question: str) -> Card | None:
+    """The card for an emergency or job the question is clearly about, or None."""
+    from ember import shopcards  # it uses Card from here
+
+    text = _flat(question)
+    for card in (*CARDS, *shopcards.CARDS):
+        if re.search(card.asks, text, re.IGNORECASE) and not re.search(card.unless, text, re.IGNORECASE):
+            return card
+    return None
+
+
+CARD_ONLY = ("_Checked text only: models this size get amounts and steps wrong when they add to it. "
+             "Ask a follow-up about your own situation, such as what you have on hand._")
+_FOLLOW_UP = ("This chat has already shown the checked card below. If the question is about it, keep to the card: its "
+              "amounts and steps are right, so never change them or give others, and do not write out a card of "
+              "your own. If the card and the passages do not "
+              "answer the question, say so plainly.")
+_LOOK_BACK = 4  # answers
+CHECKED = "Checked answer"
+UNCHECKED = "_This part is the model's own and has not been checked. If it differs from the card, follow the card._\n\n"
+_COMMON = {"with", "that", "this", "than", "then", "them", "they", "when", "what", "have", "from", "your", "will",
+           "about", "make", "more", "some", "take", "give", "keep", "before", "after", "write", "does", "until", "into",
+           "their"}
+
+
+def _head(card: Card) -> str:
+    return f"**{card.kind}: {card.title}**"
+
+
+def show(card: Card) -> str:
+    steps = "\n".join(f"{n}. {step}" for n, step in enumerate(card.steps, 1))
+    return f"{_head(card)}\n\n{steps}\n\n_From {card.source}. {card.note}_\n\n"
+
+
+def _more(card: Card, question: str) -> str:
+    """The checked answers this card has for what is asked."""
+    text = _flat(question)
+    return "\n\n".join(answer for asks, answer in card.more if re.search(asks, text, re.IGNORECASE))
+
+
+def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
+    """The card to start this reply with. One that this chat has already shown is not shown again."""
+    card, earlier = find(question), _earlier(conn, conv_id)
+    if card is not None and card is not earlier and not _said(conn, conv_id, _head(card)):
+        extra = _more(card, question)
+        return show(card) + (f"{extra}\n\n" if extra else "")
+    known = card or earlier
+    extra = _more(known, question) if known else ""
+    if known is None or not extra or _said(conn, conv_id, extra):
+        return ""
+    return f"**{CHECKED}: {known.title}**\n\n{extra}\n\n"
+
+
+def _said(conn: sqlite3.Connection, conv_id: int, text: str) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'assistant' AND instr(content, ?) > 0 LIMIT 1",
+        (conv_id, text),
+    ).fetchone() is not None
+
+
+def _earlier(conn: sqlite3.Connection, conv_id: int) -> Card | None:
+    """The card this chat showed in its last few answers."""
+    from ember import shopcards
+
+    rows = conn.execute(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT ?",
+        (conv_id, _LOOK_BACK),
+    ).fetchall()
+    for row in rows:
+        for card in (*CARDS, *shopcards.CARDS):
+            if str(row[0]).startswith((_head(card), f"**{CHECKED}: {card.title}**")):
+                return card
+    return None
+
+
+def seen(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
+    """That card's text, if the question still seems to be about it, so that the answer keeps to it."""
+    card = _earlier(conn, conv_id)
+    if card is None:
+        return ""
+    text = show(card)
+    known = {w for w in re.findall(r"[a-z]{4,}", f"{text} {card.title}".lower())} - _COMMON
+    asked = set(re.findall(r"[a-z]{4,}", _flat(question).lower()))
+    return text if known & asked or len(asked) <= 6 else ""
+
+
+def guidance(question: str, card_text: str, context: str | None, earlier: str = "") -> str | None:
+    """The passages, with how to use them when someone is hurt or ill."""
+    if earlier and card_text in ("", UNCHECKED):
+        note = f"{_FOLLOW_UP}\n{earlier.strip()}\n\n{'' if '**Shop card' in earlier else _RULES}".strip()
+        return "\n\n".join(part for part in (context, note) if part)
+    if card_text.startswith("**Shop card"):
+        note = f"The user has just been shown this checked card:\n{card_text.strip()}\n\n{_SHOP_RULES}"
+    elif card_text:
+        note = (f"The user has just been shown this checked card:\n{card_text.strip()}\n\n{_RULES}"
+                "The card is right: do not repeat it or contradict it, and do not give other doses. Add only "
+                "what it does "
+                "not cover for this exact situation: what to use in place of missing supplies, what to do over "
+                "the next "
+                "hours and days, and what to watch for. At most 8 short points. "
+                "Do not tell them to see a doctor or add warnings: the card already did.")
+    elif _SICK.search(question or "") and not _NOT_SICK.search(question or ""):
+        note = _RULES + "Mention getting trained help once only, in one short last line."
+    else:
+        return context
+    return "\n\n".join(part for part in (context, note) if part)

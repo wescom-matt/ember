@@ -114,6 +114,7 @@
       if (m.name === state.defaultModel) bits.push("default");
       var o = el("option", "", bits.join(" · "));
       o.value = m.name;
+      if (m.good_for) o.dataset.good = m.good_for;
       var hint = [];
       if (b && b.short) hint.push("about " + b.short.gen_tok_s + " tokens/s");
       if (m.fit) hint.push(m.fit);
@@ -122,9 +123,12 @@
       sel.appendChild(o);
     });
     sel.value = state.defaultModel;
+    showModel();
     fillCtx(0);
     showModelWarn();
   }
+
+  function showModel() { if (window.EmberModels) window.EmberModels.sync(); }
 
   function benchFor(name) {
     var base = String(name || "").replace(/:latest$/, "");
@@ -258,6 +262,7 @@
     $("empty").classList.remove("hidden");
     $("chat-title").textContent = "New chat";
     $("model-select").value = state.defaultModel;
+    showModel();
     fillCtx(0);
     $("kb-select").value = state.defaultKb || "none";
     $("exec-toggle").checked = false;
@@ -283,6 +288,7 @@
     state.current = id;
     $("chat-title").textContent = d.conversation.title;
     if (state.models.some(function (m) { return m.name === d.conversation.model; })) $("model-select").value = d.conversation.model;
+    showModel();
     fillCtx(d.conversation.ctx || 0);
     $("kb-select").value = d.conversation.kb;
     $("exec-toggle").checked = !!d.conversation.exec_on && state.caps.exec;

@@ -31,6 +31,22 @@ LABEL_RULES: tuple[tuple[str, str], ...] = (
     ("llama3.2", "fast, basic"),
 )
 
+# Second line in the picker: what the model is good for. Based on the test questions run on the P1.
+GOOD_FOR: tuple[tuple[str, str], ...] = (
+    ("gemma4:26b", "Best for hard questions and contracts. Very slow"),
+    ("qwen3.5-abliterated", "Same strengths as qwen3.5 9B, refuses less"),
+    ("huihui_ai/qwen3.5-abliterated", "Same strengths as qwen3.5 9B, refuses less"),
+    ("qwen3.5:9b", "Best for technical and repair work. Slower"),
+    ("qwen3.5-9b", "Best for technical and repair work. Slower"),
+    ("llama3.1:8b", "Contracts, plans and letters. Slower"),
+    ("qwen2.5-coder:7b", "Best for scripts and code"),
+    ("qwen3.5:4b", "Best everyday choice: technical, commands, long texts"),
+    ("qwen3.5:2b", "Long documents, quickly. Check its facts"),
+    ("llama3.2:1b", "Fastest. Simple questions only"),
+    ("llama3.2-1b", "Fastest. Simple questions only"),
+    ("llama3.2", "Quick chat and short plans. Check its facts"),
+)
+
 # Embedding models are not for chat. ``nomic-embed-text`` is named on purpose.
 _EMBED_HINTS = ("embed", "bge-", "minilm")
 _RECOVERY_HINTS = ("abliterated", "uncensored", "dolphin")
@@ -54,6 +70,15 @@ def label_for(name: str) -> str:
     for prefix, label in LABEL_RULES:
         if base == prefix or base.startswith(prefix + "-") or base.startswith(prefix + ":"):
             return label
+    return ""
+
+
+def good_for(name: str) -> str:
+    """The picker's second line, or '' when this model is not in the map."""
+    base = model_base(name)
+    for prefix, text in GOOD_FOR:
+        if base == prefix or base.startswith(prefix + "-") or base.startswith(prefix + ":"):
+            return text
     return ""
 
 
@@ -100,6 +125,7 @@ def chat_models(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "size": int(size) if isinstance(size, int) else 0,
             "parameter_size": parameter_size(item),
             "label": label_for(name),
+            "good_for": good_for(name),
         })
     out.sort(key=lambda row: str(row["name"]))
     return out

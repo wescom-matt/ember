@@ -14,7 +14,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ember import (
+    calc,
     config,
+    fieldcare,
     followup,
     hostpick,
     memory,
@@ -138,7 +140,7 @@ def start_exec_turn(
         why = f"{turn.model} can't run commands (no tool support); try qwen3.5-9b-4k. Answering only."
         return _fallback(turn, kb, request, why)
     llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
-    use_tools = followup.offer_tools(commands_on, turn.question, llama_forced)
+    use_tools = _use_tools(settings.db_path, turn, commands_on, llama_forced)
     ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
                    after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
                    data_dir=str(settings.data_dir), host_pin=used, question=turn.question,
@@ -149,6 +151,17 @@ def start_exec_turn(
         prompt = f"{prompt}\n{followup.OPTIONAL_TOOLS_NOTE}"
     host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
     return _exec_stream(ctx, kb, turn, prompt, host, facts)
+
+
+def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool) -> bool:
+    """No commands beside a checked card, or when Ember has already worked out the answer itself."""
+    if turn.lead not in ("", fieldcare.UNCHECKED):
+        return False
+    if not commands_on and not followup.looks_tool_related(turn.question):
+        with connect(db_path) as conn:
+            if calc.work(turn.question, "", records.owned_by_conversation(conn, turn.conversation_id)):
+                return False
+    return followup.offer_tools(commands_on, turn.question, llama_forced)
 
 
 def _spec_for(conn: Any, vault: Vault, target_id: int) -> Any:
@@ -173,10 +186,14 @@ def _exec_stream(
 ) -> Iterator[bytes]:
     if host is not None:
         yield _event("host", **host)
+    if turn.lead:  # before the library search: in an emergency, seconds count
+        ctx.text = turn.lead
+        yield _event("token", t=turn.lead)
     query = kb_query_for(ctx.db_path, turn) if kb is not None else None
     if kb is not None and query:
         yield _event("status", text=f"Searching {kb.label}…")
     hits, context, kb_error = _retrieve(kb, query)
+    context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
     if kb_error:
         yield _event("notice", text=kb_error)
     if kb is not None:

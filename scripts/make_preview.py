@@ -12,6 +12,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from ember.model_labels import good_for, label_for  # noqa: E402 - found through the line above
+
 STATIC = ROOT / "ember" / "static"
 
 ANSWER = """Here is a minimal **ESP32 + SX1276** LoRa sender using the `arduino-LoRa` library. It sends a reading every 5 minutes and sleeps in between [1].
@@ -114,8 +117,9 @@ FIX_CONV = {"conversation": {"id": 5, "title": "UPS monitor keeps dropping", "mo
 
 DEMO = {
     "me": {"id": 1, "username": "matt", "is_admin": True},
-    "models": {"models": [{"name": "gemma4:26b", "size": 1}, {"name": "llama3.1:8b", "size": 1},
-                          {"name": "llama3.2-4k:latest", "size": 1}, {"name": "qwen3.5-9b-4k:latest", "size": 1}],
+    "models": {"models": [{"name": n, "size": 1, "parameter_size": p, "label": label_for(n), "good_for": good_for(n)}
+                          for n, p in (("gemma4:26b", "25.2B"), ("llama3.1:8b", "8.0B"), ("llama3.2-4k:latest", "3.2B"),
+                                       ("qwen3.5-9b-4k:latest", "9.0B"), ("qwen3.5:4b", "4.2B"))],
                "default": "qwen3.5-9b-4k:latest"},
     "kbs": {"kbs": [{"id": "none", "label": "No knowledge base", "description": "Model only"},
                     {"id": "nomad", "label": "Nomad", "description": "Offline library"},
@@ -240,7 +244,7 @@ def build(view: str, open_id: int | None, version: str) -> str:
     mock = (MOCK.replace("__DATA__", json.dumps(DEMO)).replace("__VIEW__", view)
             .replace("__OPEN__", json.dumps(open_id)).replace("__VERSION__", version))
     js = (mock + "\n" + _read("vendor/highlight.min.js") + "\n" + _read("markdown.js") + "\n" + _read("app.js")
-          + "\n" + _read("workshop.js") + "\n" + DEMO_CLICKS.replace("__VIEW__", view))
+          + "\n" + _read("workshop.js") + "\n" + _read("modelpicker.js") + "\n" + DEMO_CLICKS.replace("__VIEW__", view))
     js = js.replace("</script", "<\\/script")
     html = html.replace('<link rel="stylesheet" href="/static/vendor/hljs-github-dark.min.css">\n', "")
     html = html.replace('<script src="/static/theme.js"></script>\n', "")

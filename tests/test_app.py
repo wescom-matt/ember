@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from ember import __version__
@@ -55,7 +56,10 @@ def test_csrf_header_required(client: TestClient) -> None:
     assert r.status_code == 403
 
 
-def test_chat_flow_with_sources(client: TestClient, fake_ollama: dict[str, Any], kb: FakeKB) -> None:
+def test_chat_flow_with_sources(
+    client: TestClient, fake_ollama: dict[str, Any], kb: FakeKB, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("ember.app.ollama.too_small_to_advise", lambda *_a: False)  # a big model adds to the card
     login(client, "matt", ADMIN_PW)
     models = client.get("/api/models").json()
     assert models["default"] == "qwen3.5-9b-4k:latest"
@@ -74,9 +78,26 @@ def test_chat_flow_with_sources(client: TestClient, fake_ollama: dict[str, Any],
     assert "Cool the burn." not in system and newest.endswith("How to treat a burn?")
     detail = client.get(f"/api/conversations/{conv['id']}").json()
     assert [m["role"] for m in detail["messages"]] == ["user", "assistant"]
-    assert detail["messages"][1]["content"] == "Hello there [1]."
+    reply = detail["messages"][1]["content"]
+    assert reply.startswith("**Field card: burns**") and reply.endswith("Hello there [1].")
     assert detail["messages"][1]["sources"][0]["source"] == "medlineplus"
     assert detail["conversation"]["title"].startswith("How to treat")
+
+
+def test_a_small_model_leaves_the_card_alone(
+    client: TestClient, fake_ollama: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("ember.ollama.show_model", lambda *_a: {"details": {"parameter_size": "3.2B"}})
+    login(client, "matt", ADMIN_PW)
+    conv = client.post("/api/conversations", json={"model": "", "kb": "nomad"}).json()
+    ask = {"content": "How to treat a burn?", "model": "llama3.2-4k", "kb": "nomad"}
+    events = _events(client.post(f"/api/conversations/{conv['id']}/messages", json=ask).text)
+    assert events[-1]["type"] == "done" and fake_ollama["messages"] is None
+    saved = client.get(f"/api/conversations/{conv['id']}").json()["messages"][1]["content"]
+    assert saved.startswith("**Field card: burns**") and "Checked text only" in saved
+    ask["content"] = "What should a fuel log include?"
+    client.post(f"/api/conversations/{conv['id']}/messages", json=ask)
+    assert fake_ollama["messages"] is not None
 
 
 def test_rejects_unknown_model_and_kb(client: TestClient) -> None:

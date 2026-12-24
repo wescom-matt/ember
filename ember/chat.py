@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, followup, images, offers, ollama, safety, taskstate, toolparse
+from ember import config, fieldcare, followup, images, offers, ollama, safety, taskstate, toolparse
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -34,6 +34,8 @@ class Turn:
     survival: bool = False
     data_dir: Path | None = None
     vision: bool = False
+    lead: str = ""  # what Ember says itself before the model starts (a field card)
+    card_seen: str = ""  # shown earlier in this chat
 
 
 def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, Any]]:
@@ -103,6 +105,9 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
     hits: list[dict[str, Any]] = []
     stopped = False
     try:
+        if turn.lead:  # before the library search: in an emergency, seconds count
+            reply.append(turn.lead)
+            yield _event("token", t=turn.lead)
         yield _event("status", text="Getting the chat ready…", busy=True)  # a long chat may be shortened first
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
@@ -142,6 +147,7 @@ def _prepare_turn(
     if kb is not None and query:
         events.append(_event("status", text=f"Searching {kb.label}…"))
     hits, context, kb_error = _retrieve(kb, query)
+    context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
     if kb_error:
         events.append(_event("notice", text=kb_error))
     if kb is not None:

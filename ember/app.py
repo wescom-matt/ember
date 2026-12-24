@@ -20,11 +20,13 @@ from ember import (
     budget,
     config,
     credmem,
+    fieldcare,
     followup,
     images,
     offers,
     ollama,
     projects,
+    taskstate,
     tools,
     trash,
 )
@@ -441,17 +443,36 @@ def _start_turn(
     if body.exec or unified:
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
     user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model, pics)
+    with connect(_db(request)) as conn:
+        card = fieldcare.lead(conn, conv_id, gist(stored))
+        seen = fieldcare.seen(conn, conv_id, gist(stored))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
+                lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
                 project=body.project, small_steps=body.small_steps, survival=body.survival,
                 data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
     events = _offer_events(settings.db_path, user["id"], conv_id, user_msg_id, stored, auto=not body.project)
+    if card and ollama.too_small_to_advise(settings.ollama_url, model):
+        return offers.ahead(events, _card_alone(settings.db_path, turn))
     if body.exec or unified:
         return offers.ahead(events, start_exec_turn(
             request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin, body.exec,
         ))
     return offers.ahead(events, run_turn(settings.db_path, settings.ollama_url, kb, turn))
+
+
+def _card_alone(db_path: Any, turn: Turn) -> Any:
+    """The checked card without the model, which would only muddle it."""
+    text = f"{turn.lead}{fieldcare.CARD_ONLY}"
+    with connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "
+            "VALUES (?, 'assistant', ?, '', '[]', ?, ?)", (turn.conversation_id, text, turn.model, now()),
+        )
+        taskstate.update_after_turn(conn, turn.conversation_id, turn.question, text)
+    yield _event_line("token", t=text)
+    yield _event_line("done")
 
 
 def _offer_events(db_path: Any, user_id: int, conv_id: int, message_id: int, text: str, auto: bool) -> list[bytes]:
@@ -679,7 +700,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     app = FastAPI(title="Ember", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     if kbs is None:
-        kbs = build_registry(settings.ollama_url, settings.qdrant_url, settings.data_dir)
+        kbs = build_registry(settings.ollama_url, settings.qdrant_url, settings.data_dir, settings.kiwix_url)
     app.state.kbs = kbs
     app.state.vault = Vault(settings.secret_key_file)
 

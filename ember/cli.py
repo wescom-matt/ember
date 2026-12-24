@@ -14,7 +14,7 @@ import sys
 import threading
 from pathlib import Path
 
-from ember import __version__, auth, backups
+from ember import __version__, auth, backups, packs
 from ember.config import load_settings
 from ember.db import audit, connect, init_db
 
@@ -91,6 +91,8 @@ def cmd_serve() -> int:
     app = create_app(settings)
     stop = threading.Event()
     threading.Thread(target=backups.run_nightly, args=(settings, stop), name="ember-nightly", daemon=True).start()
+    threading.Thread(target=packs.keep_fresh, args=(settings.kiwix_url, settings.data_dir, stop),
+                     name="ember-packs", daemon=True).start()
     uvicorn.run(
         app,
         host=settings.host,
@@ -122,6 +124,13 @@ def cmd_restore(name: str) -> int:
     return 0
 
 
+def cmd_index_packs() -> int:
+    settings = load_settings()
+    for line in packs.build(settings.kiwix_url, settings.data_dir):
+        print(line)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ember", description="Ember offline chat")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -133,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list-users", help="list accounts")
     sub.add_parser("version", help="print the version")
     sub.add_parser("backup", help="back up now, and check the copy")
+    sub.add_parser("index-packs", help="index the PDF books in Nomad's packs now (Ember also does this itself)")
     p = sub.add_parser("restore", help="put a backup back (stop Ember first)")
     p.add_argument("file", help="a name from the backups folder, or a path")
     args = parser.parse_args(argv)
@@ -145,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_reset_password(args.username)
         if args.cmd == "list-users":
             return cmd_list_users()
+        if args.cmd == "index-packs":
+            return cmd_index_packs()
         if args.cmd == "backup":
             return cmd_backup()
         if args.cmd == "restore":

@@ -198,6 +198,7 @@ def test_sudo_uses_stdin_and_never_persists(
     conv = _conv(exec_client)
     first = _plain(exec_client, conv, f"sudo password is {SUDO_SECRET}")
     assert any("refused it this time" in str(e.get("t", "")) for e in first)
+    monkeypatch.setattr(agent, "stream_chat", Script(["Noted."]))  # never the real Ollama
     _plain(exec_client, conv, f"sudo password is {SUDO_SECRET}")
     script = Script([{"command": "sudo cat /etc/hostname", "reason": "hostname"}, "Host is p1."])
     monkeypatch.setattr(agent, "stream_chat", script)

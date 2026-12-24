@@ -17,6 +17,7 @@ from ember import config
 from ember.dev_kb import DevKB
 from ember.gate import ollama_slot
 from ember.httpjson import call_json
+from ember.library import Library, merge
 from ember.parts import PartsKB
 from ember.radio_kb import RadioKB
 
@@ -26,8 +27,8 @@ NOMAD_QUERY_PREFIX = "search_query: "
 NOMAD_VECTOR_SIZE = 768
 KB_TIMEOUT_SEC = 45
 MAX_QUERY_CHARS = 500
-MAX_SNIPPET_CHARS = 700
-DEFAULT_TOP_K = 4
+MAX_SNIPPET_CHARS = 1_100
+DEFAULT_TOP_K = 6
 MAX_TOP_K = 8
 MAX_CANDIDATES = 32
 _PROFILE_TITLE = re.compile(r"^user\s+\S+", re.IGNORECASE)
@@ -54,9 +55,10 @@ class NomadKB:
     label = "Nomad"
     description = "Offline library: medicine, repair, radio, outdoors, Wikipedia and more"
 
-    def __init__(self, ollama_url: str, qdrant_url: str) -> None:
+    def __init__(self, ollama_url: str, qdrant_url: str, library: Library | None = None) -> None:
         self._ollama = ollama_url
         self._qdrant = qdrant_url
+        self._library = library  # the books that are not in the index
 
     def _embed(self, query: str) -> list[float]:
         payload = {"model": NOMAD_EMBED_MODEL, "prompt": NOMAD_QUERY_PREFIX + query, "keep_alive": "5m"}
@@ -74,8 +76,9 @@ class NomadKB:
         if not clean:
             return []
         k = max(1, min(int(top_k), MAX_TOP_K))
+        vector = self._embed(clean)
         payload = {
-            "vector": self._embed(clean),
+            "vector": vector,
             "limit": _fetch_limit(k),
             "with_payload": True,
             "with_vector": False,
@@ -86,7 +89,10 @@ class NomadKB:
         if not isinstance(result, list):
             raise RuntimeError("Qdrant search returned no result list")
         snippets = [_snippet(h) for h in result[:MAX_CANDIDATES] if isinstance(h, dict)]
-        return _dedupe(_keep_hits(clean, snippets), k)
+        hits = _keep_hits(clean, snippets)
+        if self._library is not None:
+            hits = merge(clean, hits, self._library.search(clean, vector))
+        return _dedupe(hits, k)
 
 
 def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -214,8 +220,11 @@ def _snippet(hit: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_registry(ollama_url: str, qdrant_url: str, data_dir: Path | None = None) -> dict[str, KnowledgeBase]:
-    nomad = NomadKB(ollama_url, qdrant_url)
+def build_registry(
+    ollama_url: str, qdrant_url: str, data_dir: Path | None = None, kiwix_url: str = ""
+) -> dict[str, KnowledgeBase]:
+    wide = Library(ollama_url, qdrant_url, kiwix_url, data_dir, NOMAD_COLLECTION) if data_dir and kiwix_url else None
+    nomad = NomadKB(ollama_url, qdrant_url, wide)
     out: dict[str, KnowledgeBase] = {nomad.id: nomad}
     if data_dir is not None:
         radio_kb = RadioKB(data_dir)

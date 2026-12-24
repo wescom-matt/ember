@@ -150,6 +150,19 @@ def _read_capped(response: Any, limit: int, idle_sec: int, wall_sec: int) -> byt
     raise RuntimeError("request exceeded time limit")
 
 
+def call_bytes(url: str, timeout_sec: int, limit: int = MAX_HTTP_BYTES) -> bytes:
+    """A page or file from a server on this machine."""
+    response = _open(url, None, timeout_sec)
+    try:
+        return _read_capped(response, limit, timeout_sec, timeout_sec)
+    finally:
+        _close_response(response)
+
+
+def call_text(url: str, timeout_sec: int, limit: int = MAX_HTTP_BYTES) -> str:
+    return call_bytes(url, timeout_sec, limit).decode("utf-8", "replace")
+
+
 def call_json(url: str, payload: dict[str, Any] | None, timeout_sec: int, wall_sec: int = 0) -> dict[str, Any]:
     wall = wall_sec or max(timeout_sec, OLLAMA_STREAM_WALL_TIMEOUT_SEC if timeout_sec >= 60 else timeout_sec)
     response = _open(url, payload, timeout_sec)

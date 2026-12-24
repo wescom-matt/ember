@@ -150,7 +150,11 @@
         <div class="composer-row">
           <button id="attach-btn" type="button" class="btn ghost icon" title="Attach an image or a text file" aria-label="Attach an image or a text file"><svg class="ico"><use href="#i-image"/></svg></button>
           <input id="attach-file" type="file" accept="image/*,text/*,.txt,.md,.log,.csv,.tsv,.json,.yaml,.yml,.toml,.ini,.conf,.xml,.py,.js,.ts,.sh,.c,.h,.cpp,.ino,.sql" multiple hidden>
-          <select id="model-select" title="Model"></select>
+          <div class="model-wrap">
+            <button id="model-btn" type="button" class="model-btn" title="Model" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-list"></button>
+            <div id="model-list" class="model-list hidden" role="listbox" tabindex="-1" aria-label="Model"></div>
+            <select id="model-select" hidden></select>
+          </div>
           <select id="ctx-select" class="extra" title="Context size: how much Ember can read at once"></select>
           <select id="kb-select" title="Knowledge base"></select>
           <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-label="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
@@ -394,8 +398,11 @@
 </dialog>
 
 <dialog id="help-dlg" class="dlg">
-  <div class="dlg-head"><h3>What's new in 0.15</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <div class="dlg-head"><h3>What's new in 0.16</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
   <ul class="help-list">
+    <li><strong>The whole Nomad library.</strong> Ember now searches every readable English book on the Nomad, not just the indexed third: all of Wikipedia, the textbooks, the farming and trade books, and the PDF packs on medicine, water and survival.</li>
+    <li><strong>Field cards.</strong> Ask about an emergency, such as bleeding, burns, snakebite or unsafe water, and checked steps appear at once, before the model writes. A few workshop jobs have one too.</li>
+    <li><strong>Which model?</strong> The model list has a second line saying what each one is good for.</li>
     <li><strong>Try again and Edit.</strong> Redo an answer, or fix your question and send it again.</li>
     <li><strong>Records from chat.</strong> Say what you own or did, and Ember offers to save it. Nothing is saved until you say yes.</li>
     <li><strong>Sums and safety checks.</strong> Battery, wire and fuel figures are worked out by Ember, not guessed by the model.</li>
@@ -428,5 +435,6 @@
 <script src="/static/code.js"></script>
 <script src="/static/records.js"></script>
 <script src="/static/extras.js"></script>
+<script src="/static/modelpicker.js"></script>
 </body>
 </html>
