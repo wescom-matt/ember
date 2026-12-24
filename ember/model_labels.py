@@ -33,18 +33,18 @@ LABEL_RULES: tuple[tuple[str, str], ...] = (
 
 # Second line in the picker: what the model is good for. Based on the test questions run on the P1.
 GOOD_FOR: tuple[tuple[str, str], ...] = (
-    ("gemma4:26b", "Best for hard questions and contracts. Very slow"),
+    ("gemma4:26b", "For the hardest questions, when you can wait. Very slow"),
     ("qwen3.5-abliterated", "Same strengths as qwen3.5 9B, refuses less"),
     ("huihui_ai/qwen3.5-abliterated", "Same strengths as qwen3.5 9B, refuses less"),
     ("qwen3.5:9b", "Best for technical and repair work. Slower"),
     ("qwen3.5-9b", "Best for technical and repair work. Slower"),
-    ("llama3.1:8b", "Contracts, plans and letters. Slower"),
+    ("llama3.1:8b", "Best for contracts, plans and letters. Slower"),
     ("qwen2.5-coder:7b", "Best for scripts and code"),
     ("qwen3.5:4b", "Best everyday choice: technical, commands, long texts"),
     ("qwen3.5:2b", "Long documents, quickly. Check its facts"),
-    ("llama3.2:1b", "Fastest. Simple questions only"),
-    ("llama3.2-1b", "Fastest. Simple questions only"),
-    ("llama3.2", "Quick chat and short plans. Check its facts"),
+    ("llama3.2:1b", "Fastest. Simple questions only. Often wrong"),
+    ("llama3.2-1b", "Fastest. Simple questions only. Often wrong"),
+    ("llama3.2", "Quick chat and short plans. May refuse medical questions"),
 )
 
 # Embedding models are not for chat. ``nomic-embed-text`` is named on purpose.
