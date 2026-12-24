@@ -30,6 +30,7 @@ QUICK_SEC = 150  # reading a full context this fast needs no extra time
 LOAD_SEC = 300
 MARGIN = 3  # wait three times the estimate before giving up
 HIDDEN_SEC = 60
+HIDDEN_LOAD_SEC = 90
 MAX_SILENT_SEC = 3_600
 MAX_TURN_SEC = 3 * 3_600
 WATCH_EVERY_SEC = 20.0

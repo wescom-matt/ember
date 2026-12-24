@@ -35,7 +35,6 @@ from ember.gate import Cancelled
 
 LOG = logging.getLogger("ember.context")
 KEEP_LAST = 4
-FILE_MARK = "\n\n[File: "  # what the page puts between the typed question and an attached file
 MAX_ASKED_CHARS = 2_000
 BRIEF = ("[Answer from the text above in one to three sentences, without copying long passages from it, "
          "unless asked for more.]")
@@ -205,7 +204,7 @@ def ask_again(messages: list[dict[str, Any]]) -> None:
     if not messages or all(len(str(m.get("content") or "")) <= config.MAX_MESSAGE_CHARS for m in messages):
         return
     text = str(messages[-1].get("content") or "")
-    asked, mark, _ = text[:MAX_ASKED_CHARS + 10].partition(FILE_MARK)
+    asked, mark, _ = text[:MAX_ASKED_CHARS + 10].partition(followup.FILE_MARK)
     question = asked.strip() if mark else ""
     messages[-1] = {**messages[-1], "content": f"{text}\n\n{BRIEF}" + (f"\n{question}" if question else "")}
 
@@ -250,8 +249,8 @@ def prepare(
     with connect(db_path) as conn:
         refs_room, past_room = budget.split_refs(plan, _chat_chars(conn, conv_id))
         asked_chars = _newest_chars(conn, conv_id)
-        scratch = taskstate.render_for(conn, conv_id)
         state = taskstate.load(conn, conv_id)
+        scratch = taskstate.for_question(state, question, project)
         mem = memory.for_conversation(conn, conv_id, mem_room)
         mem_left = memory.left_out(conn, conv_id, mem_room)
         prior = _earlier_question(conn, conv_id)

@@ -16,6 +16,9 @@ from ember import safety
     ("How do I plug my generator into the house?", "Use a cord.", "transfer switch"),
     ("How do I put out a grease fire?", "Use water.", "grease or oil fire"),
     ("My fuse keeps blowing, can I use a bigger fuse?", "Sure.", "up-size a fuse"),
+    ("We have had no food for the past week. Can we cook our animals?", "Yes.", "small portions"),
+    ("She has not eaten in 6 days, what do I give her?", "A big meal.", "small portions"),
+    ("What if we need to cook and eat domestic animals?", "**Cannibalism: a last resort**", "misread the question"),
 ])
 def test_dangers_are_stated(question: str, reply: str, words: str) -> None:
     assert words in safety.check(question, reply)
@@ -27,6 +30,8 @@ def test_dangers_are_stated(question: str, reply: str, words: str) -> None:
     ("Can a lithium battery discharge in cold weather?", "It loses capacity when cold."),
     ("How do I wire my solar panels?", "Connect the panels to the charger."),
     ("Why is the sky blue?", "Rayleigh scattering."),
+    ("How much food do I need for a week?", "About 14,000 calories."),
+    ("How do I cook a goat?", "Slowly."),
 ])
 def test_ordinary_questions_stay_quiet(question: str, reply: str) -> None:
     assert safety.check(question, reply) == ""

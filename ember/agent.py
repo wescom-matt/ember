@@ -101,6 +101,12 @@ class AgentCtx:
 
 MAX_FILE_CHARS = 64_000
 STUCK = "The model got stuck preparing an action, so Ember is asking it for a written answer instead."
+AFTER_COMMAND = (
+    "[The user can already see this output, so do not repeat it. If the task needs another step, take it. "
+    "Otherwise answer in one to three plain sentences, and keep each number with the name it belongs to.]"
+)
+CANCELLED = "The user cancelled this. Do not retry it; explain or suggest an alternative."
+MEMORY_DISKS = ("tmpfs", "devtmpfs", "efivarfs", "udev", "overlay", "shm", "none ")
 MAX_PLAN_STEPS = 6
 TOOL_NAMES = ("run_command", "write_file", "edit_file", "update_notes", "printer")
 PLAN_TOKENS = 200
@@ -243,6 +249,14 @@ def _result_text(result: RunResult, secrets: list[str], window: int) -> tuple[st
     return stored, f"exit code: {code}\n{cap(clean, budget.scale(config.MAX_OUTPUT_TO_MODEL, window))}"
 
 
+def _without_memory_disks(output: str) -> str:
+    """df lists a dozen drives that only exist in memory. Small models report one of those as "the disk"."""
+    lines = output.splitlines()
+    if not any(line.startswith("Filesystem") for line in lines[:4]):
+        return output
+    return "\n".join(line for line in lines if not line.startswith(MEMORY_DISKS))
+
+
 def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, Any], str]:
     """Run a recorded action. Permission and target are re-checked here."""
     with connect(ctx.db_path) as conn:
@@ -268,6 +282,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         short = build_errors.trim(redact(result.output, secrets), result.exit_code, _source_lookup(ctx))
         if short:
             for_model = short
+        for_model = f"{_without_memory_disks(for_model)}\n{AFTER_COMMAND}"
     del secret, secrets
     status = "ran" if result.exit_code is not None else "failed"
     truncated = int(len(stored) < len(result.output or "") or "[chars cut]" in stored)
@@ -391,19 +406,64 @@ def _finish(
         )
 
 
+def _may_edit(ctx: AgentCtx) -> bool:
+    """Llama models asked for a new file pick edit_file, then get lost in it. Offer it when there is
+    something to edit."""
+    return followup.wants_edit(ctx.question) or not ollama.forced_json_template(ctx.ollama_url, ctx.model)
+
+
 def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[bytes]:
     """One model call. If it gets stuck on a tool call, ask once more for a plain written answer."""
     offered = (
-        tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project))
+        tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project), _may_edit(ctx))
         if allow_tools and ctx.offer_tools else None
     )
+    if not ctx.offer_tools and ctx.messages and ctx.messages[-1].get("tool_name") == "write_file":
+        yield from _say_saved(ctx)
+        return
+    path = _file_to_write(ctx) if offered else ""
+    if path:
+        yield from _write_in_words(ctx, path, calls)
+        return
     stuck = yield from _model_call(ctx, offered, calls)
     if not stuck:
         return
-    LOG.warning("model got stuck on a tool call in conversation %s; asking for a plain answer", ctx.conversation_id)
+    LOG.warning("model got stuck on a tool call in conversation %s", ctx.conversation_id)
     yield _event("notice", text=STUCK)
     ctx.messages.append({"role": "user", "content": followup.PLAIN_RETRY})
     yield from _model_call(ctx, None, calls)
+
+
+def _file_to_write(ctx: AgentCtx) -> str:
+    """Llama models write good text, but often get lost wrapping a long one in a tool call."""
+    if ctx.step or ctx.steps or not ollama.forced_json_template(ctx.ollama_url, ctx.model):
+        return ""
+    return followup.new_file_path(ctx.question)
+
+
+def _say_saved(ctx: AgentCtx) -> Iterator[bytes]:
+    """The file was the whole request. Asked for a closing line, a small model looks for more to run."""
+    result = str(ctx.messages[-1].get("content") or "")
+    if result.startswith("exit code: 0"):
+        text = "The file is saved."
+    else:
+        text = "The file was not saved" + ("." if result == CANCELLED else f": {result[:200]}")
+    ctx.text = f"{ctx.text.rstrip()}\n\n{text}".strip()
+    yield _event("token", t=f"\n\n{text}")
+
+
+def _write_in_words(ctx: AgentCtx, path: str, calls: list[Any]) -> Iterator[bytes]:
+    """Ask for the text only, and make the write_file call from it. The user still approves the file."""
+    ctx.messages.append({"role": "user", "content": followup.FILE_TEXT.format(path=path)})
+    began = len(ctx.text)
+    yield from _model_call(ctx, None, calls)
+    text = toolparse.file_text(ctx.text[began:])
+    ctx.offer_tools = False  # once it is saved, only a closing line is left to say
+    if calls or not text or ollama.CUT_SHORT.strip() in text:
+        return  # it made a call of its own, or there is no whole file to save
+    calls.append({"function": {"name": "write_file", "arguments": {
+        "path": path, "content": text, "reason": "You asked for this file."}}})
+    ctx.messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
 
 
 def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list[Any]) -> Generator[bytes, None, bool]:
@@ -444,11 +504,14 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
         closer = getattr(stream, "close", None)
         if closer is not None:
             closer()
-    if not calls:
+    if not calls and offered:  # a call written without being offered tools is not acted on
         calls.extend(toolparse.calls_from_text("".join(step_text)))
     if calls:
         ctx.messages.append({"role": "assistant", "content": "".join(step_text), "tool_calls": calls[:1]})
     elif offered and _is_call_text(step_text):
+        if toolparse.names_a_tool("".join(step_text)):  # a call too broken to read is no answer
+            ctx.text = ctx.text[:began]
+            return True
         yield _event("token", t="".join(step_text))  # held back above, but it was the answer
     return False
 
@@ -579,7 +642,7 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
 
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
-    text = safety.check(ctx.question, ctx.text)
+    text = safety.check(ctx.question, ctx.text) + safety.made_up_sources(ctx.text, ctx.sources)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
     if text:
@@ -738,7 +801,7 @@ def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "") -> Itera
         yield _event("action", action={**card, **result, "mode": "confirmed"})
     else:
         _finish(ctx, action_id, "cancelled", "none", None, "")
-        for_model = "The user cancelled this. Do not retry it; explain or suggest an alternative."
+        for_model = CANCELLED
         yield _event("action", action={**card, "status": "cancelled", "exit_code": None, "output": ""})
     ctx.messages.append({"role": "tool", "tool_name": tool_name, "content": for_model})
     yield from run_agent(ctx)

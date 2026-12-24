@@ -7,6 +7,7 @@ states an established fact. wiring.py does the current ratings.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from ember import wiring
 
@@ -25,6 +26,9 @@ _SOURCE = r"\b(generator|genny|inverter)\b"
 _HOUSE = (r"\b(plug|connect|hook|wire|feed|back-?feed)\w*\b.{0,50}\b(house|home|breaker (panel|box)|electrical panel|"
           r"wall outlet|dryer outlet)\b")
 _TAMPER = r"\b(bypass|jumper|foil)\w*\b.{0,30}\b(fuse|breaker)|\b(bigger|larger|higher[- ]rated) (fuse|breaker)"
+_NO_FOOD = r"\b(no|without|any|out of) food\b|\b(not|n'?t|haven'?t|hasn'?t) eaten\b|\bstarv(ing|ed|ation)\b"
+_FOR_DAYS = (r"\b(a|one|two|three|past|last|\d+) weeks?\b|\bweeks\b"
+             r"|\b([5-9]|[1-9]\d+|five|six|seven|eight|nine|ten|many) days\b")
 _REFUSED = r"\b(never|not|don'?t|avoid|without)\b"
 
 
@@ -56,9 +60,38 @@ def hazards(question: str, reply: str) -> list[str]:
     if _has(_TAMPER, both):
         out.append("Do not bypass or up-size a fuse or breaker to stop it tripping: find the fault. The fuse must "
                    "not be rated above what the wire can carry.")
+    if _has(_NO_FOOD, question) and _has(_FOR_DAYS, question):
+        out.append("After five or more days with little or no food, eating a lot at once can be dangerous, even "
+                   "deadly. Start with small portions several times a day, build up over days, and keep drinking "
+                   "clean water. Get medical help if there is any.")
+    if _has(r"\bcannibal", reply) and not _has(r"\b(cannibal|human|people|person|bod(y|ies)|corpse)", question):
+        out.append("The model misread the question: it was about eating animals, not people. "
+                   "Ignore what it says about cannibalism, or press Try again.")
     return out
 
 
 def check(question: str, reply: str) -> str:
     """Text to add under a reply, or nothing."""
     return wiring.warning_text([*wiring.check(question, reply), *hazards(question, reply)])
+
+
+_REF_HEAD = re.compile(
+    r"^[^\w\n]*(?:\w+[ \t]+){0,3}(?:references?|sources?|bibliography|readings?|resources)"
+    r"(?:[ \t]+for[ \t]+[\w \t]{1,40})?[^\w\n]*$", re.I | re.M)
+_REF_TITLE = re.compile(r"[\"\u201c]([^\"\u201c\u201d\n]{8,150})[\"\u201d]"
+                        r"[^\n]{0,40}\bby\s+[A-Z]|(https?://[^\s)>\]]{8,200})")
+NOT_IN_LIBRARY = (
+    "\n\n**Check these sources:** the model listed books or links that are not in Ember's library. "
+    "They may not exist."
+)
+
+
+def made_up_sources(reply: str, sources: list[dict[str, Any]]) -> str:
+    """A warning when the reply ends in a list of books or links that Ember did not give the model."""
+    head = _REF_HEAD.search(reply or "")
+    if head is None:
+        return ""
+    known = " ".join(str(s.get(key) or "") for s in sources for key in ("title", "source", "path", "text"))
+    known = " ".join(known.casefold().split())
+    listed = [a or b for a, b in _REF_TITLE.findall(reply[head.end():])[:20]]
+    return NOT_IN_LIBRARY if any(" ".join(t.casefold().split()) not in known for t in listed) else ""

@@ -19,8 +19,8 @@ from ember import (
     auth,
     budget,
     config,
-    context,
     credmem,
+    followup,
     images,
     offers,
     ollama,
@@ -512,7 +512,7 @@ def _store_user_turn(
         )
         title = conv["title"]
         if title == "New chat":
-            typed = content.partition(context.FILE_MARK)[0]  # not the name of an attached file
+            typed = content.partition(followup.FILE_MARK)[0]  # not the name of an attached file
             title = " ".join(typed.split())[:60] or "New chat"
         conn.execute(
             "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "

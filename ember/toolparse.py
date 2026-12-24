@@ -13,6 +13,13 @@ RETRY_HINT = (
 )
 DROPPED_NOTICE = "_(dropped a malformed tool call; no command was run)_"
 _JSON_OBJ = re.compile(r"\{.*\}", re.DOTALL)
+_WRITE_NAME = re.compile(r'"name"\s*:\s*"write_file"')
+_PATH = re.compile(r'"path"\s*:\s*"([^"\\\n]{1,300})"')
+_BODY = re.compile(
+    r'"content"\s*:\s*"(.*?)"\s*(?:,\s*"(?:path|reason|on)"\s*:\s*"[^"\n]{0,300}"\s*){0,3}\}[\s}]*$', re.DOTALL)
+_TOOL_NAME = re.compile(r'"(?:name|tool)"\s*:\s*"(?:' + "|".join(TOOL_NAMES) + r')"')
+_FENCED = re.compile(r"^```[\w+-]*[ \t]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
+_BARE_QUOTE = re.compile(r'(?<!\\)"')
 _MAX_SCAN = 80_000
 _MAX_UNMATCHED = 200  # opening braces with no end; past this the rest is kept as it is
 
@@ -47,7 +54,7 @@ def calls_from_text(text: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(match.group(0))
     except (json.JSONDecodeError, RecursionError):
-        return []
+        return _loose_write(match.group(0))
     if not isinstance(data, dict):
         return []
     if "function" in data:
@@ -61,6 +68,30 @@ def calls_from_text(text: str) -> list[dict[str, Any]]:
     raw_args = _pick_args(data)
     parsed_args: dict[str, Any] = raw_args if isinstance(raw_args, dict) else data
     return [{"function": {"name": name, "arguments": parsed_args}}]
+
+
+def file_text(reply: str) -> str:
+    """The text for a file: what is inside the one code block, or the whole reply."""
+    blocks = _FENCED.findall(reply or "")
+    body = blocks[0] if len(blocks) == 1 else (reply or "")
+    return body.strip() + "\n" if body.strip() else ""
+
+
+def names_a_tool(text: str) -> bool:
+    return bool(_TOOL_NAME.search(text[:400]))
+
+
+def _loose_write(blob: str) -> list[dict[str, Any]]:
+    """A write_file call whose only fault is a bare quote inside the text. The user still sees the
+    whole file and has to approve it."""
+    path, body = _PATH.search(blob), _BODY.search(blob)
+    if len(blob) > _MAX_SCAN or not _WRITE_NAME.search(blob) or path is None or body is None:
+        return []
+    try:
+        text = json.loads('"' + _BARE_QUOTE.sub(r'\"', body.group(1)) + '"', strict=False)
+    except json.JSONDecodeError:
+        return []
+    return [{"function": {"name": "write_file", "arguments": {"path": path.group(1), "content": text}}}]
 
 
 def strip_tool_blobs(text: str) -> tuple[str, bool]:
@@ -96,9 +127,14 @@ def strip_tool_blobs(text: str) -> tuple[str, bool]:
     return cleaned, dropped
 
 
+# Small models sometimes copy Ember's own notes onto the end of an answer.
+_NOTES_LEAK = re.compile(r"^\W*Task scratchpad\W*$", re.I | re.M)
+
+
 def saved_reply(text: str) -> str:
     """Clean a saved assistant message so broken tool JSON cannot poison later turns."""
     cleaned, dropped = strip_tool_blobs(text)
+    cleaned = _NOTES_LEAK.split(cleaned, maxsplit=1)[0].rstrip() or cleaned
     if cleaned:
         return cleaned
     if dropped:

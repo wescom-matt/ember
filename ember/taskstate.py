@@ -22,6 +22,8 @@ MIN_GOAL_CHARS = 24
 _PLAN_LINE = re.compile(r"\s*(?:\d+[.)]|[-*])\s+(.+)")
 _QUESTION = re.compile(r"([^.!\n]{8,200}\?)\s*$")
 _ELLIPSIS = "…"
+_CONTINUES = re.compile(r"\b(?:continue|carry on|keep going|go on|next steps?|steps? \d+|"
+                        r"(?:the|this|that|your|our) plan)\b", re.I)
 
 
 def clip(text: str, limit: int) -> str:
@@ -120,6 +122,14 @@ def render(state: dict[str, Any]) -> str:
     return clip("\n".join(lines), MAX_RENDER)
 
 
+def for_question(state: dict[str, Any], question: str, project: str) -> str:
+    """The notes this message needs. A new question stands on its own: the old goal would pull the
+    answer back to the earlier subject. Only what was really done is always worth knowing."""
+    if project or is_short_followup(question) or _CONTINUES.search(question or ""):
+        return render(state)
+    return render({"done_items": state.get("done_items") or []})
+
+
 def render_for(conn: sqlite3.Connection, conv_id: int) -> str:
     return render(load(conn, conv_id))
 
@@ -130,7 +140,7 @@ def update_after_turn(
     state = load(conn, conv_id)
     user = " ".join((user_text or "").split())
     reply = (assistant_text or "").strip()
-    if not state["goal"] and len(user) >= MIN_GOAL_CHARS and not is_short_followup(user) and not is_greeting(user):
+    if (not state["goal"] or not _in_project(conn, conv_id)) and _is_goal(user):
         state["goal"] = clip(user, MAX_GOAL)
     if is_short_followup(user) and state["open_question"]:
         _push(state["decisions"], f"{clip(user, 40)} -> {clip(state['open_question'], 80)}", MAX_DECISIONS)
@@ -143,6 +153,16 @@ def update_after_turn(
         state["plan"] = plan
     save(conn, conv_id, state)
     return state
+
+
+def _is_goal(user: str) -> bool:
+    return (len(user) >= MIN_GOAL_CHARS and not is_short_followup(user) and not is_greeting(user)
+            and not _CONTINUES.search(user))
+
+
+def _in_project(conn: sqlite3.Connection, conv_id: int) -> bool:
+    row = conn.execute("SELECT project FROM conversations WHERE id = ?", (conv_id,)).fetchone()
+    return bool(row and row["project"])
 
 
 def record_done(conn: sqlite3.Connection, conv_id: int, item: str) -> None:

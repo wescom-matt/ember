@@ -182,6 +182,9 @@ def stream_chat(
     }
     if tools:
         payload["tools"] = tools
+        if forced_json_template(base_url, model):
+            payload["options"]["num_predict"] = min(
+                payload["options"]["num_predict"], config.MAX_LLAMA_TOOL_TOKENS)
     limits = _patience(base_url, model)
     with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         stream = stream_ndjson(
@@ -271,12 +274,14 @@ def _patience(base_url: str, model: str) -> patience.Patience:
 
 
 def hidden_limit(base_url: str, model: str, messages: list[dict[str, Any]]) -> int:
-    """How long an optional tool call may stay hidden; 0 (the usual limit) while the model may be loading."""
-    if not is_loaded(base_url, model):
+    """How long an optional tool call may stay hidden; 0 (the usual limit) when Ollama can't say."""
+    loaded = is_loaded(base_url, model)
+    if loaded is None:
         return 0
     tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages)
     params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
-    return patience.hidden_limit(params, resolve_num_ctx(base_url, model), tokens)
+    limit = patience.hidden_limit(params, resolve_num_ctx(base_url, model), tokens)
+    return limit if loaded else limit + patience.HIDDEN_LOAD_SEC
 
 
 def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, Any]] | None = None) -> str:

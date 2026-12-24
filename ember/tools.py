@@ -108,9 +108,9 @@ PRINTER_TOOL: dict[str, Any] = {
 }
 
 
-def offered_tools(has_printer: bool, has_project: bool = False) -> list[dict[str, Any]]:
+def offered_tools(has_printer: bool, has_project: bool = False, can_edit: bool = True) -> list[dict[str, Any]]:
     """Few, small schemas: the default model has a 4k-token context."""
-    out = [RUN_COMMAND_TOOL, EDIT_FILE_TOOL, WRITE_FILE_TOOL]
+    out = [RUN_COMMAND_TOOL, *([EDIT_FILE_TOOL] if can_edit else []), WRITE_FILE_TOOL]
     if has_project:
         out.append(UPDATE_NOTES_TOOL)
     if has_printer:

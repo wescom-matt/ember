@@ -107,12 +107,12 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
-        yield from _safety_check(db_path, turn, reply)
+        yield from _safety_check(db_path, turn, reply, hits)
         yield _event("done")
     except Cancelled:
         stopped = True
         LOG.info("chat turn stopped for conversation %s", turn.conversation_id)
-        yield from _safety_check(db_path, turn, reply)  # a half-finished answer can be acted on too
+        yield from _safety_check(db_path, turn, reply, hits)  # a half-finished answer can be acted on too
         yield _event("notice", text="Stopped.")
         yield _event("done")
     except RuntimeError as exc:
@@ -123,9 +123,9 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         LOG.info("chat turn saved for conversation %s stopped=%s", turn.conversation_id, stopped)
 
 
-def _safety_check(db_path: Any, turn: Turn, reply: list[str]) -> Iterator[bytes]:
+def _safety_check(db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]]) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
-    text = safety.check(turn.question, "".join(reply))
+    text = safety.check(turn.question, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
     if text:
@@ -192,7 +192,7 @@ def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
         prior = str(row["content"])
     anchor = followup.anchor_line(turn.question, str(state.get("open_question") or prior), str(state.get("goal") or ""))
     messages[0]["content"] = pin_system(messages[0]["content"], for_conversation(conn, turn.conversation_id))
-    add_reference(messages, [taskstate.render(state), anchor])
+    add_reference(messages, [taskstate.for_question(state, turn.question, turn.project), anchor])
 
 
 def _stream_reply(
