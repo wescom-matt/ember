@@ -157,11 +157,21 @@ def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool) 
     """No commands beside a checked card, or when Ember has already worked out the answer itself."""
     if turn.lead not in ("", fieldcare.UNCHECKED):
         return False
-    if not commands_on and not followup.looks_tool_related(turn.question):
-        with connect(db_path) as conn:
-            if calc.work(turn.question, "", records.owned_by_conversation(conn, turn.conversation_id)):
-                return False
-    return followup.offer_tools(commands_on, turn.question, llama_forced)
+    with connect(db_path) as conn:
+        owned = records.owned_by_conversation(conn, turn.conversation_id)
+        if not commands_on and not followup.about_computers(turn.question) and calc.work(turn.question, "", owned):
+            return False
+        working = bool(turn.project) or _ran_lately(conn, turn.conversation_id)
+    return followup.offer_tools(commands_on, turn.question, llama_forced, working)
+
+
+def _ran_lately(conn: sqlite3.Connection, conv_id: int) -> bool:
+    """Whether this chat ran or wrote something in its last two turns."""
+    return conn.execute(
+        "SELECT 1 FROM actions WHERE conversation_id = ? AND after_message_id >= COALESCE((SELECT id FROM messages "
+        "WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET 2), 0) LIMIT 1",
+        (conv_id, conv_id),
+    ).fetchone() is not None
 
 
 def _spec_for(conn: Any, vault: Vault, target_id: int) -> Any:

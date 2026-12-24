@@ -74,7 +74,7 @@ def test_short_followup_and_tool_gating() -> None:
     assert not followup.offer_tools(False, "yes", True)
     assert followup.offer_tools(True, "hello?", True)
     assert followup.offer_tools(False, "check disk usage on the P1", True)
-    assert followup.offer_tools(False, "what is a resistor?", False)
+    assert not followup.offer_tools(False, "what is a resistor?", False)
     assert followup.kb_search_query("yes", "draft a 5-point plan", "hello") == "draft a 5-point plan"
     assert followup.kb_search_query("yes", "", "") is None
     line = followup.anchor_line("yes", "Gather more info or start implementing?", "provisional government")

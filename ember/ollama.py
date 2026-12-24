@@ -304,7 +304,9 @@ def _load_status(base_url: str, model: str, doing: str) -> str:
 
 
 def _exacting(messages: list[dict[str, Any]]) -> bool:
-    """Tool results and long texts call for accuracy, not variety."""
+    """Tool results, library pages and long texts call for accuracy, not variety."""
+    if messages and config.PASSAGES_HEAD in str(messages[-1].get("content") or ""):
+        return True
     return _has_long_text(messages) or any(m.get("role") == "tool" for m in messages)
 
 

@@ -26,6 +26,7 @@ from ember import (
     code_index,
     config,
     credmem,
+    figures,
     followup,
     hostpick,
     notes,
@@ -643,6 +644,7 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     text = safety.check(ctx.question, ctx.text) + safety.made_up_sources(ctx.text, ctx.sources)
+    text += figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
     if text:

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, fieldcare, followup, images, offers, ollama, safety, taskstate, toolparse
+from ember import config, fieldcare, figures, followup, images, offers, ollama, safety, taskstate, toolparse
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -72,7 +72,13 @@ def _event(kind: str, **fields: Any) -> bytes:
 
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
     if not followup.is_short_followup(turn.question) and not followup.is_greeting(turn.question):
-        return turn.question
+        with connect(db_path) as conn:
+            rows = conn.execute(
+                "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
+                "ORDER BY id DESC LIMIT ? OFFSET 1",
+                (turn.conversation_id, followup.MAX_BACK),
+            ).fetchall()
+        return followup.search_text(turn.question, [str(r["content"]) for r in rows]) or None
     with connect(db_path) as conn:
         state = taskstate.load(conn, turn.conversation_id)
         prior = ""
@@ -103,6 +109,7 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
     reply: list[str] = []
     thinking: list[str] = []
     hits: list[dict[str, Any]] = []
+    messages: list[dict[str, Any]] = []
     stopped = False
     try:
         if turn.lead:  # before the library search: in an emergency, seconds count
@@ -112,12 +119,12 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
-        yield from _safety_check(db_path, turn, reply, hits)
+        yield from _safety_check(db_path, turn, reply, hits, messages)
         yield _event("done")
     except Cancelled:
         stopped = True
         LOG.info("chat turn stopped for conversation %s", turn.conversation_id)
-        yield from _safety_check(db_path, turn, reply, hits)  # a half-finished answer can be acted on too
+        yield from _safety_check(db_path, turn, reply, hits, messages)  # a half-finished answer can be acted on too
         yield _event("notice", text="Stopped.")
         yield _event("done")
     except RuntimeError as exc:
@@ -128,9 +135,12 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         LOG.info("chat turn saved for conversation %s stopped=%s", turn.conversation_id, stopped)
 
 
-def _safety_check(db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]]) -> Iterator[bytes]:
+def _safety_check(
+    db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]], messages: list[dict[str, Any]]
+) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
     text = safety.check(turn.question, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
+    text += figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
     if text:

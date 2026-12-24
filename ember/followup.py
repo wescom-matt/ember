@@ -45,6 +45,8 @@ _WRITES = re.compile(r"(?:(?:please|can you|could you)\s+)?(?:write|create|make|
 _FILE_NAME = re.compile(r"(?<!\S)((?:~/|/)?(?:[\w.-]+/)*[\w-][\w.-]*\.[A-Za-z]{1,5})(?=[\s.,!?]|$)")
 FILE_TEXT = ("Reply with the complete text to put in the file {path}, and nothing else: "
              "no introduction, no closing remark, no tool call.")
+MAX_JOINED = 400
+MAX_BACK = 4
 _NUM = re.compile(r"^\d{1,2}$")
 
 
@@ -87,13 +89,86 @@ def looks_tool_related(text: str) -> bool:
     return bool(_HINT.search(low))
 
 
-def offer_tools(commands_on: bool, question: str, llama_forced: bool) -> bool:
-    """Commands toggle keeps full tools. Otherwise skip greetings and Llama chat."""
+_COMPUTER = re.compile(
+    r"\b(?:computers?|laptop|pc|servers?|p1|t480s?|zorin|los[- ]gatos|"
+    r"mint (?:box|laptop|machine|host)|on (?:the )?mint|"
+    r"raspberry pi|jetson|ember|ollama|nomad|docker|k3s|kubernetes|jenkins|linux|ubuntu|powershell|windows 1[01]|"
+    r"disk|ssd|cpu|gpu|uptime|(?:free|much|of) (?:ram|memory)|network|wi-?fi|ip address|ping|usb|"
+    r"serial (?:port|monitor|console)|firmware|flash (?:the|my|it|this|a)|compile|sketch|esp32|arduino|git|repo|python|"
+    r"npm|pip|(?:the|my|source|this) code|scripts?|programs?|apps?|software|config\w*|database|sqlite|"
+    r"(?:the|a|an|this|that|my|new|text|log) files?|files|folders?|director(?:y|ies)|logs|"
+    r"shell|bash|sudo|ssh|commands?|reboot|systemctl|journalctl|hostname|printer|chirp|codeplug|"
+    r"(?:the|my) radio(?:'s)? (?:channels|memory)|df|ls|uname|mkdir|pio)\b"
+    r"|(?:^|\s)[~.]?/\w|\b\w+\.(?:txt|md|py|sh|json|ya?ml|conf|log|csv|cpp|ino|h)\b")
+
+
+def about_computers(text: str) -> bool:
+    """Whether a message is about something a command or a file could help with. Tomatoes are not."""
+    typed = (text or "").partition(FILE_MARK)[0]
+    return bool(_COMPUTER.search(" ".join(typed.lower().split())))
+
+
+def offer_tools(commands_on: bool, question: str, llama_forced: bool, working: bool = False) -> bool:
+    """Whether to offer commands. The Commands switch always does.
+
+    working: this chat has a project, or ran something in its last few turns, so "try it again" can mean a command.
+    """
     if commands_on:
         return True
     if is_short_followup(question) or is_greeting(question):
         return False
-    return not llama_forced or looks_tool_related(question)
+    if llama_forced and not looks_tool_related(question):
+        return False
+    if working:
+        return True
+    low = " ".join((question or "").partition(FILE_MARK)[0].lower().split())
+    if _CODE.search(low) and not _PLACE.search(low):
+        return False
+    return about_computers(question)
+
+
+# Written from scratch: library pages only cost time and pull the text off its subject.
+_FROM_SCRATCH = re.compile(
+    r"^(?:(?:please|can you|could you|help me|now)[ ,]+)*(?:write|draft|compose|create|make|give)\b(?: me| us)?"
+    r".{0,60}\b(?:contract|agreement|letter|e-?mail|constitution|by-?laws|charter|resume|poem|song|story|speech|"
+    r"(?:python|bash|shell|powershell|javascript|sql)\b.{0,20}(?:script|program|function|code))\b", re.IGNORECASE)
+_POINTS_BACK = re.compile(
+    r"\b(?:it|its|that|this|they|them|their|those|these|she|he|her|him|one)\b"
+    r"|^(?:and|but|so|or|also|then|what if|what about|how about|why|instead)\b", re.IGNORECASE)
+_PLAIN = frozenset({
+    "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "for", "from", "with", "by", "is", "are",
+    "was", "were", "be", "been", "do", "does", "did", "can", "could", "should", "would", "will", "have", "has", "had",
+    "how", "what", "when", "where", "which", "who", "why", "much", "many", "often", "long", "my", "me", "we", "our",
+    "you", "your", "need", "use", "get", "make", "if", "so", "not", "no", "any", "some", "there", "here", "just",
+    "also", "then", "than", "about", "into", "out", "up", "down", "go", "take", "give", "keep", "put", "work", "way",
+    "best", "good",
+})
+
+
+def _subject(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9][a-z0-9-]+", (text or "").partition(FILE_MARK)[0].lower())
+    return {w.rstrip("s") for w in words if w not in _PLAIN}
+
+
+def leans_back(question: str, earlier: str) -> bool:
+    """Whether a message only makes sense together with the one before it."""
+    own = _subject(question)
+    return len(own) <= 1 or bool(_POINTS_BACK.search((question or "").strip())) or bool(own & _subject(earlier))
+
+
+def search_text(question: str, earlier: list[str]) -> str:
+    """What to look up: a follow-up is searched together with the question it follows. earlier: newest first."""
+    if _FROM_SCRATCH.search((question or "").strip()):
+        return ""
+    if not earlier or not leans_back(question, earlier[0]) or len(question) > MAX_JOINED:
+        return question
+    start = earlier[0]
+    for older in earlier[1:MAX_BACK]:
+        if not leans_back(start, older):
+            break
+        start = older
+    start = start.partition(FILE_MARK)[0].strip()
+    return f"{start[:MAX_JOINED]} {question}".strip()
 
 
 def kb_search_query(question: str, goal: str, prior: str) -> str | None:

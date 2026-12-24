@@ -576,6 +576,17 @@ All results are scored by the same embedding model and ranked together. This tak
 
 For 12 emergencies Ember shows checked steps itself, before the model starts (`ember/fieldcare.py`), and tells the model to add to them, not repeat or contradict them. `ember/shopcards.py` does the same for soldering, finding a shorted capacitor, a dead power supply, removing a chip and the Nissan 3.5 V6 water pump. In testing, every model up to 9B got an amount or a step wrong when it added to a card, so with those the card stands alone. Likely follow-ups (honey for sugar, a bleach label with no strength, how long a tourniquet stays on, bolt torque) have checked answers of their own. Other follow-ups go to the model, with the card and an order to keep to it, and the reply starts by saying it is not checked. Each card names its sources and mentions getting help once. To change a card, edit its text, check it against the source, and run `tests/test_fieldcare.py`.
 
+### Guardrails that work for any subject
+
+These are plain code, not instructions to the model, so they hold for every model:
+
+- **Follow-ups are looked up in context.** "And how often?" is searched together with the question it follows. A new subject is searched by itself.
+- **Texts written from scratch** (contracts, letters, constitutions, scripts) skip the library: its pages only slowed them down and pulled them off the subject.
+- **Pages are labeled as other people's.** The model is told that cars, boards and readings in a passage are not yours, and to skip passages about a different situation.
+- **Answers from library pages use the accurate setting** (low temperature). Free writing keeps the model's own.
+- **Commands are offered only for computer work**, in a project chat, or when the chat has just run something. The Commands switch still offers them always. They are not offered next to a card, or when Ember has already worked out the sum.
+- **Amounts are checked** (`ember/figures.py`). A torque, pressure, dose or chemical mix in a reply that is in none of the pages, notes and messages of that turn is named under the reply under "Check before you use". This says where a number came from, not whether it is right.
+
 ### Nightly backups
 
 Ember backs itself up every night after 3 am, or as soon as it next runs if the computer was off. Each backup holds the database, chat pictures, radio images and notes. It is unpacked and checked before it counts, and the newest 14 are kept. Problems show under **Users & admin → Health**.

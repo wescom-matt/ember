@@ -98,7 +98,8 @@ def advise(question: str) -> list[str]:
     fuse = next((f for f in FUSES if amps * margin <= f <= WIRE[size][0]), None)
     run = f", including under 3% voltage drop over a {_show(round(feet))} ft one-way run" if feet and volts else ""
     basis = "125% margin" if margin > 1 else "sized to the breaker"
-    note = "" if feet and volts else " A long run at low voltage needs thicker wire: give the length and voltage."
+    missing = "the voltage" if feet else "the length" if volts else "the length and voltage"
+    note = "" if feet and volts else f" A long run at low voltage needs thicker wire: give {missing}."
     out.append(
         f"Wire for {_show(round(amps, 1))} A: at least {size} AWG copper ({basis}{run})"
         + (f", with a fuse of about {_show(fuse)} A at the source" if fuse else ", fused no higher than its rating")

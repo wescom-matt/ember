@@ -1,0 +1,83 @@
+"""How Ember puts a question to the library and the model, whatever the subject."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from ember import config, figures, followup, kb, ollama
+
+SAW = "How do I sharpen a chainsaw chain?"
+
+
+@pytest.mark.parametrize(("question", "earlier", "want"), [
+    ("And how often?", [SAW], f"{SAW} And how often?"),
+    ("Which file do I use for it?", ["And how often?", SAW], f"{SAW} Which file do I use for it?"),
+    ("What torque do the water pump bolts need?", ["How do I replace a water pump?"],
+     "How do I replace a water pump? What torque do the water pump bolts need?"),
+    ("When should I plant garlic?", [SAW], "When should I plant garlic?"),
+    ("When should I plant garlic?", [], "When should I plant garlic?"),
+    ("Write a short contract for lending a generator to a neighbor.", [], ""),
+    ("Write a Python script that prints the lowest voltage", [], ""),
+    ("Make me a plan for planting garlic", [], "Make me a plan for planting garlic"),
+])
+def test_what_is_looked_up(question: str, earlier: list[str], want: str) -> None:
+    assert followup.search_text(question, earlier) == want
+
+
+@pytest.mark.parametrize("ask", [
+    "My tomatoes have black sunken bottoms. What is it and how do I fix it?", "How do I grow mint?",
+    "I have 400 amp hours of batteries. How long can I run a 60 watt load?", "Check my well pump sizing",
+    "What should a generator fuel log include?", "Write a Python script that prints the lowest voltage from a CSV file",
+    "How do I install storm windows?",
+])
+def test_other_subjects_are_not_offered_commands(ask: str) -> None:
+    assert not followup.offer_tools(False, ask, llama_forced=False)
+
+
+@pytest.mark.parametrize("ask", [
+    "How much disk space is free on the P1?", "Is Ollama running?", "Why is my wifi slow?", "Show me the logs",
+    "Create a file notes.txt with today's list", "Write a script to back up my photos and save it",
+])
+def test_computer_work_is_offered_commands(ask: str) -> None:
+    assert followup.offer_tools(False, ask, llama_forced=False)
+
+
+def test_a_chat_that_is_already_working_keeps_its_commands() -> None:
+    assert not followup.offer_tools(False, "try that again with more detail", False)
+    assert followup.offer_tools(False, "try that again with more detail", False, working=True)
+    assert followup.offer_tools(True, "How do I grow mint?", False)
+
+
+def _sent(text: str) -> list[dict[str, Any]]:
+    return [{"role": "system", "content": "Be brief."}, {"role": "user", "content": text}]
+
+
+@pytest.mark.parametrize(("reply", "given", "named"), [
+    ("Tighten the bolts to 18 lb-ft (25 Nm).", "The bolts need a torque wrench.", ["18 lb-ft", "25 Nm"]),
+    ("Tighten the bolts to 18 lb-ft (25 Nm).", "Torque: 25 N·m", []),
+    ("Use 8 tablespoons of sugar and 1/2 teaspoon of salt.",
+     "6 level teaspoons of sugar, half a level teaspoon of salt", ["8 tablespoons"]),
+    ("To rehydrate the child:\n- Water: 1 liter\n- Sugar: 8 tablespoons", "6 teaspoons of sugar", ["8 tablespoons"]),
+    ("Give 500 mg every 6 hours.", "Adults: 250 to 500 mg", []),
+    ("Give 1,000 mg every 6 hours.", "Adults: 250 to 500 mg", ["1,000 mg"]),
+    ("Mix 1 tablespoon of Epsom salt per gallon.", "Water evenly.", ["1 tablespoon"]),
+    ("Add 1 tablespoon of oil to the stew.", "", []),
+    ("Pump the tires to 35 psi.", "Recommended 2.4 bar", ["35 psi"]),
+    ("Use 14 AWG wire for 15 amps at 120 volts.", "", []),
+])
+def test_amounts_from_nowhere_are_named(reply: str, given: str, named: list[str]) -> None:
+    assert figures.unsupported(reply, [given]) == named
+
+
+def test_the_note_ignores_the_models_own_earlier_answer() -> None:
+    chat = [*_sent("What torque?"), {"role": "assistant", "content": "18 lb-ft"}, {"role": "user", "content": "Sure?"}]
+    assert "18 lb-ft" in figures.note("Yes, 18 lb-ft.", chat)
+    assert figures.note("Yes, 18 lb-ft.", _sent("The book says 18 lb-ft. Right?")) == ""
+
+
+def test_library_pages_are_framed_and_read_with_care() -> None:
+    text = kb.format_context([{"rank": 1, "source": "Q&A", "title": "PSU", "text": "I checked the KA7500B."}])
+    assert text.startswith(config.PASSAGES_HEAD) and "not the user's" in text
+    assert ollama._exacting(_sent(text)) and not ollama._exacting(_sent("Write a poem"))

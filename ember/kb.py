@@ -247,7 +247,9 @@ def format_context(hits: list[dict[str, Any]]) -> str:
     """Numbered passages for the model to cite as [1], [2], ..."""
     if not hits:
         return "No matching passages were found in the knowledge base. Say so if it matters."
-    lines = ["Knowledge base passages (cite as [n]; do not invent sources):"]
+    lines = [config.PASSAGES_HEAD, "These are from books and from other people's questions. Their cars, boards, "
+             "readings, weather and places are not the user's: never say the user has or did something that only a "
+             "passage says. Skip any passage about a different situation."]
     for h in hits:
         lines.append(f"[{h['rank']}] {h['source']} — {h['title']}")
         lines.append(h["text"])

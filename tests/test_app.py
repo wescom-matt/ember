@@ -100,6 +100,17 @@ def test_a_small_model_leaves_the_card_alone(
     assert fake_ollama["messages"] is not None
 
 
+def test_a_follow_up_is_looked_up_with_its_question(
+    client: TestClient, kb: FakeKB, fake_ollama: dict[str, Any]
+) -> None:
+    login(client, "matt", ADMIN_PW)
+    conv = client.post("/api/conversations", json={"model": "", "kb": "nomad"}).json()
+    for text in ("How do I sharpen a chainsaw chain?", "And how often?", "Write a short letter to my landlord"):
+        ask = {"content": text, "model": "qwen3.5-9b-4k", "kb": "nomad"}
+        assert client.post(f"/api/conversations/{conv['id']}/messages", json=ask).status_code == 200
+    assert kb.queries == ["How do I sharpen a chainsaw chain?", "How do I sharpen a chainsaw chain? And how often?"]
+
+
 def test_rejects_unknown_model_and_kb(client: TestClient) -> None:
     login(client, "matt", ADMIN_PW)
     conv = client.post("/api/conversations", json={"kb": "none"}).json()

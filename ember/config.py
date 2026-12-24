@@ -68,6 +68,7 @@ MAX_CONTEXT_CHARS = 24_000
 # Tool and code work: the model recipes' loose sampling garbles commands.
 MAX_LONG_TEXT_REPLY_TOKENS = 1_500  # a small model can start copying a long text and not stop
 MAX_LLAMA_TOOL_TOKENS = 3_000  # these can repeat a blank line inside a hidden tool call without end
+PASSAGES_HEAD = "Knowledge base passages (cite as [n]; do not invent sources):"
 PRECISE_OPTIONS = {"temperature": 0.2, "presence_penalty": 0.0}
 
 # Investigate: one JSON step at a time, then stop. Passwords are not stored.
