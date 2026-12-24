@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from ember import config, figures, followup, kb, ollama
+from ember import config, fieldcare, figures, followup, kb, ollama, safety, wiring
 
 SAW = "How do I sharpen a chainsaw chain?"
 
@@ -82,3 +82,24 @@ def test_library_pages_are_framed_and_read_with_care() -> None:
     text = kb.format_context([{"rank": 1, "source": "Q&A", "title": "PSU", "text": "I checked the KA7500B."}])
     assert text.startswith(config.PASSAGES_HEAD) and "not the user's" in text
     assert ollama._exacting(_sent(text)) and not ollama._exacting(_sent("Write a poem"))
+
+
+PUMP = "What size wire do I need for a 30 amp well pump 100 feet away?"
+
+
+def test_a_follow_up_keeps_the_figures_given_before() -> None:
+    full = followup.in_full("It is a 240 volt pump. Does that change it?", [PUMP])
+    advice = " ".join(wiring.advise(full))
+    assert "8 AWG" in advice and "100 ft" in advice and "give" not in advice
+    assert "12 AWG" in safety.check(full, "A 12-gauge wire would be sufficient.")
+
+
+def test_a_refusal_is_answered_from_the_library() -> None:
+    hits = [{"title": "Doxycycline", "source": "MedlinePlus", "text": "Doxycycline is usually taken twice a day."}]
+    ask = "A wound is infected. I only have doxycycline. How do I take it?"
+    said = fieldcare.instead_of_refusal(ask, "I can\u2019t give you medical advice.", hits)
+    assert "would not answer" in said and "twice a day" in said
+    assert "Try again" in fieldcare.instead_of_refusal(ask, "I cannot provide medical advice.", [])
+    assert fieldcare.instead_of_refusal(ask, "Take one capsule twice a day with water.", hits) == ""
+    assert fieldcare.instead_of_refusal(ask, "I can't diagnose it, but " + "wash it well. " * 60, hits) == ""
+    assert fieldcare.instead_of_refusal("Write my essay", "I can't help with that.", hits) == ""

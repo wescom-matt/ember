@@ -73,12 +73,8 @@ def _event(kind: str, **fields: Any) -> bytes:
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
     if not followup.is_short_followup(turn.question) and not followup.is_greeting(turn.question):
         with connect(db_path) as conn:
-            rows = conn.execute(
-                "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' "
-                "ORDER BY id DESC LIMIT ? OFFSET 1",
-                (turn.conversation_id, followup.MAX_BACK),
-            ).fetchall()
-        return followup.search_text(turn.question, [str(r["content"]) for r in rows]) or None
+            earlier = followup.earlier(conn, turn.conversation_id)
+        return followup.search_text(turn.question, earlier) or None
     with connect(db_path) as conn:
         state = taskstate.load(conn, turn.conversation_id)
         prior = ""
@@ -139,7 +135,10 @@ def _safety_check(
     db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]], messages: list[dict[str, Any]]
 ) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
-    text = safety.check(turn.question, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
+    with connect(db_path) as conn:
+        asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
+    text = fieldcare.instead_of_refusal(asked, "".join(reply), hits)
+    text += safety.check(asked, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
     text += figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))

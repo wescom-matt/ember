@@ -256,7 +256,8 @@ def prepare(
         prior = _earlier_question(conn, conv_id)
         found, names = records.for_turn(conn, conv_id, question, prior,
                                         min(budget.scale(records.LOOKUP_CHARS, window), refs_room // 2))
-        results = [*wiring.advise(question), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
+        full = followup.in_full(question, followup.earlier(conn, conv_id))
+        results = [*wiring.advise(full), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
         offer_note = offers.note(conn, conv_id)
     anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
     system = pin_system(budget.fit(system, plan.chars("system")), mem)  # memory has its own limit

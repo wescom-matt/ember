@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from dataclasses import dataclass
+from typing import Any
 
 HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
 
@@ -322,6 +323,26 @@ def _said(conn: sqlite3.Connection, conv_id: int, text: str) -> bool:
         "SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'assistant' AND instr(content, ?) > 0 LIMIT 1",
         (conv_id, text),
     ).fetchone() is not None
+
+
+_REFUSAL = re.compile(
+    r"\b(?:i|we)(?: am|'m)? ?(?:can ?not|can'?t|unable to|not able to|won'?t|not (?:a|qualified))\b.{0,60}"
+    r"\b(?:advice|advise|help|assist|provide|diagnos\w*|treat\w*|recommend\w*|answer|fulfill|doctor|medical)\b",
+    re.IGNORECASE)
+_SHORT = 700  # a real answer that also says "I cannot diagnose" is longer than this
+_QUOTE_CHARS = 700
+
+
+def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]]) -> str:
+    """What the library says, when a model only answers a sick or hurt person with "I can't give medical advice"."""
+    own = reply.removeprefix(UNCHECKED)
+    medical = _SICK.search(question or "") and not _NOT_SICK.search(question or "")
+    if not medical or len(own) > _SHORT or not _REFUSAL.search(own.replace("\u2019", "'")):
+        return ""
+    if not hits:
+        return "\n\n**This model would not answer.** Pick another model and press Try again."
+    pages = "\n\n".join(f"**{h['title']}** ({h['source']})\n{str(h['text'])[:_QUOTE_CHARS].strip()}" for h in hits[:3])
+    return f"\n\n**This model would not answer. This is what the library says:**\n\n{pages}"
 
 
 def _earlier(conn: sqlite3.Connection, conv_id: int) -> Card | None:

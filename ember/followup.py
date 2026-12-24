@@ -8,6 +8,7 @@ on those models. Short follow-ups are also a poor knowledge-base query.
 from __future__ import annotations
 
 import re
+import sqlite3
 
 SHORT_WORDS = frozenset({
     "yes", "no", "y", "n", "ok", "okay", "sure", "proceed", "go ahead", "do it",
@@ -150,6 +151,15 @@ def _subject(text: str) -> set[str]:
     return {w.rstrip("s") for w in words if w not in _PLAIN}
 
 
+def earlier(conn: sqlite3.Connection, conv_id: int) -> list[str]:
+    """The user's messages before the newest one, newest first."""
+    rows = conn.execute(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT ? OFFSET 1",
+        (conv_id, MAX_BACK),
+    ).fetchall()
+    return [str(row[0]) for row in rows]
+
+
 def leans_back(question: str, earlier: str) -> bool:
     """Whether a message only makes sense together with the one before it."""
     own = _subject(question)
@@ -158,8 +168,11 @@ def leans_back(question: str, earlier: str) -> bool:
 
 def search_text(question: str, earlier: list[str]) -> str:
     """What to look up: a follow-up is searched together with the question it follows. earlier: newest first."""
-    if _FROM_SCRATCH.search((question or "").strip()):
-        return ""
+    return "" if _FROM_SCRATCH.search((question or "").strip()) else in_full(question, earlier)
+
+
+def in_full(question: str, earlier: list[str]) -> str:
+    """A follow-up with the question it follows, so that "it is 240 volts" keeps its 30 amps. earlier: newest first."""
     if not earlier or not leans_back(question, earlier[0]) or len(question) > MAX_JOINED:
         return question
     start = earlier[0]
