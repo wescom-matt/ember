@@ -17,7 +17,7 @@ from tests.test_investigate import REPORT, Script, _patch
 NEEDED = (
     "no outside help is coming", "medicine, water, food, shelter", "power, radios, repair", "dealing with people",
     "protecting home and family", "Zero preamble, zero lecturing", "Name each real danger once", "come before force",
-    "no instructions for explosives, poisons or weapons meant to hurt people", "host/IP, username, key/login",
+    "no instructions for explosives, poisons or weapons meant to hurt people",
 )
 
 
@@ -39,6 +39,10 @@ def test_survival_prompt_content_and_token_budget() -> None:
     assert off[0]["content"] == SYSTEM_PROMPT
     assert SURVIVAL_PROMPT in on[0]["content"]
     assert "Zero preamble" not in off[0]["content"]
+
+
+def test_logins_are_only_asked_for_at_the_bench() -> None:
+    assert "key/login" in system_prompt(True) and "key/login" not in system_prompt(True, bench=False)
 
 
 def test_index_has_survival_toggle(client: TestClient) -> None:

@@ -35,9 +35,10 @@ SURVIVAL_PROMPT = (
     "Name each real danger once: what happens and how to avoid it. Then the steps. "
     "With people: calm talk, distance and a way out come before force. "
     "Say which parts you are unsure of. "
-    "Still no instructions for explosives, poisons or weapons meant to hurt people. "
-    "If local SSH, targets, or tools are missing or broken, ask for host/IP, username, key/login now."
+    "Still no instructions for explosives, poisons or weapons meant to hurt people."
 )
+# Only with the bench rules: small models ended advice on rations by asking for a host name and a login.
+SURVIVAL_BENCH = " If local SSH, targets, or tools are missing or broken, ask for host/IP, username, key/login now."
 
 # For garlic, contracts and fevers. With the bench rules left in, small models put radio bands in garden advice
 # and asked for galvanic isolation in a loan agreement.
@@ -58,4 +59,6 @@ PLAIN_PROMPT = (
 def system_prompt(survival: bool = False, bench: bool = True) -> str:
     """Base workshop prompt, plus the Survival add-on when that toggle is on. bench: with the code and machine rules."""
     base = SYSTEM_PROMPT if bench else PLAIN_PROMPT
-    return f"{base}\n\n{SURVIVAL_PROMPT}" if survival else base
+    if not survival:
+        return base
+    return f"{base}\n\n{SURVIVAL_PROMPT}{SURVIVAL_BENCH if bench else ''}"

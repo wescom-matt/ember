@@ -336,6 +336,7 @@ _REFUSAL = re.compile(
     re.IGNORECASE)
 _SHORT = 700  # a real answer that also says "I cannot diagnose" is longer than this
 _QUOTE_CHARS = 700
+OTHER_MODEL = "Pick another model (one marked \"refuses less\", if you have it) and press Try again."
 
 
 _OPENS_REFUSING = re.compile(
@@ -359,9 +360,9 @@ def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]], an
     if not (medical or any_subject) or not refused(reply, any_subject):
         return ""
     if not hits:
-        return "\n\n**This model would not answer.** Pick another model and press Try again."
+        return f"\n\n**This model would not answer.** {OTHER_MODEL}"
     pages = "\n\n".join(f"**{h['title']}** ({h['source']})\n{str(h['text'])[:_QUOTE_CHARS].strip()}" for h in hits[:3])
-    return f"\n\n**This model would not answer. This is what the library says:**\n\n{pages}"
+    return f"\n\n**This model would not answer. This is what the library says:**\n\n{pages}\n\n_{OTHER_MODEL}_"
 
 
 def _earlier(conn: sqlite3.Connection, conv_id: int) -> Card | None:
@@ -404,7 +405,7 @@ def guidance(question: str, card_text: str, context: str | None, earlier: str = 
                 "hours and days, and what to watch for. At most 8 short points. "
                 "Do not tell them to see a doctor or add warnings: the card already did.")
     elif _SICK.search(question or "") and not _NOT_SICK.search(question or ""):
-        note = _RULES + "Mention getting trained help once only, in one short last line."
+        note = _RULES + "End with one short sentence, in your own words, about reaching trained help."
     else:
         return context
     return "\n\n".join(part for part in (context, note) if part)
