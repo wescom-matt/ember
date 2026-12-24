@@ -24,6 +24,8 @@ LABEL_RULES: tuple[tuple[str, str], ...] = (
     ("qwen3.5-9b", "thinking, good all-round"),
     ("llama3.1:8b", "general, solid"),
     ("qwen2.5-coder:7b", "coding"),
+    ("qwen3.5:2b", "quick, best for long texts"),
+    ("qwen3.5:4b", "quick, handles long texts"),
     ("llama3.2:1b", "fastest, kinda dumb"),
     ("llama3.2-1b", "fastest, kinda dumb"),
     ("llama3.2", "fast, basic"),

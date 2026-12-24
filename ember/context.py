@@ -20,6 +20,7 @@ from ember import (
     budget,
     calc,
     code_index,
+    config,
     followup,
     memory,
     notes,
@@ -34,6 +35,10 @@ from ember.gate import Cancelled
 
 LOG = logging.getLogger("ember.context")
 KEEP_LAST = 4
+FILE_MARK = "\n\n[File: "  # what the page puts between the typed question and an attached file
+MAX_ASKED_CHARS = 2_000
+BRIEF = ("[Answer from the text above in one to three sentences, without copying long passages from it, "
+         "unless asked for more.]")
 MAX_ROWS = 200
 SUMMARY_TOKENS = 220
 MAX_SUMMARY_TOKENS = 900  # writing is the slow part on a big model
@@ -63,6 +68,22 @@ def _rows(conn: sqlite3.Connection, conv_id: int, after: int) -> list[sqlite3.Ro
         (conv_id, after, MAX_ROWS),
     ).fetchall()
     return list(reversed(rows))
+
+
+def _chat_chars(conn: sqlite3.Connection, conv_id: int) -> int:
+    """Characters in the chat that no summary covers yet."""
+    row = conn.execute(
+        "SELECT COALESCE(SUM(LENGTH(m.content)), 0) FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+        "WHERE c.id = ? AND m.id > c.summary_upto", (conv_id,),
+    ).fetchone()
+    return int(row[0])
+
+
+def _newest_chars(conn: sqlite3.Connection, conv_id: int) -> int:
+    row = conn.execute(
+        "SELECT LENGTH(content) FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 1", (conv_id,)
+    ).fetchone()
+    return int(row[0]) if row else 0
 
 
 def _user_id(conn: sqlite3.Connection, conv_id: int) -> int:
@@ -178,6 +199,17 @@ def add_reference(messages: list[dict[str, Any]], blocks: list[str]) -> None:
         messages[-1] = {**messages[-1], "content": with_reference(str(messages[-1].get("content") or ""), blocks)}
 
 
+def ask_again(messages: list[dict[str, Any]]) -> None:
+    """Put the question, and how to answer it, after a long text. Small models otherwise lose the
+    question, or copy the text out until they run out of room."""
+    if not messages or all(len(str(m.get("content") or "")) <= config.MAX_MESSAGE_CHARS for m in messages):
+        return
+    text = str(messages[-1].get("content") or "")
+    asked, mark, _ = text[:MAX_ASKED_CHARS + 10].partition(FILE_MARK)
+    question = asked.strip() if mark else ""
+    messages[-1] = {**messages[-1], "content": f"{text}\n\n{BRIEF}" + (f"\n{question}" if question else "")}
+
+
 def _earlier_question(conn: sqlite3.Connection, conv_id: int) -> str:
     row = conn.execute(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET 1",
@@ -213,10 +245,11 @@ def prepare(
 ) -> Prepared:
     window = ollama.resolve_num_ctx(ollama_url, model)
     plan = budget.plan(model, window)
-    refs_room = plan.chars("refs")
     mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
     notices: list[str] = []
     with connect(db_path) as conn:
+        refs_room, past_room = budget.split_refs(plan, _chat_chars(conn, conv_id))
+        asked_chars = _newest_chars(conn, conv_id)
         scratch = taskstate.render_for(conn, conv_id)
         state = taskstate.load(conn, conv_id)
         mem = memory.for_conversation(conn, conv_id, mem_room)
@@ -239,15 +272,16 @@ def prepare(
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
     chunks = _find_code(data_dir, ollama_url, project, question, refs_room - len(kb_text), notices)
     code_text = code_index.format_chunks(chunks)
-    summary, past, did = history(db_path, ollama_url, model, conv_id, plan.chars("history"), window)
+    summary, past, did = history(db_path, ollama_url, model, conv_id, past_room, window)
     parts = [system]
     if note_text:
         parts.append(f"Project notes ({project}):\n{note_text}")
     if summary:
         parts.append(f"Earlier in this chat (summary): {summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
+    ask_again(messages)
     add_reference(messages, [code_text, kb_text, found, calc.block(results), offer_note, live])
-    if past and len(past[-1]["content"]) < len(question):
+    if past and len(past[-1]["content"]) < asked_chars:
         notices.append("Your message was too long for this context size, so its middle was left out. "
                        "Pick a bigger Context or send it in parts.")
     hist_text = summary + "".join(m["content"] for m in past)

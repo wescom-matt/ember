@@ -29,6 +29,8 @@ MAX_ANSWER = 200
 MIN_ANSWER = 2
 MAX_TITLE = 120
 MAX_MESSAGE_CHARS = 16_000
+MAX_LONG_MESSAGE_CHARS = 280_000  # only with a context picked that is big enough (budget.message_chars)
+MAX_CONVERSATION_CHARS = 5_000_000
 MAX_REPLY_CHARS = 60_000
 MAX_CONVERSATIONS_LIST = 300
 MAX_MESSAGES_PER_CONVERSATION = 2_000
@@ -64,6 +66,7 @@ MAX_TARGETS = 50
 MAX_CREDENTIALS = 50
 MAX_CONTEXT_CHARS = 24_000
 # Tool and code work: the model recipes' loose sampling garbles commands.
+MAX_LONG_TEXT_REPLY_TOKENS = 1_500  # a small model can start copying a long text and not stop
 PRECISE_OPTIONS = {"temperature": 0.2, "presence_penalty": 0.0}
 
 # Investigate: one JSON step at a time, then stop. Passwords are not stored.

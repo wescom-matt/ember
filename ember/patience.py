@@ -16,12 +16,17 @@ from ember import config
 from ember.gate import GATE, current_cancel, current_conv
 
 LOG = logging.getLogger("ember.patience")
-# Reading speed in tokens a second, measured on the P1 (4 GB graphics): up to this many
-# billion parameters, this fast. Larger models use READ_BIG.
-READ_RATES = ((2.5, 330), (4.5, 125), (10.0, 65))
-READ_BIG = 40
+# Reading speed in tokens a second, measured on the P1 (4 GB graphics) with the context full.
+# Up to this many billion parameters: the speed in a context up to 16K, 32K, 64K and 128K.
+READ_SIZES = (16_384, 32_768, 65_536)
+READ_RATES = (
+    (2.5, (330, 210, 130, 110)),
+    (4.5, (125, 65, 38, 35)),
+    (10.0, (65, 40, 30, 20)),
+)
+READ_BIG = (40, 33, 25, 15)
 SLOW_PARAMS = 10.0
-LONG_WINDOW = 16_384
+QUICK_SEC = 150  # reading a full context this fast needs no extra time
 LOAD_SEC = 300
 MARGIN = 3  # wait three times the estimate before giving up
 MAX_SILENT_SEC = 3_600
@@ -37,26 +42,28 @@ class Patience:
     turn: int  # longest whole turn
 
 
-def read_rate(params: float | None) -> int:
+def read_rate(params: float | None, window: int) -> int:
     """Tokens a second this size of model reads on the P1; 0 when the size is unknown."""
     if params is None:
         return 0
-    return next((rate for limit, rate in READ_RATES if params <= limit), READ_BIG)
+    rates = next((r for limit, r in READ_RATES if params <= limit), READ_BIG)
+    return rates[sum(window > size for size in READ_SIZES)]
 
 
 def for_model(params: float | None, window: int) -> Patience:
     """The normal limits, or longer ones for a big model or a big context."""
     normal = Patience(config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC, config.OLLAMA_STREAM_WALL_TIMEOUT_SEC)
-    if (params is None or params <= SLOW_PARAMS) and window <= LONG_WINDOW:
+    reading = window // (read_rate(params, window) or read_rate(SLOW_PARAMS, window))
+    if reading <= QUICK_SEC and (params or 0) <= SLOW_PARAMS:  # a big model also takes long to load
         return normal
-    silent = LOAD_SEC + MARGIN * window // (read_rate(params) or READ_BIG)
+    silent = LOAD_SEC + MARGIN * reading
     silent = max(normal.silent, min(MAX_SILENT_SEC, silent))
     return Patience(silent, max(normal.turn, min(MAX_TURN_SEC, 3 * silent)))
 
 
-def reading_note(params: float | None, tokens: int) -> str:
+def reading_note(params: float | None, window: int, tokens: int) -> str:
     """'about 21,000 tokens, roughly 9 min', or '' when it is quick or unknown."""
-    rate = read_rate(params)
+    rate = read_rate(params, window)
     if not rate or tokens < 60 * rate:
         return ""
     return f"Reading about {round(tokens, -2):,} tokens, roughly {max(1, round(tokens / rate / 60))} min."

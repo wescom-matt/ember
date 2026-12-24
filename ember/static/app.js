@@ -16,9 +16,10 @@
   var BUSY_POLL_MS = 800;
   var BUSY_POLL_MAX = 800;
   var MAX_ATTACH = 4;
+  var SHORT_CHARS = 16000, LONG_CHARS = 280000, MAX_TEXT_BYTES = 1200000;
   var MAX_EDGE = 1024;
   var JPEG_QUALITY = 0.82;
-  var state = { caps: { exec: false }, targets: [], hosts: [], hostPin: "auto", me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0, pendingImages: [] };
+  var state = { caps: { exec: false }, targets: [], hosts: [], hostPin: "auto", me: null, models: [], defaultModel: "", kbs: [], chats: [], current: null, abort: null, sending: false, polling: false, lastSend: 0, searchTimer: 0, busyTimer: 0, pendingImages: [], pendingTexts: [] };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -160,7 +161,7 @@
     var n = Number($("ctx-select").value) || (big ? m.ctx : 0), hide = !big && n <= 8192;
     box.classList.toggle("hidden", hide);
     if (hide) return;
-    var rate = m && m.read_rate;
+    var rate = m && m.read_rates && m.read_rates[n];
     var secs = rate ? Math.round(n * 0.75 / rate) : 0;
     var time = !rate ? "much slower on this model" :
       "about " + (secs < 90 ? secs + " seconds" : Math.round(secs / 60) + " minutes") + " to read when full (estimate for the P1)";
@@ -461,6 +462,7 @@
     var bubble = el("div", "bubble");
     if (pics && pics.length) bubble.appendChild(msgPics(pics, convId || state.current));
     if (text) bubble.appendChild(document.createTextNode(text));
+    if (text && text.length > 6000) { bubble.classList.add("long"); bubble.tabIndex = 0; }
     row.appendChild(bubble);
     var foot = el("div", "msg-foot"), edit = el("button", "", "Edit"); edit.type = "button";
     edit.addEventListener("click", function () { editMessage(row); });
@@ -482,7 +484,7 @@
     var parts = [row.querySelector(".bubble"), row.querySelector(".msg-foot")];
     var close = function () { form.remove(); parts.forEach(function (p) { p.classList.remove("hidden"); }); };
     go.type = "button"; no.type = "button";
-    box.value = messageText(row); box.maxLength = 16000; box.setAttribute("aria-label", "Edit your message");
+    box.value = messageText(row); box.maxLength = LONG_CHARS; box.setAttribute("aria-label", "Edit your message");
     go.addEventListener("click", function () { if (box.value.trim()) replay(row, box.value.trim(), close); });
     no.addEventListener("click", close);
     acts.appendChild(go); acts.appendChild(no); form.appendChild(box); form.appendChild(acts);
@@ -831,10 +833,10 @@
     if (state.abort || state.sending) { stopTurn(); return; }
     var now = Date.now();
     if (now - state.lastSend < SEND_GAP_MS) return;
-    var input = $("input"), text = input.value.trim();
+    var input = $("input"), text = withTexts(input.value.trim());
     var pending = state.pendingImages || [];
     if (!text && !pending.length) return;
-    if (text.length > 16000) { notice("That message is too long."); return; }
+    if (!roomFor(text)) return;
     if (!$("model-select").value) { notice("No model available. Is Ollama running?"); return; }
     state.sending = true;
     state.lastSend = now;
@@ -877,8 +879,46 @@
     t.style.height = Math.min(t.scrollHeight, 220) + "px";
   }
 
+  /* What was typed, then each attached text file under its name. */
+  function withTexts(typed) {
+    return [typed].concat(state.pendingTexts.map(function (f) { return "[File: " + f.name + "]\n" + f.text; }))
+      .filter(Boolean).join("\n\n");
+  }
+
+  /* The longest message a context takes. The server decides; this only offers the size that fits. */
+  function charsFor(ctx) { return Math.max(SHORT_CHARS, Math.min(LONG_CHARS, Math.floor(ctx * 0.55 * 3.5))); }
+
+  function roomFor(text) {
+    var m = currentModel(), now = Number($("ctx-select").value) || (m && m.ctx) || 8192;
+    if (text.length <= charsFor(now)) return true;
+    var fits = ((m && m.ctx_choices) || []).filter(function (n) { return n > now && text.length <= charsFor(n); })[0];
+    var size = "That is about " + Math.round(text.length / 3500) + "K tokens, too much for a " + ctxLabel(now) + " context.";
+    if (!fits) { toast(size + " Pick a smaller model with a bigger Context, or send less."); return false; }
+    toast(size, "Use " + ctxLabel(fits), function () { $("ctx-select").value = String(fits); saveCtx(); });
+    return false;
+  }
+
+  async function takeText(file) {
+    if (state.pendingTexts.length >= MAX_ATTACH) throw new Error("At most 4 text files.");
+    if (file.size > MAX_TEXT_BYTES) throw new Error(file.name + " is too big. The most Ember can read at once is about 280,000 characters.");
+    var text = await file.text();
+    if (text.indexOf("\u0000") >= 0) throw new Error(file.name + " is not a text file.");
+    if (!text.trim()) throw new Error(file.name + " is empty.");
+    if (withTexts("").length + text.length > LONG_CHARS) throw new Error(file.name + " is too long. The most Ember can read at once is about 280,000 characters.");
+    state.pendingTexts.push({ name: file.name.slice(0, 100), text: text.replace(/\r\n/g, "\n") });
+  }
+
+  function textChip(f, i) {
+    var chip = el("div", "attach-text", f.name + " · about " + Math.max(1, Math.round(f.text.length / 3500)) + "K tokens ");
+    var rm = el("button", "", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + f.name);
+    rm.addEventListener("click", function () { state.pendingTexts.splice(i, 1); renderAttach(); });
+    chip.appendChild(rm);
+    return chip;
+  }
+
   function clearAttach() {
     state.pendingImages = [];
+    state.pendingTexts = [];
     renderAttach();
   }
 
@@ -887,7 +927,8 @@
     if (!row) return;
     row.textContent = "";
     var pics = state.pendingImages || [];
-    row.classList.toggle("hidden", !pics.length);
+    row.classList.toggle("hidden", !pics.length && !state.pendingTexts.length);
+    state.pendingTexts.forEach(function (f, i) { row.appendChild(textChip(f, i)); });
     pics.forEach(function (p, i) {
       var box = el("div", "attach-thumb");
       var img = el("img"); img.alt = "Attached image"; img.src = p.preview;
@@ -913,9 +954,10 @@
   async function takeFiles(list) {
     var files = Array.prototype.slice.call(list || [], 0, MAX_ATTACH);
     for (var i = 0; i < files.length; i++) {
-      if ((state.pendingImages || []).length >= MAX_ATTACH) { notice("At most 4 images."); break; }
-      try { state.pendingImages.push(await resizeImage(files[i])); }
-      catch (e) { notice(e.message || "Could not read that image."); }
+      var isText = files[i].type.indexOf("image/") !== 0;
+      if (!isText && state.pendingImages.length >= MAX_ATTACH) { notice("At most 4 images."); break; }
+      try { if (isText) await takeText(files[i]); else state.pendingImages.push(await resizeImage(files[i])); }
+      catch (e) { toast(e.message || "Could not read that file."); }
     }
     renderAttach();
   }

@@ -18,6 +18,7 @@ META_TIMEOUT_SEC = 3
 SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
 FAIL_TTL_SEC = 6.0
+CUT_SHORT = "\n\n_(Cut off at the length limit for one reply. Ask for the rest if you need it.)_"
 CACHE_MAX = 32
 _SHOW: dict[str, tuple[float, dict[str, Any]]] = {}
 _PS: dict[str, tuple[float, dict[str, Any]]] = {}
@@ -79,7 +80,11 @@ def max_context(base_url: str, model: str) -> int | None:
 
 def resolve_num_ctx(base_url: str, model: str) -> int:
     """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 model cap."""
-    chosen = current_window()
+    return window_for(base_url, model, current_window())
+
+
+def window_for(base_url: str, model: str, chosen: int) -> int:
+    """The window a turn will get when the chat asks for `chosen` tokens; 0 means automatic."""
     if chosen:
         limit = max_context(base_url, model)
         return min(chosen, limit) if limit else chosen
@@ -119,8 +124,9 @@ def enrich_models(base_url: str, items: list[dict[str, Any]]) -> list[dict[str, 
         if declared is not None:  # the model's own setting wins over the guess from its name
             row["ctx"] = budget.context_size(name, declared, size, params)
         limit = max_context(base_url, name)
-        row["read_rate"] = patience.read_rate(budget.params_billions(name, params))
-        row["ctx_choices"] = [c for c in budget.CTX_CHOICES if not limit or c <= limit]
+        billions = budget.params_billions(name, params)
+        row["ctx_choices"] = budget.ctx_choices(limit, billions, name)
+        row["read_rates"] = {str(c): patience.read_rate(billions, c) for c in budget.CTX_CHOICES}
         out.append(row)
     return out
 
@@ -168,7 +174,7 @@ def stream_chat(
         "stream": True,
         "think": think,
         "keep_alive": config.OLLAMA_KEEP_ALIVE,
-        "options": _chat_options(base_url, model, bool(tools) or any(m.get("role") == "tool" for m in messages)),
+        "options": _chat_options(base_url, model, bool(tools) or _exacting(messages), _has_long_text(messages)),
     }
     if tools:
         payload["tools"] = tools
@@ -262,7 +268,8 @@ def _patience(base_url: str, model: str) -> patience.Patience:
 def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, Any]] | None = None) -> str:
     """The status line to show before a model call, with a time when the reading will be long."""
     tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages or [])
-    note = patience.reading_note(budget.params_billions(model, _model_size_hints(base_url, model)[1]), tokens)
+    params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    note = patience.reading_note(params, resolve_num_ctx(base_url, model), tokens)
     text = _load_status(base_url, model, doing)
     return f"{text} {note} You can leave; the answer is saved." if note else text
 
@@ -276,10 +283,21 @@ def _load_status(base_url: str, model: str, doing: str) -> str:
     return f"Loading {model.removesuffix(':latest')} from disk into memory…"
 
 
-def _chat_options(base_url: str, model: str, precise: bool) -> dict[str, Any]:
+def _exacting(messages: list[dict[str, Any]]) -> bool:
+    """Tool results and long texts call for accuracy, not variety."""
+    return _has_long_text(messages) or any(m.get("role") == "tool" for m in messages)
+
+
+def _has_long_text(messages: list[dict[str, Any]]) -> bool:
+    return any(len(str(m.get("content") or "")) > config.MAX_MESSAGE_CHARS for m in messages)
+
+
+def _chat_options(base_url: str, model: str, precise: bool, long_text: bool = False) -> dict[str, Any]:
     options: dict[str, Any] = {"num_ctx": resolve_num_ctx(base_url, model)}
     if precise:
         options.update(config.PRECISE_OPTIONS)
+    if long_text:
+        options["num_predict"] = config.MAX_LONG_TEXT_REPLY_TOKENS
     return options
 
 
@@ -300,6 +318,8 @@ def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
             if isinstance(calls, list) and calls:
                 yield ("tool_calls", calls[:4])
         if item.get("done"):
+            if item.get("done_reason") == "length":
+                yield ("content", CUT_SHORT)
             return
 
 

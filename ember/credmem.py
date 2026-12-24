@@ -24,11 +24,9 @@ _OFFER = re.compile(
     r"\s*(?:is|are|=|:)\s*"
     r"(?P<value>[^\s\"'`]{1,256})"
 )
-_PEM = re.compile(
-    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
-    re.DOTALL,
-)
-_MAX_KEYS = 3
+_PEM_START = re.compile(r"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----")
+_PEM_END = re.compile(r"-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
+_MAX_SCRUB = 200  # every password after a label is removed; this many are also removed elsewhere in the text
 
 CRED_WARNING = (
     "Stop. Don't put a password in the chat. Ember refused it this time and did not save it. "
@@ -127,14 +125,11 @@ def secret_values(ssh_password: str, sudo_password: str) -> list[str]:
 def scrub(text: str, secrets: list[str]) -> str:
     """Replace held secrets. Short ones are removed only as whole words."""
     out = text
-    for secret in secrets:
-        if not secret:
-            continue
-        if len(secret) >= 4:
-            out = out.replace(secret, "[redacted]")
-        else:
-            out = re.sub(rf"(?<!\w){re.escape(secret)}(?!\w)", "[redacted]", out)
-    return out
+    known = sorted({s for s in secrets if s}, key=len, reverse=True)[:_MAX_SCRUB]
+    for secret in (s for s in known if len(s) >= 4):
+        out = out.replace(secret, "[redacted]")
+    short = "|".join(re.escape(s) for s in known if len(s) < 4)
+    return re.sub(rf"(?<!\w)(?:{short})(?!\w)", "[redacted]", out) if short else out
 
 
 def contains_secret(text: str, secrets: list[str]) -> bool:
@@ -162,15 +157,19 @@ def _usable(raw: str) -> str:
 
 
 def _redact_keys(text: str) -> tuple[str, bool]:
-    found = False
-    out = text
-    for _ in range(_MAX_KEYS):
-        updated, count = _PEM.subn("[private key redacted]", out, count=1)
-        if count == 0:
+    """Remove every complete private key, in one pass over the text."""
+    pieces: list[str] = []
+    pos = 0
+    for start in _PEM_START.finditer(text):
+        if start.start() < pos:
+            continue  # inside the key just removed
+        end = _PEM_END.search(text, start.end())
+        if end is None:
             break
-        found = True
-        out = updated
-    return out, found
+        pieces.extend((text[pos:start.start()], "[private key redacted]"))
+        pos = end.end()
+    pieces.append(text[pos:])
+    return "".join(pieces), pos > 0
 
 
 def scan(text: str) -> Offer:

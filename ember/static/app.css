@@ -339,6 +339,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input[type="checkb
 .side-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .side-menu .btn { justify-content: flex-start; min-height: 36px; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
 
+.msg.user .bubble.long { max-height: 260px; overflow-y: auto; }
+.attach-text { align-self: center; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 13px; overflow-wrap: anywhere; }
+.attach-text button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; min-width: 28px; }
+
 /* Try again and edit */
 .msg.user { flex-direction: column; align-items: flex-end; }
 .msg-edit { width: 100%; }

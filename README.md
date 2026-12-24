@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.15.1** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.15.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -528,11 +528,36 @@ At the same prompt size both models are equally fast. The 8k model is slower onl
 - **Limits:** 50 accounts, 5,000 chats per login, 200 undo steps per record. Every text check has a limit, so one odd message can't hold up the server.
 - **Known exceptions to the rules** (kept in the risk register on the project board): open sign-up on the home LAN if an admin turns invite codes off, and in the K3s test copies (RISK-026), and Ollama and Qdrant reachable from the LAN (RISK-002).
 
+### Finding something in a long text
+
+Paste the text, or attach a text file with the picture button, and ask. If it doesn't fit, Ember offers a context that does. A text may fill about half the context: roughly 63,000 characters at 32K, 126,000 at 64K, 252,000 at 128K.
+
+Each model below was given a log that filled the context, with one fact hidden near the start, middle and end (P1, December 2026):
+
+| Model | Context | Wait for the first word | Facts found |
+| --- | --- | --- | --- |
+| `qwen3.5:2b` | 32K | 2 min | 3 of 3 |
+| `qwen3.5:2b` | 64K | 5 min | 3 of 3 |
+| `qwen3.5:2b` | 128K | 16 min | 3 of 3 |
+| `qwen3.5:4b` | 32K | 5 min | 3 of 3 |
+| `qwen3.5:4b` | 64K | 13 min | 3 of 3 |
+| `qwen3.5:4b` | 128K | 40 min | 3 of 3 |
+| `qwen3.5:9b` | 32K | 8 min | 3 of 3 |
+| `qwen3.5:9b` | 64K | 20 min | 3 of 3 |
+| `llama3.2:1b` | 32K | 2 min | 3 of 3 |
+| `llama3.2:1b` | 64K | 6 min | 1 of 3 |
+| `llama3.2` | 32K | 6 min | 3 of 3 |
+| `llama3.2` | 64K | 21 min | 3 of 3 |
+| `llama3.1:8b` | 32K | 10 min | 3 of 3 |
+| `qwen2.5-coder:7b` | 32K | 11 min | 3 of 3 |
+
+Use **`qwen3.5:2b`** for this. Sizes on offer follow these results: 128K up to 4.5B, 64K up to 10B, and 32K for the 26B model and for models under 1.5B, which accept more but miss things in it. The text stays in the chat for more questions until the chat outgrows the context; then Ember shortens it and says so. A reply about a long text stops at about 1,500 tokens and says so. A small model can also misread a text, so check anything important against the original.
+
 ### Big models and long waits
 
-**Context** next to the model goes up to 32K when the model supports it. On the P1, `gemma4:26b` reads about 40 tokens and writes about 3 tokens a second, so a full 32K context takes over ten minutes before the first word. Ember shows an estimate first, and nobody else can get an answer until it is done.
+**Context** next to the model goes up to 32K on the biggest model. On the P1, `gemma4:26b` reads about 40 tokens and writes about 3 tokens a second, so a full 32K context takes over ten minutes before the first word. Ember shows an estimate first, and nobody else can get an answer until it is done.
 
-- **Time limits** (`ember/patience.py`): normally 5 minutes of silence and 10 minutes for a turn. A model over 10B, or a context over 16K, gets three times its estimated reading time plus loading time, at most 1 hour of silence and 3 hours for a turn.
+- **Time limits** (`ember/patience.py`): normally 5 minutes of silence and 10 minutes for a turn. For a model over 10B, or when reading a full context would take over 2.5 minutes, the limit is three times that estimate plus loading time, at most 1 hour of silence and 3 hours for a turn.
 - **Watchdog:** during an answer Ember checks every 20 seconds that Ollama is there. After 6 misses in a row it ends the reply and says why.
 - **Leaving is fine:** the answer is saved when it finishes. **Stop** works at any moment.
 
@@ -745,3 +770,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.14.0 | Chat image uploads with browser resize for vision models. Small models can use a 16k context; the picker shows Vision, context cap, and P1 GPU fit. Unrelated Nomad hits below the relevance bar are dropped. `scripts/eval_smoke.py` checks live prompts. Schema 9. |
 | 0.15.0 | Try again and Edit; Recently deleted (30 days) and saving a chat as a file; nightly checked backups with `ember backup` and `ember restore`; one-time invite codes; Health page; sign out other devices; light and dark; home-screen icon; keyboard shortcuts; screen-reader labels; unsent text is kept per chat. Shared household records, saving records from chat, sums and safety checks in code, a context size picker and a loading indicator. `scripts/lint.sh` checks the coding rules. Schema 12. |
 | 0.15.1 | Long runs on big models: time limits that fit the model and context size, a watchdog for Ollama, Stop during a long read, and a warning with an estimated time. |
+| 0.15.2 | Larger contexts on smaller models (64K and 128K), messages up to 280,000 characters when the context holds them, text files as attachments, and a faster password scan for long texts. |

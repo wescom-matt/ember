@@ -10,15 +10,22 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ember import config
+
 CHARS_PER_TOKEN = 3.5
 DEFAULT_CTX = 8192
 P1_CTX_CAP = 8192
 P1_CTX_SMALL = 16384
 MIN_CTX = 2048
 MAX_CTX = 131072
-CTX_CHOICES = (4096, 8192, 12288, 16384, 32768)  # what a user may pick; 0 means automatic
+WIDE_CTX = 32768  # from here on, a long text in the chat comes before reference passages
+MESSAGE_SHARE = 0.55
+CTX_CHOICES = (4096, 8192, 12288, 16384, 32768, 65536, 131072)  # what a user may pick; 0 means automatic
 SMALL_MAX_BYTES = int(3.8 * 1024 ** 3)
 SMALL_MAX_PARAMS = 4.5
+BIG_PARAMS = 10.0
+TINY_PARAMS = 1.5
+FAR_READERS = ("qwen3.5",)  # stay quick and small in memory at 128K; measured on the P1
 GPU_FAST_BYTES = int(3.6 * 1024 ** 3)
 GPU_PARTIAL_BYTES = int(6.8 * 1024 ** 3)
 MIN_REAL_BYTES = 10_000_000
@@ -130,6 +137,33 @@ def model_hints(
         "ctx": ctx,
         "fit": gpu_fit(size_bytes, parameter_size, model),
     }
+
+
+def message_chars(ctx: int) -> int:
+    """The longest message that leaves room for the instructions, the chat and the reply."""
+    return max(config.MAX_MESSAGE_CHARS, min(config.MAX_LONG_MESSAGE_CHARS, int(ctx * MESSAGE_SHARE * CHARS_PER_TOKEN)))
+
+
+def ctx_choices(model_max: int | None, params: float | None, model: str = "") -> list[int]:
+    """Sizes to offer: what the model supports, and what the P1 can read in under an hour.
+
+    llama3.2:1b accepts 64K but missed two of three facts hidden in it, so the smallest stop at 32K.
+    """
+    top = model_max or WIDE_CTX
+    if params is None or params > BIG_PARAMS or params < TINY_PARAMS:
+        top = min(top, WIDE_CTX)
+    elif params > SMALL_MAX_PARAMS or not model.lower().startswith(FAR_READERS):
+        top = min(top, 2 * WIDE_CTX)
+    return [c for c in CTX_CHOICES if c <= top]
+
+
+def split_refs(plan: Budget, chat_chars: int) -> tuple[int, int]:
+    """(references, history) in characters. In a wide context, what is said in the chat comes first."""
+    refs, past = plan.chars("refs"), plan.chars("history")
+    if plan.ctx < WIDE_CTX:
+        return refs, past
+    kept = max(refs // 8, min(refs, refs + past - chat_chars))
+    return kept, refs + past - kept
 
 
 def scale(limit: int, ctx: int) -> int:

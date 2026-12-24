@@ -13,7 +13,21 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field
 
-from ember import __version__, accounts, auth, budget, config, credmem, images, offers, ollama, projects, tools, trash
+from ember import (
+    __version__,
+    accounts,
+    auth,
+    budget,
+    config,
+    context,
+    credmem,
+    images,
+    offers,
+    ollama,
+    projects,
+    tools,
+    trash,
+)
 from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
@@ -32,7 +46,7 @@ from ember.routes_invest import register_invest_routes
 from ember.routes_memory import register_memory_routes
 from ember.routes_records import register_record_routes
 from ember.routes_upkeep import register_upkeep_routes
-from ember.textcheck import clean_message
+from ember.textcheck import clean_message, gist
 from ember.vault import Vault
 
 LOG = logging.getLogger("ember")
@@ -86,7 +100,7 @@ class ChatImageIn(BaseModel):
 
 class MessageIn(BaseModel):
     ctx: ContextSize = None
-    content: str = Field(default="", max_length=config.MAX_MESSAGE_CHARS)
+    content: str = Field(default="", max_length=config.MAX_LONG_MESSAGE_CHARS)
     model: str = Field(min_length=1, max_length=100)
     kb: str = Field(default="none", max_length=32)
     think: bool = False
@@ -315,7 +329,8 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
     try:
         uploads = _uploads(request, user["id"], conv_id, body)
         records = images.decode_uploads(uploads)
-        content = clean_message(body.content, allow_empty=bool(records))
+        limit = _message_limit(request, user["id"], conv_id, body)
+        content = clean_message(body.content, allow_empty=bool(records), limit=limit)
     except (ValueError, images.ImageError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not content and not records:
@@ -348,6 +363,24 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
     return StreamingResponse(
         pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
     )
+
+
+def _message_limit(request: Request, user_id: int, conv_id: int, body: MessageIn) -> int:
+    """Longest message this turn can take. A long one needs a context that holds it."""
+    size = len(body.content)
+    if size <= config.MAX_MESSAGE_CHARS:
+        return config.MAX_MESSAGE_CHARS
+    if body.investigate or body.small_steps:
+        raise ValueError("turn off Investigate and Small steps for a text this long")
+    with connect(_db(request)) as conn:
+        saved = int(_own_conversation(conn, conv_id, user_id)["ctx"])
+    chosen = saved if body.ctx is None else body.ctx
+    window = ollama.window_for(request.app.state.settings.ollama_url, body.model, chosen)
+    limit = budget.message_chars(window)
+    if size > limit:
+        raise ValueError(f"That is about {budget.estimate(body.content):,} tokens, too much for a {window // 1024}K "
+                         "context. Pick a bigger Context, or send less.")
+    return limit
 
 
 def _uploads(request: Request, user_id: int, conv_id: int, body: MessageIn) -> list[dict[str, str]]:
@@ -408,7 +441,7 @@ def _start_turn(
     if body.exec or unified:
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
     user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model, pics)
-    turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=stored,
+    turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 project=body.project, small_steps=body.small_steps, survival=body.survival,
                 data_dir=settings.data_dir, vision=vision)
     if refused:
@@ -460,6 +493,11 @@ def _store_user_turn(
         count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
         if count >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
             raise HTTPException(status_code=400, detail="this chat is full; start a new one")
+        held = conn.execute(
+            "SELECT SUM(LENGTH(content)) FROM messages WHERE conversation_id = ?", (conv_id,)
+        ).fetchone()[0]
+        if (held or 0) + len(content) > config.MAX_CONVERSATION_CHARS:
+            raise HTTPException(status_code=400, detail="this chat holds too much text; start a new one")
         t = now()
         cur = conn.execute(
             "INSERT INTO messages(conversation_id, role, content, model, created_at) VALUES (?, 'user', ?, ?, ?)",
@@ -474,7 +512,8 @@ def _store_user_turn(
         )
         title = conv["title"]
         if title == "New chat":
-            title = " ".join(content.split())[:60] or "New chat"
+            typed = content.partition(context.FILE_MARK)[0]  # not the name of an attached file
+            title = " ".join(typed.split())[:60] or "New chat"
         conn.execute(
             "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
             "project = ?, small_steps = ?, survival = ?, host_pin = ? WHERE id = ?",

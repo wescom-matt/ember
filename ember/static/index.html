@@ -146,10 +146,10 @@
     <form id="composer" class="composer">
       <div class="composer-box">
         <div id="attach-row" class="attach-row hidden"></div>
-        <textarea id="input" rows="1" aria-label="Message to Ember" placeholder="Ask Ember anything…" maxlength="16000"></textarea>
+        <textarea id="input" rows="1" aria-label="Message to Ember" placeholder="Ask Ember anything…" maxlength="280000"></textarea>
         <div class="composer-row">
-          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach image" aria-label="Attach image"><svg class="ico"><use href="#i-image"/></svg></button>
-          <input id="attach-file" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden>
+          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach an image or a text file" aria-label="Attach an image or a text file"><svg class="ico"><use href="#i-image"/></svg></button>
+          <input id="attach-file" type="file" accept="image/*,text/*,.txt,.md,.log,.csv,.tsv,.json,.yaml,.yml,.toml,.ini,.conf,.xml,.py,.js,.ts,.sh,.c,.h,.cpp,.ino,.sql" multiple hidden>
           <select id="model-select" title="Model"></select>
           <select id="ctx-select" class="extra" title="Context size: how much Ember can read at once"></select>
           <select id="kb-select" title="Knowledge base"></select>
@@ -400,7 +400,7 @@
     <li><strong>Records from chat.</strong> Say what you own or did, and Ember offers to save it. Nothing is saved until you say yes.</li>
     <li><strong>Sums and safety checks.</strong> Battery, wire and fuel figures are worked out by Ember, not guessed by the model.</li>
     <li><strong>Recently deleted.</strong> A deleted chat can be brought back for 30 days. <em>Save</em> on a chat downloads it as a file.</li>
-    <li><strong>Big models, big context.</strong> The 26B model can use up to 32K. It is slow, so Ember tells you how long and waits for it.</li>
+    <li><strong>Big models, big context.</strong> Paste or attach a long text file and pick a bigger Context: up to 128K on smaller models, 32K on the 26B one. Ember says how long it will take and waits.</li>
     <li><strong>Light and dark.</strong> Matches your device; change it under Account.</li>
     <li><strong>Safer accounts.</strong> New accounts need an invite code. You can sign out your other devices under Account.</li>
     <li><strong>Nightly backups</strong> and a Health page for admins.</li>

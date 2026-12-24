@@ -81,7 +81,7 @@ def test_small_models_keep_the_normal_limits() -> None:
 @pytest.mark.parametrize(("params", "window"), [(25.2, 8_192), (25.2, 32_768), (9.0, 32_768), (None, 32_768)])
 def test_slow_work_gets_time_to_finish_but_never_forever(params: float | None, window: int) -> None:
     got = patience.for_model(params, window)
-    reading = window / (patience.read_rate(params) or patience.READ_BIG)
+    reading = window / (patience.read_rate(params, window) or 40)
     assert got.silent >= min(patience.MAX_SILENT_SEC, 2 * reading)
     assert config.OLLAMA_STREAM_IDLE_TIMEOUT_SEC < got.silent <= patience.MAX_SILENT_SEC
     assert got.silent < got.turn <= patience.MAX_TURN_SEC
@@ -188,9 +188,9 @@ def test_the_picker_offers_32k_and_the_reading_speed(monkeypatch: pytest.MonkeyP
     shown = {"details": {"parameter_size": "25.2B"}, "model_info": {"gemma4.context_length": 262_144}}
     monkeypatch.setattr(ollama, "show_model", lambda url, model: shown)
     row = ollama.enrich_models("http://127.0.0.1:1", [{"name": "big:26b", "parameter_size": "25.2B"}])[0]
-    assert row["ctx_choices"][-1] == 32_768
+    assert row["ctx_choices"][-1] == 32_768  # 128K only for smaller models
     assert row["ctx"] == 8_192
-    assert row["read_rate"] == patience.READ_BIG
+    assert row["read_rates"]["32768"] == patience.READ_BIG[1]
 
 
 def test_a_failed_lookup_is_not_waited_for_again_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -211,3 +211,18 @@ def test_a_failed_lookup_is_not_waited_for_again_at_once(monkeypatch: pytest.Mon
     ollama.show_model("http://127.0.0.1:1", "m")
     assert len(calls) == 3
     ollama.clear_meta_cache()
+
+
+def test_reading_slows_down_with_size_and_context() -> None:
+    for params in (1.9, 4.2, 9.0, 25.2):
+        rates = [patience.read_rate(params, c) for c in budget.CTX_CHOICES]
+        assert rates == sorted(rates, reverse=True) and rates[-1] > 0
+    assert patience.read_rate(None, 8_192) == 0
+
+
+@pytest.mark.parametrize("params", [1.9, 4.2, 9.0, 25.2])
+def test_every_size_on_offer_can_be_read_in_time(params: float) -> None:
+    for ctx in budget.ctx_choices(262_144, params, "qwen3.5"):
+        loading = 60 if params < 10 else patience.LOAD_SEC
+        need = loading + 0.85 * ctx / patience.read_rate(params, ctx)
+        assert patience.for_model(params, ctx).silent >= min(1.1 * need, patience.MAX_SILENT_SEC) >= need
