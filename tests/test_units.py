@@ -80,8 +80,8 @@ def test_system_prompt_is_practical_and_short() -> None:
     assert bare[0]["content"] == SYSTEM_PROMPT
     assert system_prompt(False) == SYSTEM_PROMPT
     assert SURVIVAL_PROMPT in system_prompt(True)
-    assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 120
-    assert budget.estimate(system_prompt(True)) <= 500
+    assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 200
+    assert budget.estimate(system_prompt(True)) <= 580
 
 
 def test_throttle_bounded() -> None:

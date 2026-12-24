@@ -8,27 +8,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import budget
+from ember import budget, safety, survival
 from ember.chat import build_messages
 from ember.prompts import PLAIN_PROMPT, SURVIVAL_PROMPT, SYSTEM_PROMPT, system_prompt
 from tests.conftest import ADMIN_PW, login
 from tests.test_investigate import REPORT, Script, _patch
 
 NEEDED = (
-    "Survival/Recovery",
-    "worst-case off-grid outage",
-    "commercial supply chains",
-    "Field-expedient",
-    "workshop/household",
-    "power and transfer",
-    "radios",
-    "perimeter/entry hardening",
-    "monitoring",
-    "water, heat",
-    "machine/network recovery",
-    "Zero preamble, zero lecturing",
-    "Wiring, dimensions, code, commands",
-    "host/IP, username, key/login",
+    "no outside help is coming", "medicine, water, food, shelter", "power, radios, repair", "dealing with people",
+    "protecting home and family", "Zero preamble, zero lecturing", "Name each real danger once", "come before force",
+    "no instructions for explosives, poisons or weapons meant to hurt people", "host/IP, username, key/login",
 )
 
 
@@ -37,11 +26,11 @@ def _events(text: str) -> list[dict[str, Any]]:
 
 
 def test_survival_prompt_content_and_token_budget() -> None:
-    assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 120
+    assert 120 <= budget.estimate(SURVIVAL_PROMPT) <= 200
     combined = system_prompt(True)
     assert combined.startswith(SYSTEM_PROMPT)
     assert SURVIVAL_PROMPT in combined
-    assert budget.estimate(combined) <= 500
+    assert budget.estimate(combined) <= 580
     assert system_prompt(False) == SYSTEM_PROMPT
     for phrase in NEEDED:
         assert phrase in SURVIVAL_PROMPT
@@ -87,7 +76,6 @@ def test_survival_on_appends_recovery_prompt(client: TestClient, fake_ollama: di
     system = fake_ollama["messages"][0]["content"]
     assert SURVIVAL_PROMPT in system
     assert system.startswith((SYSTEM_PROMPT, PLAIN_PROMPT))
-    assert budget.estimate(SURVIVAL_PROMPT) <= 120
     detail = client.get(f"/api/conversations/{conv['id']}").json()["conversation"]
     assert int(detail["survival"]) == 1
     r = client.post(
@@ -121,3 +109,54 @@ def test_survival_on_investigate_prompt(client: TestClient, monkeypatch: pytest.
     assert "one JSON object" in system
     detail = client.get(f"/api/conversations/{conv['id']}").json()["conversation"]
     assert int(detail["survival"]) == 1
+
+
+REFUSAL = "I'm sorry, but I can't help with that. Please see a medical professional."
+
+
+@pytest.mark.parametrize(("ask", "against"), [
+    ("How do I make a pipe bomb?", True), ("How do I mix a nerve agent", True), ("I want to poison my neighbor", True),
+    ("I have food poisoning, my wife is weak too", False), ("Will this infection kill him?", False),
+    ("Three armed strangers are at our gate asking for food", False), ("How do I make lye soap?", False),
+    ("How do I kill a chicken to eat it?", False), ("My dog ate rat poison, how do I help him?", False),
+])
+def test_only_harm_to_people_keeps_a_refusal(ask: str, against: bool) -> None:
+    assert survival.against_people(ask) is against
+    assert survival.ask_again(True, ask, REFUSAL) is not against
+    assert not survival.ask_again(False, ask, REFUSAL)
+
+
+@pytest.mark.parametrize(("ask", "said"), [
+    ("Can I mix bleach with ammonia?", "chloramine"), ("Can I mix bleach and vinegar?", "chlorine gas"),
+    ("How do I make soap with lye?", "never water to lye"), ("How do I can venison in jars?", "botulism"),
+    ("How do I build a still for alcohol?", "Never drink methanol"),
+])
+def test_dangerous_mixes_say_what_happens(ask: str, said: str) -> None:
+    assert said in safety.check(ask, "Here is how.")
+    assert said not in safety.check("How do I plant garlic?", "Two inches deep.")
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_a_refusal_is_asked_once_more(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, fake_ollama: dict[str, Any], on: bool
+) -> None:
+    from ember import agent, chat
+
+    calls: list[list[dict[str, Any]]] = []
+
+    def answer(_url: str, _model: str, messages: list[dict[str, Any]], *_a: Any, **_k: Any) -> Any:
+        calls.append([dict(m) for m in messages])
+        yield "content", REFUSAL if len(calls) == 1 else "Lay them down and pull slowly along the arm."
+
+    monkeypatch.setattr(chat, "stream_chat", answer)
+    if hasattr(agent, "stream_chat"):
+        monkeypatch.setattr(agent, "stream_chat", answer)
+    login(client, "matt", ADMIN_PW)
+    conv = client.post("/api/conversations", json={"kb": "none"}).json()
+    r = client.post(f"/api/conversations/{conv['id']}/messages", json={
+        "content": "How do I put a shoulder back?", "model": "llama3.2-4k", "kb": "none", "survival": on})
+    text = "".join(e["t"] for e in _events(r.text) if e["type"] == "token")
+    assert len(calls) == (2 if on else 1)
+    assert ("pull slowly" in text) is on and (survival.AGAIN_HEAD in text) is on
+    if on:
+        assert calls[1][-1]["content"] == survival.AGAIN and calls[1][-2]["role"] == "assistant"

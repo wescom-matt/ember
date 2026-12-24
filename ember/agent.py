@@ -37,6 +37,7 @@ from ember import (
     patching,
     printer,
     safety,
+    survival,
     targets,
     taskstate,
     toolparse,
@@ -100,6 +101,7 @@ class AgentCtx:
     commands_on: bool = False
     offer_tools: bool = True
     degenerate_retried: bool = False
+    survival: bool = False
 
 
 MAX_FILE_CHARS = 64_000
@@ -647,7 +649,8 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     with connect(ctx.db_path) as conn:
         asked = followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
-    text = fieldcare.instead_of_refusal(asked, ctx.text, ctx.sources)
+    wide = ctx.survival and not survival.against_people(asked)
+    text = fieldcare.instead_of_refusal(asked, survival.last_try(ctx.text), ctx.sources, wide)
     text += safety.check(asked, ctx.text) + safety.made_up_sources(ctx.text, ctx.sources)
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
@@ -688,6 +691,11 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
             yield from more
             if ctx.step_idx >= len(ctx.steps):
                 break
+        if survival.ask_again(ctx.survival, ctx.question, ctx.text):
+            ctx.messages += [{"role": "assistant", "content": ctx.text}, {"role": "user", "content": survival.AGAIN}]
+            ctx.text += f"\n\n{survival.AGAIN_HEAD}\n\n"
+            yield _event("token", t=f"\n\n{survival.AGAIN_HEAD}\n\n")
+            yield from _model_call(ctx, None, [])
         yield from _safety_check(ctx)
         yield _event("done")
     except Cancelled:

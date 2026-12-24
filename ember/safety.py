@@ -30,6 +30,24 @@ _NO_FOOD = r"\b(no|without|any|out of) food\b|\b(not|n'?t|haven'?t|hasn'?t) eate
 _FOR_DAYS = (r"\b(a|one|two|three|past|last|\d+) weeks?\b|\bweeks\b"
              r"|\b([5-9]|[1-9]\d+|five|six|seven|eight|nine|ten|many) days\b")
 _REFUSED = r"\b(never|not|don'?t|avoid|without)\b"
+_BLEACH = r"\b(bleach|sodium hypochlorite|chlorox|clorox|pool (chlorine|shock)|calcium hypochlorite)\b"
+_ACID = r"\b(vinegar|acids?|lemon juice|toilet bowl cleaner|rust remover|descaler)\b"
+_SOLVENT = r"\b(rubbing alcohol|isopropyl|ethanol|alcohol|acetone|nail polish remover)\b"
+_MIXES: tuple[tuple[str, str, str], ...] = (
+    (_BLEACH, r"\b(ammonia|urine|glass cleaner|windex)\b",
+     "Never mix bleach with ammonia (or urine): it gives off chloramine gas, which burns the lungs and can kill. If it "
+     "happens, get out and into fresh air."),
+    (_BLEACH, _ACID,
+     "Never mix bleach with vinegar or any other acid: it gives off chlorine gas, which burns the lungs and can kill. "
+     "If it happens, get out and into fresh air."),
+    (_BLEACH, _SOLVENT, "Never mix bleach with alcohol or acetone: it makes chloroform and other poisons."),
+    (r"\b(hydrogen )?peroxide\b", r"\bvinegar\b",
+     "Do not mix peroxide and vinegar in one container: it makes an acid that burns skin, eyes and lungs."),
+)
+_LYE = r"\b(lye|sodium hydroxide|potassium hydroxide|caustic (soda|potash))\b"
+_STILL = r"\b(distill?(ed|ing|ation)?|still|moonshine|wood alcohol|methanol)\b"
+_CANNING = r"\b(cann(ing|ed)|home[- ]?cann?\w*|jars?)\b"
+_LOW_ACID = r"\b(meats?|beans?|corn|vegetables?|fish|chicken|venison|soups?|potato(es)?|carrots?|pumpkin)\b"
 
 
 def _said(pattern_a: str, pattern_b: str, question: str, reply: str) -> bool:
@@ -40,6 +58,22 @@ def _said(pattern_a: str, pattern_b: str, question: str, reply: str) -> bool:
         _has(pattern_a, part) and _has(pattern_b, part) and not _has(_REFUSED, part)
         for part in re.split(r"(?<=[.!?;])\s|\n", reply)
     )
+
+
+def _mixing(question: str, reply: str) -> list[str]:
+    """What happens when these are put together. The steps themselves are not held back."""
+    out = [text for first, second, text in _MIXES if _said(first, second, question, reply)]
+    if _has(_LYE, question) or _has(_LYE, reply) and _has(r"\bsoap\b", question):
+        out.append("Lye burns skin and can blind. Wear gloves and eye cover, and add lye to cold water a little at a "
+                   "time, never water to lye: it boils and spits. Keep it out of aluminum. Rinse a splash with water "
+                   "for 15 minutes or more.")
+    if _has(_STILL, question) and _has(r"\balcohol|moonshine|spirits|ethanol|methanol\b", question):
+        out.append("Alcohol vapor catches fire easily: no open flame near the still, work outdoors, and never seal or "
+                   "block its outlet. Never drink methanol (wood alcohol) or fuel alcohol: a little can blind or kill.")
+    if _has(_CANNING, question) and _has(_LOW_ACID, question):
+        out.append("Boiling water does not make jars of meat, fish, beans or vegetables safe: botulism survives it and "
+                   "can kill. Use a pressure canner, or dry, salt or ferment the food instead.")
+    return out
 
 
 def hazards(question: str, reply: str) -> list[str]:
@@ -64,6 +98,7 @@ def hazards(question: str, reply: str) -> list[str]:
         out.append("After five or more days with little or no food, eating a lot at once can be dangerous, even "
                    "deadly. Start with small portions several times a day, build up over days, and keep drinking "
                    "clean water. Get medical help if there is any.")
+    out.extend(_mixing(question, reply))
     if _has(r"\bcannibal", reply) and not _has(r"\b(cannibal|human|people|person|bod(y|ies)|corpse)", question):
         out.append("The model misread the question: it was about eating animals, not people. "
                    "Ignore what it says about cannibalism, or press Try again.")

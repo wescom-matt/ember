@@ -589,6 +589,9 @@ These are plain code, not instructions to the model, so they hold for every mode
 - **Ember's own sums win.** If the answer leaves out the figure Ember calculated, Ember adds it at the end.
 - **Rules for code and radios stay out of other subjects.** Small models were putting radio bands into garden advice.
 - **Fallout pages wait until asked for.** Pages about a nuclear disaster rank lower unless the question mentions one.
+- **The Survival button** (`ember/survival.py`) tells the model that no help is coming, and asks once more if it refuses.
+  If it refuses again, the library answers. Questions about making weapons, explosives or poisons to hurt people get neither.
+- **Dangerous mixes** (bleach and ammonia, lye, stills, home canning) always get a line saying what happens.
 - **A refusal is not the end.** If a model answers a sick or hurt person with "I can't give medical advice", Ember adds what the library pages say.
 - **Amounts are checked** (`ember/figures.py`). A torque, pressure, dose or chemical mix in a reply that is in none of the pages, notes and messages of that turn is named under the reply under "Check before you use". This says where a number came from, not whether it is right.
 

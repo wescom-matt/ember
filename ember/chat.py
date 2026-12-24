@@ -10,7 +10,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import calc, config, fieldcare, figures, followup, images, offers, ollama, safety, taskstate, toolparse
+from ember import (
+    calc,
+    config,
+    fieldcare,
+    figures,
+    followup,
+    images,
+    offers,
+    ollama,
+    safety,
+    survival,
+    taskstate,
+    toolparse,
+)
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -120,6 +133,11 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
+        if survival.ask_again(turn.survival, turn.question, "".join(reply)):
+            messages += [{"role": "assistant", "content": "".join(reply)}, {"role": "user", "content": survival.AGAIN}]
+            reply.append(f"\n\n{survival.AGAIN_HEAD}\n\n")
+            yield _event("token", t=reply[-1])
+            yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
         yield from _safety_check(db_path, turn, reply, hits, messages)
         yield _event("done")
     except Cancelled:
@@ -142,7 +160,8 @@ def _safety_check(
     """Add a warning to the reply itself, so it is saved and read with it."""
     with connect(db_path) as conn:
         asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
-    text = fieldcare.instead_of_refusal(asked, "".join(reply), hits)
+    wide = turn.survival and not survival.against_people(asked)
+    text = fieldcare.instead_of_refusal(asked, survival.last_try("".join(reply)), hits, wide)
     text += safety.check(asked, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
     text += calc.left_out("".join(reply), messages) + figures.note("".join(reply), messages)
     with connect(db_path) as conn:

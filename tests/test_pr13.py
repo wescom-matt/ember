@@ -73,7 +73,7 @@ def test_system_prompt_stays_prose_unless_code_is_needed() -> None:
         assert kept in SYSTEM_PROMPT
     assert SURVIVAL_PROMPT in system_prompt(True)
     assert budget.estimate(SYSTEM_PROMPT) <= 380
-    assert budget.estimate(system_prompt(True)) <= 500
+    assert budget.estimate(system_prompt(True)) <= 580
 
 
 def test_dedupe_identical_passages_and_renumber() -> None:

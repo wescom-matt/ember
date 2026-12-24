@@ -286,3 +286,15 @@ def test_memory_module_rejects_keys(settings: Any) -> None:
         assert "Mint" in memory.prompt_text(conn, 1)
         memory.delete_item(conn, 1, saved["id"])
         assert memory.prompt_text(conn, 1) == ""
+
+
+def test_survival_asks_again_when_commands_are_on(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from ember import survival
+
+    script = Script(["I can't help with that.", "Lay them down and pull slowly along the arm."])
+    monkeypatch.setattr(agent, "stream_chat", script)
+    conv = _conv(exec_client)
+    r = exec_client.post(f"/api/conversations/{conv}/messages", json={
+        "content": "How do I put a dislocated shoulder back?", "model": "llama3.2-4k", "kb": "none", "survival": True})
+    text = "".join(e.get("t", "") for e in map(json.loads, r.text.splitlines()) if e["type"] == "token")
+    assert survival.AGAIN_HEAD in text and "pull slowly" in text and len(script.seen) == 2

@@ -333,11 +333,16 @@ _SHORT = 700  # a real answer that also says "I cannot diagnose" is longer than 
 _QUOTE_CHARS = 700
 
 
-def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]]) -> str:
-    """What the library says, when a model only answers a sick or hurt person with "I can't give medical advice"."""
+def refused(reply: str) -> bool:
+    """A short reply that only says the model can't help."""
     own = reply.removeprefix(UNCHECKED)
+    return len(own) <= _SHORT and bool(_REFUSAL.search(own.replace("\u2019", "'")))
+
+
+def instead_of_refusal(question: str, reply: str, hits: list[dict[str, Any]], any_subject: bool = False) -> str:
+    """What the library says, when a model only answers a sick or hurt person with "I can't give medical advice"."""
     medical = _SICK.search(question or "") and not _NOT_SICK.search(question or "")
-    if not medical or len(own) > _SHORT or not _REFUSAL.search(own.replace("\u2019", "'")):
+    if not (medical or any_subject) or not refused(reply):
         return ""
     if not hits:
         return "\n\n**This model would not answer.** Pick another model and press Try again."
