@@ -109,6 +109,16 @@ def about_computers(text: str) -> bool:
     return bool(_COMPUTER.search(" ".join(typed.lower().split())))
 
 
+_BENCH = re.compile(
+    r"\b(?:lora|meshtastic|radios?|antennas?|frequenc(?:y|ies)|repeater|gmrs|ham|plcs?|ladder logic|relays?|pinout|"
+    r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|write a|api)\b", re.IGNORECASE)
+
+
+def may_need_bench(question: str) -> bool:
+    """False only for a question that stands on its own and is clearly not about code, boards or radios."""
+    return about_computers(question) or bool(_BENCH.search(question or "")) or leans_back(question, "")
+
+
 def offer_tools(commands_on: bool, question: str, llama_forced: bool, working: bool = False) -> bool:
     """Whether to offer commands. The Commands switch always does.
 

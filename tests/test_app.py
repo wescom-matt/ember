@@ -74,7 +74,7 @@ def test_chat_flow_with_sources(
     assert "sources" in kinds and kinds[-1] == "done"
     assert kb.queries == ["How to treat a burn?"]
     system, newest = fake_ollama["messages"][0]["content"], fake_ollama["messages"][-1]["content"]
-    assert "Cool the burn." in newest and "ESP32" in system
+    assert "Cool the burn." in newest and "ESP32" not in system  # rules for boards are no help with a burn
     assert "Cool the burn." not in system and newest.endswith("How to treat a burn?")
     detail = client.get(f"/api/conversations/{conv['id']}").json()
     assert [m["role"] for m in detail["messages"]] == ["user", "assistant"]

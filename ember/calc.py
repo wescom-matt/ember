@@ -240,8 +240,28 @@ def work(question: str, previous: str, records: list[dict[str, Any]]) -> list[st
     return found[:MAX_RESULTS]
 
 
+_HEAD = "Calculated by Ember in code."
+_KEYS = (re.compile(r"\b(?:about|at least) (\d[\d.,/]*\d|\d)"), re.compile(r"= (\d[\d.,]*\d|\d)[^=]*$"))
+
+
+def left_out(reply: str, messages: list[dict[str, Any]]) -> str:
+    """Ember's own result, when the reply gives another figure or none."""
+    given = next((str(m.get("content")) for m in reversed(messages) if _HEAD in str(m.get("content") or "")), "")
+    if not reply.strip() or not given:
+        return ""
+    missing = []
+    for line in given.partition(_HEAD)[2].split("\n")[1:]:
+        if not line.startswith("- "):
+            break
+        found = next((m for m in (key.search(line) for key in _KEYS) if m), None)
+        key = found.group(1) if found else ""
+        if key and not re.search(rf"(?<![\d.,]){re.escape(key)}(?![\d]|[.,]\d)", reply):
+            missing.append(line[2:])
+    return f"\n\n**Ember worked this out itself, so go by this:** {' '.join(missing)}" if missing else ""
+
+
 def block(results: list[str]) -> str:
     if not results:
         return ""
-    return ("Calculated by Ember in code. These figures are correct for the stated assumptions: quote them as they "
+    return (f"{_HEAD} These figures are correct for the stated assumptions: quote them as they "
             "are and do not redo the sums.\n" + "\n".join(f"- {r}" for r in results))

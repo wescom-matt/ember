@@ -586,6 +586,9 @@ These are plain code, not instructions to the model, so they hold for every mode
 - **Answers from library pages use the accurate setting** (low temperature). Free writing keeps the model's own.
 - **Commands are offered only for computer work**, in a project chat, or when the chat has just run something. The Commands switch still offers them always. They are not offered next to a card, or when Ember has already worked out the sum.
 - **Follow-ups keep their figures.** "It is 240 volts" is worked out with the amps and feet from the message before, and the wire safety check uses them too.
+- **Ember's own sums win.** If the answer leaves out the figure Ember calculated, Ember adds it at the end.
+- **Rules for code and radios stay out of other subjects.** Small models were putting radio bands into garden advice.
+- **Fallout pages wait until asked for.** Pages about a nuclear disaster rank lower unless the question mentions one.
 - **A refusal is not the end.** If a model answers a sick or hurt person with "I can't give medical advice", Ember adds what the library pages say.
 - **Amounts are checked** (`ember/figures.py`). A torque, pressure, dose or chemical mix in a reply that is in none of the pages, notes and messages of that turn is named under the reply under "Check before you use". This says where a number came from, not whether it is right.
 

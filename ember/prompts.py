@@ -36,8 +36,12 @@ SURVIVAL_PROMPT = (
 )
 
 
-def system_prompt(survival: bool = False) -> str:
-    """Base workshop prompt, plus the Survival add-on when that toggle is on."""
-    if survival:
-        return f"{SYSTEM_PROMPT}\n\n{SURVIVAL_PROMPT}"
-    return SYSTEM_PROMPT
+# Rules for code and machines. Left in for a question about garlic, small models put radio bands and passwords in it.
+_BENCH_LINES = ("If a local machine's SSH", "When writing code:", "ESP32/LoRa:", "Code, scripts, schematics")
+PLAIN_PROMPT = "\n".join(line for line in SYSTEM_PROMPT.split("\n") if not line.startswith(_BENCH_LINES))
+
+
+def system_prompt(survival: bool = False, bench: bool = True) -> str:
+    """Base workshop prompt, plus the Survival add-on when that toggle is on. bench: with the code and machine rules."""
+    base = SYSTEM_PROMPT if bench else PLAIN_PROMPT
+    return f"{base}\n\n{SURVIVAL_PROMPT}" if survival else base

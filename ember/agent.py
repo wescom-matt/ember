@@ -23,6 +23,7 @@ from typing import Any
 from ember import (
     budget,
     build_errors,
+    calc,
     code_index,
     config,
     credmem,
@@ -648,7 +649,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
         asked = followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
     text = fieldcare.instead_of_refusal(asked, ctx.text, ctx.sources)
     text += safety.check(asked, ctx.text) + safety.made_up_sources(ctx.text, ctx.sources)
-    text += figures.note(ctx.text, ctx.messages)
+    text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
     if text:

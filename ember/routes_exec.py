@@ -32,7 +32,7 @@ from ember import (
 )
 from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
 from ember.budget import fit, plan, scale
-from ember.chat import Turn, _chunk_ref, _event, _retrieve, attach_and_strip, kb_query_for, run_turn
+from ember.chat import Turn, _chunk_ref, _event, _retrieve, attach_and_strip, kb_query_for, on_the_bench, run_turn
 from ember.context import pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
@@ -209,7 +209,7 @@ def _exec_stream(
     if kb is not None:
         yield _event("sources", sources=hits)
     ctx.sources = hits
-    system = system_prompt(turn.survival) + prompt
+    system = system_prompt(turn.survival, bool(prompt) or on_the_bench(turn)) + prompt
     if turn.small_steps:
         with connect(ctx.db_path) as conn:
             state = taskstate.load(conn, ctx.conversation_id)

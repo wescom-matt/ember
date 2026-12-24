@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from ember import config, fieldcare, figures, followup, kb, ollama, safety, wiring
+from ember import calc, config, fieldcare, figures, followup, kb, library, ollama, prompts, safety, wiring
 
 SAW = "How do I sharpen a chainsaw chain?"
 
@@ -103,3 +103,30 @@ def test_a_refusal_is_answered_from_the_library() -> None:
     assert fieldcare.instead_of_refusal(ask, "Take one capsule twice a day with water.", hits) == ""
     assert fieldcare.instead_of_refusal(ask, "I can't diagnose it, but " + "wash it well. " * 60, hits) == ""
     assert fieldcare.instead_of_refusal("Write my essay", "I can't help with that.", hits) == ""
+
+
+@pytest.mark.parametrize(("ask", "bench"), [
+    ("When do I plant garlic and how deep?", False), ("My child has a fever and a rash all over", False),
+    ("Write a Python script that prints the lowest voltage", True), ("What antenna suits a LoRa board?", True),
+    ("Make it shorter", True), ("How do I check disk space on the P1?", True),
+])
+def test_code_rules_stay_out_of_other_subjects(ask: str, bench: bool) -> None:
+    assert followup.may_need_bench(ask) is bench
+    text = prompts.system_prompt(False, bench)
+    assert ("US915" in text) is bench and "Prefer knowledge base passages" in text
+
+
+def test_embers_own_sum_wins() -> None:
+    sums = calc.block(["400 Ah × 12 V = 4,800 Wh stored. At a 60 W load it runs about 34 hours (using 50%)."])
+    sent = _sent(f"{sums}\n[End]\n\nHow long?")
+    assert "about 34 hours" in calc.left_out("You can run it for about 8 hours.", sent)
+    assert calc.left_out("Roughly 34 hours, or 40 without losses.", sent) == ""
+    assert calc.left_out("", sent) == "" and calc.left_out("Eight hours.", _sent("How long?")) == ""
+
+
+def test_fallout_pages_wait_until_asked_for() -> None:
+    def pages() -> list[dict[str, Any]]:
+        return [{"title": "FM 21-76", "source": "Army", "score": 0.74, "text": "Eat animals after fallout. Skin them."},
+                {"title": "Trapping", "source": "Army", "score": 0.72, "text": "Eat animals you trap. Skin them."}]
+    assert library.merge("Can we eat animals we trap?", [], pages())[0]["title"] == "Trapping"
+    assert library.merge("Can we eat animals after fallout?", [], pages())[0]["title"] == "FM 21-76"

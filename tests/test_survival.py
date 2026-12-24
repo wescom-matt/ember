@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from ember import budget
 from ember.chat import build_messages
-from ember.prompts import SURVIVAL_PROMPT, SYSTEM_PROMPT, system_prompt
+from ember.prompts import PLAIN_PROMPT, SURVIVAL_PROMPT, SYSTEM_PROMPT, system_prompt
 from tests.conftest import ADMIN_PW, login
 from tests.test_investigate import REPORT, Script, _patch
 
@@ -70,7 +70,7 @@ def test_survival_off_keeps_base_prompt(client: TestClient, fake_ollama: dict[st
     assert r.status_code == 200
     assert _events(r.text)[-1]["type"] == "done"
     system = fake_ollama["messages"][0]["content"]
-    assert system.startswith(SYSTEM_PROMPT)
+    assert system.startswith((SYSTEM_PROMPT, PLAIN_PROMPT))
     assert SURVIVAL_PROMPT not in system
     detail = client.get(f"/api/conversations/{conv['id']}").json()["conversation"]
     assert int(detail["survival"]) == 0
@@ -86,7 +86,7 @@ def test_survival_on_appends_recovery_prompt(client: TestClient, fake_ollama: di
     assert r.status_code == 200
     system = fake_ollama["messages"][0]["content"]
     assert SURVIVAL_PROMPT in system
-    assert system.startswith(SYSTEM_PROMPT)
+    assert system.startswith((SYSTEM_PROMPT, PLAIN_PROMPT))
     assert budget.estimate(SURVIVAL_PROMPT) <= 120
     detail = client.get(f"/api/conversations/{conv['id']}").json()["conversation"]
     assert int(detail["survival"]) == 1

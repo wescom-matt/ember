@@ -122,6 +122,15 @@ def tidy(text: str) -> str:
     return _FURNITURE.sub(" ", text).strip()
 
 
+_FALLOUT = re.compile(r"\b(radioactiv\w*|fallout|radiation|nuclear)\b", re.IGNORECASE)
+_ELSEWHERE = 0.08  # army manuals on eating after a nuclear blast outrank plain ones on eating at all
+
+
+def _other_situation(question: str, item: dict[str, Any]) -> float:
+    """A little off for a passage about a disaster the question does not mention."""
+    return _ELSEWHERE if _FALLOUT.search(str(item.get("text"))) and not _FALLOUT.search(question) else 0.0
+
+
 def merge(question: str, first: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Best first, with at most two passages from one article or book page.
 
@@ -132,8 +141,8 @@ def merge(question: str, first: list[dict[str, Any]], more: list[dict[str, Any]]
     most = overlap(terms, " ".join(terms)) or 1.0
     for item in (*first, *more):
         item["text"] = tidy(str(item.get("text") or ""))
-    ranked = sorted([*first, *more], key=lambda i: -(float(i.get("score") or 0.0) + WORD_WEIGHT
-                                                     * overlap(terms, f"{i.get('title')} {i.get('text')}") / most))
+    ranked = sorted([*first, *more], key=lambda i: _other_situation(question, i) - (
+        float(i.get("score") or 0.0) + WORD_WEIGHT * overlap(terms, f"{i.get('title')} {i.get('text')}") / most))
     seen: dict[str, int] = {}
     out = []
     for item in ranked:

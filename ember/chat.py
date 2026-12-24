@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, fieldcare, figures, followup, images, offers, ollama, safety, taskstate, toolparse
+from ember import calc, config, fieldcare, figures, followup, images, offers, ollama, safety, taskstate, toolparse
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
@@ -68,6 +68,11 @@ def build_messages(
 
 def _event(kind: str, **fields: Any) -> bytes:
     return (json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def on_the_bench(turn: Turn) -> bool:
+    """Whether the rules for code and machines belong in this turn. When unsure, they stay."""
+    return bool(turn.project) or turn.kb_id not in ("nomad", "none") or followup.may_need_bench(turn.question)
 
 
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
@@ -139,7 +144,7 @@ def _safety_check(
         asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
     text = fieldcare.instead_of_refusal(asked, "".join(reply), hits)
     text += safety.check(asked, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
-    text += figures.note("".join(reply), messages)
+    text += calc.left_out("".join(reply), messages) + figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
     if text:
@@ -172,7 +177,7 @@ def _prepare_turn(
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
     prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
-                   turn.question, system_prompt(turn.survival), context)
+                   turn.question, system_prompt(turn.survival, on_the_bench(turn)), context)
     for text in prep.notices:
         events.append(_event("notice", text=text))
     if prep.summarized:
