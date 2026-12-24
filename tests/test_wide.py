@@ -202,6 +202,6 @@ def test_a_reply_cut_at_the_limit_says_so() -> None:
 def test_long_texts_are_read_with_precise_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ollama, "resolve_num_ctx", lambda url, model: 65_536)
     assert ollama._chat_options("u", "m", True, True)["num_predict"] == config.MAX_LONG_TEXT_REPLY_TOKENS
-    assert "num_predict" not in ollama._chat_options("u", "m", False)
+    assert ollama._chat_options("u", "m", False)["num_predict"] == budget.MAX_REPLY_TOKENS
     assert ollama._exacting([{"role": "user", "content": "x " * 20_000}])
     assert not ollama._exacting([{"role": "user", "content": "tell me a story"}])

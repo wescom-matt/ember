@@ -29,6 +29,7 @@ SLOW_PARAMS = 10.0
 QUICK_SEC = 150  # reading a full context this fast needs no extra time
 LOAD_SEC = 300
 MARGIN = 3  # wait three times the estimate before giving up
+HIDDEN_SEC = 60
 MAX_SILENT_SEC = 3_600
 MAX_TURN_SEC = 3 * 3_600
 WATCH_EVERY_SEC = 20.0
@@ -59,6 +60,12 @@ def for_model(params: float | None, window: int) -> Patience:
     silent = LOAD_SEC + MARGIN * reading
     silent = max(normal.silent, min(MAX_SILENT_SEC, silent))
     return Patience(silent, max(normal.turn, min(MAX_TURN_SEC, 3 * silent)))
+
+
+def hidden_limit(params: float | None, window: int, tokens: int) -> int:
+    """Longest silence from a loaded model that may be writing a tool call, which Ollama holds back."""
+    rate = read_rate(params, window) or read_rate(SLOW_PARAMS, window)
+    return HIDDEN_SEC + MARGIN * tokens // rate
 
 
 def reading_note(params: float | None, window: int, tokens: int) -> str:

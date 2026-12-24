@@ -165,9 +165,13 @@ def running_context(base_url: str, model: str) -> int | None:
 
 
 def stream_chat(
-    base_url: str, model: str, messages: list[dict[str, Any]], think: bool, tools: list[dict[str, Any]] | None = None
+    base_url: str, model: str, messages: list[dict[str, Any]], think: bool, tools: list[dict[str, Any]] | None = None,
+    silent: int = 0,
 ) -> Iterator[tuple[str, Any]]:
-    """Yield ('content'|'thinking', text) or ('tool_calls', list) until Ollama says done."""
+    """Yield ('content'|'thinking', text) or ('tool_calls', list) until Ollama says done.
+
+    silent: give up sooner than usual when nothing arrives for this many seconds.
+    """
     payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
@@ -181,7 +185,8 @@ def stream_chat(
     limits = _patience(base_url, model)
     with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         stream = stream_ndjson(
-            f"{base_url}/api/chat", payload, limits.silent, config.OLLAMA_MAX_STREAM_LINES, limits.turn
+            f"{base_url}/api/chat", payload, min(silent, limits.silent) if silent else limits.silent,
+            config.OLLAMA_MAX_STREAM_LINES, limits.turn,
         )
         try:
             yield from _read_chat(stream)
@@ -265,6 +270,15 @@ def _patience(base_url: str, model: str) -> patience.Patience:
     return limits
 
 
+def hidden_limit(base_url: str, model: str, messages: list[dict[str, Any]]) -> int:
+    """How long an optional tool call may stay hidden; 0 (the usual limit) while the model may be loading."""
+    if not is_loaded(base_url, model):
+        return 0
+    tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages)
+    params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    return patience.hidden_limit(params, resolve_num_ctx(base_url, model), tokens)
+
+
 def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, Any]] | None = None) -> str:
     """The status line to show before a model call, with a time when the reading will be long."""
     tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages or [])
@@ -293,7 +307,8 @@ def _has_long_text(messages: list[dict[str, Any]]) -> bool:
 
 
 def _chat_options(base_url: str, model: str, precise: bool, long_text: bool = False) -> dict[str, Any]:
-    options: dict[str, Any] = {"num_ctx": resolve_num_ctx(base_url, model)}
+    window = resolve_num_ctx(base_url, model)
+    options: dict[str, Any] = {"num_ctx": window, "num_predict": budget.reply_tokens(window)}
     if precise:
         options.update(config.PRECISE_OPTIONS)
     if long_text:

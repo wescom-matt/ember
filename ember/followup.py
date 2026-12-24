@@ -15,11 +15,17 @@ SHORT_WORDS = frozenset({
 })
 GREETINGS = frozenset({"hello", "hi", "hey", "yo", "hello there", "hi there"})
 TOOL_HINTS = (
-    "run ", "command", "shell", "bash", "install", "restart", "sudo", "write ",
-    "file", "edit ", "compile", "flash", "build", "disk", "log", "ssh", "check ",
-    "status", "journalctl", "systemctl", "pio ", "chirp", "printer", "mkdir",
-    " ls", "df ", "cat ", "uname", "hostname", "list files", "clean up",
+    "run", "command", "commands", "shell", "bash", "install", "restart", "sudo", "script",
+    "file", "files", "edit", "compile", "flash", "build", "disk", "log", "logs", "ssh", "check",
+    "status", "journalctl", "systemctl", "pio", "chirp", "printer", "mkdir",
+    "ls", "df", "cat", "uname", "hostname", "folder", "directory", "clean up",
 )
+_HINT = re.compile(r"\b(?:" + "|".join(TOOL_HINTS) + r")\b"
+                   r"|(?:^|\s)[~.]?/\w|\b\w+\.(?:txt|md|py|sh|json|ya?ml|conf|log|csv|cpp|h)\b")
+# "How to write a constitution" wants words. Given file tools, a small model starts writing a file.
+_ADVICE = re.compile(r"^(?:please |can you |could you )?(?:tell me |explain |show me )?"
+                     r"how (?:to|do|does|can|could|should|would)\b")
+PLAIN_RETRY = "Do not use a tool. Answer my last message in plain text."
 OPTIONAL_TOOLS_NOTE = (
     "Tools are optional. Prefer a plain-text reply for discussion, questions, "
     "greetings, and short confirmations. Call a tool only to run a command or change a file."
@@ -50,8 +56,8 @@ def is_short_followup(text: str) -> bool:
 
 
 def looks_tool_related(text: str) -> bool:
-    low = f" {(text or '').lower()} "
-    return any(hint in low for hint in TOOL_HINTS)
+    low = " ".join((text or "").lower().split())
+    return bool(_HINT.search(low)) and not _ADVICE.match(low)
 
 
 def offer_tools(commands_on: bool, question: str, llama_forced: bool) -> bool:

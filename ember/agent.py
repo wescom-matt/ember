@@ -15,7 +15,7 @@ import logging
 import re
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -46,6 +46,7 @@ from ember.context import with_reference
 from ember.db import connect, now
 from ember.exec_cmd import run_on_target
 from ember.gate import Cancelled, check_cancel
+from ember.httpjson import SilentError
 from ember.images import attach_latest_user, attach_to_history, strip_ids
 from ember.ollama import stream_chat
 from ember.runner import (
@@ -99,6 +100,7 @@ class AgentCtx:
 
 
 MAX_FILE_CHARS = 64_000
+STUCK = "The model got stuck preparing an action, so Ember is asking it for a written answer instead."
 MAX_PLAN_STEPS = 6
 TOOL_NAMES = ("run_command", "write_file", "edit_file", "update_notes", "printer")
 PLAN_TOKENS = 200
@@ -390,18 +392,30 @@ def _finish(
 
 
 def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[bytes]:
-    """Stream one model call; tool calls are appended to `calls`."""
-    step_text: list[str] = []
-    if ctx.text and not ctx.text.endswith("\n\n"):
-        ctx.text += "\n\n"
+    """One model call. If it gets stuck on a tool call, ask once more for a plain written answer."""
     offered = (
         tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project))
         if allow_tools and ctx.offer_tools else None
     )
+    stuck = yield from _model_call(ctx, offered, calls)
+    if not stuck:
+        return
+    LOG.warning("model got stuck on a tool call in conversation %s; asking for a plain answer", ctx.conversation_id)
+    yield _event("notice", text=STUCK)
+    ctx.messages.append({"role": "user", "content": followup.PLAIN_RETRY})
+    yield from _model_call(ctx, None, calls)
+
+
+def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list[Any]) -> Generator[bytes, None, bool]:
+    """Stream one call; tool calls are appended to `calls`. True when it got stuck on an unfinished one."""
+    step_text: list[str] = []
+    if ctx.text and not ctx.text.endswith("\n\n"):
+        ctx.text += "\n\n"
+    began = len(ctx.text)
     _attach_ctx_images(ctx)
     text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…", ctx.messages)
     yield _event("status", text=text, busy=True)
-    stream = stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
+    stream = _open_stream(ctx, offered)
     try:
         for kind, piece in stream:
             check_cancel()
@@ -410,14 +424,22 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
                 continue
             if len(ctx.text) + len(ctx.thinking) + len(piece) > config.MAX_REPLY_CHARS:
                 yield _event("notice", text="Reply hit the length limit and was cut off.")
-                return
+                return False
             if kind == "content":
+                if offered and piece == ollama.CUT_SHORT and _is_call_text(step_text):
+                    ctx.text = ctx.text[:began]
+                    return True
                 step_text.append(piece)
                 ctx.text += piece
-                yield _event("token", t=piece)
+                if not (offered and _is_call_text(step_text)):  # half a tool call is not for reading
+                    yield _event("token", t=piece)
             else:
                 ctx.thinking += piece
                 yield _event("think", t=piece)
+    except SilentError:
+        if not offered or "".join(step_text).strip():
+            raise
+        return True
     finally:
         closer = getattr(stream, "close", None)
         if closer is not None:
@@ -426,6 +448,23 @@ def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[
         calls.extend(toolparse.calls_from_text("".join(step_text)))
     if calls:
         ctx.messages.append({"role": "assistant", "content": "".join(step_text), "tool_calls": calls[:1]})
+    elif offered and _is_call_text(step_text):
+        yield _event("token", t="".join(step_text))  # held back above, but it was the answer
+    return False
+
+
+def _is_call_text(step_text: list[str]) -> bool:
+    return "".join(step_text[:20]).lstrip().startswith("{")
+
+
+def _open_stream(ctx: AgentCtx, offered: list[dict[str, Any]] | None) -> Iterator[tuple[str, Any]]:
+    # a long silence can be a real file being written, but only when the question was about such things
+    if not offered or ctx.commands_on or followup.looks_tool_related(ctx.question):
+        return stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
+    limit = ollama.hidden_limit(ctx.ollama_url, ctx.model, ctx.messages)
+    if not limit:
+        return stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered)
+    return stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered, limit)
 
 
 def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | LocalSpec, dict[str, Any], Risk]:

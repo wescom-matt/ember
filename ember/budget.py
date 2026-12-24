@@ -18,6 +18,8 @@ P1_CTX_CAP = 8192
 P1_CTX_SMALL = 16384
 MIN_CTX = 2048
 MAX_CTX = 131072
+MIN_REPLY_TOKENS = 4_096
+MAX_REPLY_TOKENS = 16_384
 WIDE_CTX = 32768  # from here on, a long text in the chat comes before reference passages
 MESSAGE_SHARE = 0.55
 CTX_CHOICES = (4096, 8192, 12288, 16384, 32768, 65536, 131072)  # what a user may pick; 0 means automatic
@@ -155,6 +157,11 @@ def ctx_choices(model_max: int | None, params: float | None, model: str = "") ->
     elif params > SMALL_MAX_PARAMS or not model.lower().startswith(FAR_READERS):
         top = min(top, 2 * WIDE_CTX)
     return [c for c in CTX_CHOICES if c <= top]
+
+
+def reply_tokens(window: int) -> int:
+    """The most one reply may run to. Small models can repeat themselves without end."""
+    return max(MIN_REPLY_TOKENS, min(MAX_REPLY_TOKENS, window // 2))
 
 
 def split_refs(plan: Budget, chat_chars: int) -> tuple[int, int]:

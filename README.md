@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.15.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.15.3** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -771,3 +771,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.15.0 | Try again and Edit; Recently deleted (30 days) and saving a chat as a file; nightly checked backups with `ember backup` and `ember restore`; one-time invite codes; Health page; sign out other devices; light and dark; home-screen icon; keyboard shortcuts; screen-reader labels; unsent text is kept per chat. Shared household records, saving records from chat, sums and safety checks in code, a context size picker and a loading indicator. `scripts/lint.sh` checks the coding rules. Schema 12. |
 | 0.15.1 | Long runs on big models: time limits that fit the model and context size, a watchdog for Ollama, Stop during a long read, and a warning with an estimated time. |
 | 0.15.2 | Larger contexts on smaller models (64K and 128K), messages up to 280,000 characters when the context holds them, text files as attachments, and a faster password scan for long texts. |
+| 0.15.3 | A model that gets stuck on a hidden tool call no longer ends in "(no reply)": Ember asks again for a written answer. "How to…" questions are answered in words by Llama models instead of being offered file tools. No single reply can run without end. |

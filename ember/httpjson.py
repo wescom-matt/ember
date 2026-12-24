@@ -21,6 +21,10 @@ from ember.gate import GATE, check_cancel
 MAX_LINE_BYTES = 1_000_000
 
 
+class SilentError(RuntimeError):
+    """Nothing arrived within the time allowed."""
+
+
 def _check_origin(url: str) -> None:
     parts = url.split("/", 3)
     if len(parts) < 3:
@@ -114,7 +118,7 @@ def _open(url: str, payload: dict[str, Any] | None, timeout_sec: int) -> Any:
         check_cancel()
         raise RuntimeError(f"request failed: {exc.reason}") from exc
     except TimeoutError as exc:
-        raise RuntimeError("request timed out") from exc
+        raise SilentError("request timed out") from exc
     except (OSError, http.client.HTTPException) as exc:  # e.g. the server hung up before answering
         check_cancel()
         raise RuntimeError(f"request failed: {exc}") from exc
@@ -206,7 +210,7 @@ def _read_ndjson(response: Any, idle_sec: int, wall_sec: int, max_lines: int) ->
             line = response.readline(MAX_LINE_BYTES)
         except TimeoutError:
             check_cancel()
-            raise RuntimeError("request timed out") from None
+            raise SilentError("request timed out") from None
         except _CLOSED_READ as exc:
             _raise_read_error(exc, "stream failed")
         if not line:
