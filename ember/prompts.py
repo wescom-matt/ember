@@ -36,8 +36,8 @@ SURVIVAL_PROMPT = (
 )
 
 
-# For garlic, contracts and fevers. With the bench rules left in, small models put radio bands in garden advice and asked
-# for galvanic isolation in a loan agreement.
+# For garlic, contracts and fevers. With the bench rules left in, small models put radio bands in garden advice
+# and asked for galvanic isolation in a loan agreement.
 PLAIN_PROMPT = (
     "You are Ember, a last-resort recovery and workshop assistant. "
     "Help people get by when other help is gone.\n"
