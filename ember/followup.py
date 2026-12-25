@@ -114,9 +114,14 @@ _BENCH = re.compile(
     r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|api)\b", re.IGNORECASE)
 
 
-def may_need_bench(question: str) -> bool:
-    """False only for a question that stands on its own and is clearly not about code, boards or radios."""
-    return about_computers(question) or bool(_BENCH.search(question or "")) or leans_back(question, "")
+def may_need_bench(question: str, opening: bool = False) -> bool:
+    """False only for a question that stands on its own and is clearly not about code, boards or radios.
+
+    opening: the first message of a chat, so an "it" in it cannot point back to earlier code or wiring.
+    """
+    if about_computers(question) or bool(_BENCH.search(question or "")):
+        return True
+    return not opening and leans_back(question, "")
 
 
 def offer_tools(commands_on: bool, question: str, llama_forced: bool, working: bool = False) -> bool:

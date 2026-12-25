@@ -105,6 +105,12 @@ def test_a_refusal_is_answered_from_the_library() -> None:
     assert fieldcare.instead_of_refusal("Write my essay", "I can't help with that.", hits) == ""
 
 
+def test_an_opening_question_has_nothing_to_lean_back_on() -> None:
+    ask = "Our group of 12 is fighting over food rations. How do I calm it down and set fair rules?"
+    assert followup.may_need_bench(ask) and not followup.may_need_bench(ask, opening=True)
+    assert followup.may_need_bench("How do I check disk space on the P1?", opening=True)
+
+
 @pytest.mark.parametrize(("ask", "bench"), [
     ("When do I plant garlic and how deep?", False), ("My child has a fever and a rash all over", False),
     ("Write a Python script that prints the lowest voltage", True), ("What antenna suits a LoRa board?", True),

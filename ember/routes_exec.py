@@ -210,7 +210,7 @@ def _exec_stream(
     if kb is not None:
         yield _event("sources", sources=hits)
     ctx.sources = hits
-    system = system_prompt(turn.survival, bool(prompt) or on_the_bench(turn)) + prompt
+    system = system_prompt(turn.survival, bool(prompt) or on_the_bench(ctx.db_path, turn)) + prompt
     if turn.small_steps:
         with connect(ctx.db_path) as conn:
             state = taskstate.load(conn, ctx.conversation_id)

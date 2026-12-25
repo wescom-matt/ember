@@ -83,9 +83,13 @@ def _event(kind: str, **fields: Any) -> bytes:
     return (json.dumps({"type": kind, **fields}, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def on_the_bench(turn: Turn) -> bool:
+def on_the_bench(db_path: Any, turn: Turn) -> bool:
     """Whether the rules for code and machines belong in this turn. When unsure, they stay."""
-    return bool(turn.project) or turn.kb_id not in ("nomad", "none") or followup.may_need_bench(turn.question)
+    if turn.project or turn.kb_id not in ("nomad", "none"):
+        return True
+    with connect(db_path) as conn:
+        opening = not followup.earlier(conn, turn.conversation_id)
+    return followup.may_need_bench(turn.question, opening)
 
 
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
@@ -196,7 +200,7 @@ def _prepare_turn(
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
     prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
-                   turn.question, system_prompt(turn.survival, on_the_bench(turn)), context)
+                   turn.question, system_prompt(turn.survival, on_the_bench(db_path, turn)), context)
     for text in prep.notices:
         events.append(_event("notice", text=text))
     if prep.summarized:

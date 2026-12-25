@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.16.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.17.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -809,3 +809,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.15.3 | A model that gets stuck on a hidden tool call no longer ends in "(no reply)": Ember asks again for a written answer. "How to…" questions are answered in words by Llama models instead of being offered file tools. No single reply can run without end. |
 | 0.15.4 | A new question is no longer pulled back to the chat's first subject, and Ember's own notes are cut from replies. Llama models: file requests no longer get lost in the edit tool, Ember asks for the text and prepares the file for approval itself, and code is shown in the chat unless a place to save it is named. Disk answers skip drives that exist only in memory. New checks under a reply: made-up books and links, eating after days without food, and a misread question. |
 | 0.16.0 | Ember searches the whole Nomad library: books missing from the Qdrant index through Kiwix, and 117 PDF books through its own index. Checked field cards for 12 emergencies and shop cards for five workshop jobs appear before the model writes. More and longer passages reach the model, ranked by the job asked about. The model picker has a second line saying what each model is good for. |
+| 0.17.0 | The Survival button covers medicine, water, food, shelter, repair, making things and dealing with people. A refusal is asked once more, then the library answers. Real dangers are named once. Checked cards for birth, a dislocated shoulder and threatening people. The first question of a chat no longer gets computer rules just for saying "it". |
