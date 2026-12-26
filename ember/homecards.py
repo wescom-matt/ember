@@ -11,14 +11,20 @@ from ember.fieldcare import Card
 _ONE_EACH = "Each food and jar size has its own time and pressure: do not borrow these for another food."
 _USDA = "the USDA Complete Guide to Home Canning (2015)"
 _KITCHEN = "Kitchen card"
-_PUT = r"(?:(?:to|i|we|you) can(?:ning)?|canning|jarring|bottling) (?:(?:some|my|our|the|fresh|these) )?"
+_PUT = (r"(?:(?:how (?:do|should|would|can) (?:i|we|you)|can (?:i|we|you)|to) can|canning|jarring|bottling) "
+        r"(?:(?:some|my|our|the|fresh|these) )?")
+_WASH = r"(?:clean|wash|flush|rinse|disinfect|irrigat)(?:e|es|ed|ing)?"
+_A = r"(?:a|an|the|my|his|her|their|our|this)"
+_HURT = r"(?:wound|cut|gash|scrape|laceration|bite)"
 _NOT_FOOD = r"\b(history|industry|factory|cannery row|trash can|oil can|watering can)\b"
 
 CARDS: tuple[Card, ...] = (
     Card("cleaning a fresh wound",
-         r"\b(clean\w*|wash\w*|flush\w*|rins\w*|disinfect\w*)\b.{0,40}\b(wound|cut|gash|scrape|laceration|bite)\b"
-         r"|\b(wound|cut|gash|scrape|laceration)\b.{0,40}\b(clean(ed|ing)?|wash(ed|ing)?|dirt\w*)\b"
-         r"|\bdirty (wound|cut|gash|scrape)\b|\bpuncture wound\b|\bstepped on a (rusty )?nail\b",
+         rf"\b{_WASH} (?:out |up )?{_A} (?:[\w']+ ){{0,2}}?{_HURT}\b|\b{_WASH} (?:wounds?|gashes|lacerations)\b"
+         rf"|\b{_A} (?:[\w']+ ){{0,2}}?{_HURT} (?:(?:is|has|got|needs) )?(?:full of )?"
+         r"(?:clean(?:ed|ing)|wash(?:ed|ing)|dirt\w*)\b"
+         rf"|\bdirt (?:in|inside) {_A} (?:[\w']+ )?{_HURT}\b|\bdirty (?:wound|cut|gash|scrape)\b"
+         r"|\bpuncture wound\b|\bstepped on a (?:rusty )?nail\b",
          ("Wash your hands well with soap and water. If it is bleeding or oozing, wear gloves or plastic bags. Wash "
           "the skin around the wound with soap and cool, boiled water.",
           "Wash the wound well with cool, boiled water, and soap if it is very dirty (soap can damage the flesh). "
@@ -33,7 +39,8 @@ CARDS: tuple[Card, ...] = (
           "Never had a tetanus vaccine and the wound is dirty or a puncture: get one within 2 days. An animal bite "
           "that could carry rabies: get the rabies shots right away."),
          "Where There Is No Doctor (2011)",
-         unless=r"\b(meat|steak|wood|lumber|glass|metal|code|circuit|board|saw|budget|hair|fish tank|plants?|tree)\b"),
+         unless=r"\b(meat|steak|wood|lumber|glass|metal|code|circuit|board|saw|drill|budget|hair|flowers?|paint|car|"
+                r"truck|cooling|coolant|clutch|radiator|fish tank|plants?|tree)\b"),
     Card("canning tomatoes",
          rf"\b{_PUT}(?:whole |halved )?tomato(es)?\b|\b(water[- ]?bath|pressure[- ]can\w*)\b.{{0,30}}\btomato",
          ("**Add acid to every jar,** pressure canner too: per quart, 2 tablespoons bottled lemon juice or 1/2 "

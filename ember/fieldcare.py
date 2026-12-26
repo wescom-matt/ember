@@ -217,7 +217,7 @@ CARDS: tuple[Card, ...] = (
                 "teaspoon; 55 gallons, about 4 1/2 teaspoons. Twice that if it is cloudy. Some official sheets use "
                 "up to "
                 "twice as much; it tastes stronger.")),
-         unless=r"\b(pool|hot tub|laundry|aquarium|fish tank)\b"),
+         unless=r"\b(pool|hot tub|laundry|aquarium|fish tank|swim\w*)\b"),
     Card("hypothermia",
          r"\bhypotherm\w*\b|\b(too cold|freezing|cold)\b.{0,50}\b(shivering|confus\w*|slurr\w*|stumbl\w*"
          r"|unconscious)\b",

@@ -177,3 +177,25 @@ def test_the_named_article_comes_first_in_a_search(monkeypatch: pytest.MonkeyPat
     nomad = kb.NomadKB("http://127.0.0.1:11434", "http://127.0.0.1:6333", wide)
     hits = nomad.search("What was the battle of Hastings?", 6)
     assert [h["title"] for h in hits] == ["Battle of Hastings", "Castles"] and hits[0]["rank"] == 1
+
+
+@pytest.mark.parametrize("ask", [
+    "How do I make a clean cut in drywall?", "how to get a clean cut on acrylic",
+    "How do I cut a trench in hard dirt?", "Is there a place we can fish near here?",
+    "what can grow where we can fish", "how do I clean my car after a cut", "flush the cooling system bite point",
+    "clean up a gash in my car's paint", "how do I wash a shirt with a cut in it", "so I can corn the market",
+    "do you think we can beans and rice tonight", "is it safe to swim in river water",
+    "how do I clean the bite of a drill", "we can chicken out if it rains", "how do I rinse the cut flowers",
+])
+def test_everyday_wording_brings_up_no_card(ask: str) -> None:
+    assert _title(ask) == ""
+
+
+@pytest.mark.parametrize(("ask", "title"), [
+    ("how do I clean a dog bite", "cleaning a fresh wound"), ("wash out my son's cut", "cleaning a fresh wound"),
+    ("there is dirt in the wound", "cleaning a fresh wound"), ("the cut is dirty", "cleaning a fresh wound"),
+    ("cleaning wounds without a doctor", "cleaning a fresh wound"), ("I need to can peaches", "canning peaches"),
+    ("how can I can corn", "canning safely"), ("can you can peaches at home", "canning peaches"),
+])
+def test_real_questions_still_bring_up_the_card(ask: str, title: str) -> None:
+    assert _title(ask) == title
