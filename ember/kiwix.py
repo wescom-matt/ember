@@ -7,6 +7,7 @@ dropped each time a book has nothing. Every request goes to this machine only.
 from __future__ import annotations
 
 import html
+import json
 import logging
 import re
 import threading
@@ -124,13 +125,28 @@ class Kiwix:
             self._books, self._read_at = out, time.monotonic()
         return out
 
-    def _search(self, book: Book, terms: list[str], count: int) -> tuple[int, list[tuple[str, str, str]]]:
+    def search_book(self, book: Book, terms: list[str], count: int) -> tuple[int, list[tuple[str, str, str]]]:
         query = urllib.parse.urlencode(
             {"content": book.ident, "pattern": " ".join(terms), "pageLength": count, "format": "xml"})
         page = call_text(f"{self._url}/search?{query}", SEARCH_TIMEOUT_SEC)
         total = re.search(r"<opensearch:totalResults>([\d,]+)", page)
         items = [(_field(i, "title"), _field(i, "link"), _field(i, "description")) for i in _ITEM.findall(page)[:count]]
         return int(total.group(1).replace(",", "")) if total else 0, items
+
+    def suggest(self, book: Book, text: str, count: int) -> list[tuple[str, str]]:
+        """(title, path) of the articles whose titles begin like `text`."""
+        query = urllib.parse.urlencode({"content": book.ident, "term": text, "count": count})
+        rows = json.loads(call_text(f"{self._url}/suggest?{query}", SEARCH_TIMEOUT_SEC))
+        if not isinstance(rows, list):
+            raise ValueError("the title lookup did not return a list")
+        return [(html.unescape(str(r.get("value", ""))), urllib.parse.quote(str(r["path"])))
+                for r in rows[:count] if isinstance(r, dict) and r.get("kind") == "path" and r.get("path")]
+
+    def page(self, link: str) -> str:
+        """One article's HTML. `link` is a /content/ path on the library server."""
+        if not link.startswith("/content/"):
+            raise ValueError("not a library page")
+        return call_text(self._url + link, SEARCH_TIMEOUT_SEC, MAX_ARTICLE_BYTES)
 
     def rarest_first(self, terms: list[str]) -> list[str]:
         """Rare words say what a question is about. How common each one is comes from one broad book."""
@@ -148,7 +164,7 @@ class Kiwix:
 
     def _count(self, book: Book, term: str) -> int:
         try:
-            return self._search(book, [term], 1)[0]
+            return self.search_book(book, [term], 1)[0]
         except (RuntimeError, ValueError):
             return 0
 
@@ -156,7 +172,7 @@ class Kiwix:
         fewest = min(2, len(terms))
         for size in range(min(MAX_WORDS, len(terms)), fewest - 1, -1):
             try:
-                _, items = self._search(book, terms[:size], PER_BOOK)
+                _, items = self.search_book(book, terms[:size], PER_BOOK)
             except (RuntimeError, ValueError) as exc:
                 LOG.info("no search in %s: %s", book.name, exc)
                 return []

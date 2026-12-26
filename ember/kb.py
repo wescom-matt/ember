@@ -92,6 +92,9 @@ class NomadKB:
         hits = _keep_hits(clean, snippets)
         if self._library is not None:
             hits = merge(clean, hits, self._library.search(clean, vector))
+            direct = self._library.direct(clean)  # first, so a small window still holds the right article
+            found = {h["path"] for h in direct}
+            hits = direct + [h for h in hits if h.get("path") not in found]
         return _dedupe(hits, k)
 
 

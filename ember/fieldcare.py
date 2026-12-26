@@ -71,7 +71,10 @@ CARDS: tuple[Card, ...] = (
     Card("dehydration from diarrhea or vomiting",
          r"\b(re-?hydrat\w*|dehydrat\w*|o\.?r\.?s\.?)\b.{0,80}\b(drink|solution|salts?|sugar|child|baby"
          r"|diarrh\w*|vomit\w*"
-         r"|mix|make|recipe)\b|\bdiarrh\w*\b|\bcholera\b|\b(make|making|mix|home-?made) (an? )?(oral )?rehydrat\w*",
+         r"|mix|make|recipe)\b|\bdiarrh\w*\b|\bcholera\b"
+         r"|\b(has|have|having|had|got|gets|getting|with) (the )?(runs|trots|squirts)\b(?! (of|for|in|on)\b)"
+         r"|\b(watery|runny|loose) (poops?|stools?|bowels?)\b"
+         r"|\b(make|making|mix|home-?made) (an? )?(oral )?rehydrat\w*",
          ("Mix 1 liter (about 1 quart) of clean water, 6 level teaspoons of sugar and half a level teaspoon of salt. "
           "Taste it: it must be no saltier than tears. Too much salt is dangerous. Make it fresh each day.",
           "Give a sip every minute or two. After every loose stool: under 2 years, 1/4 to 1/2 cup (50 to 100 ml); "
@@ -79,7 +82,8 @@ CARDS: tuple[Card, ...] = (
           "If they vomit, wait 10 minutes and start again more slowly. Keep breastfeeding, and keep giving food.",
           "Danger signs: very sleepy, cannot drink, sunken eyes, no urine for 6 hours, blood in the stool. "
           "Keep the sips going all the time, by spoon if you must."),
-         "Where There Is No Doctor, and CDC and WHO advice",
+         "WHO's cholera advice (2026) for the drink's amounts (Where There Is No Doctor, 2011, uses 8 teaspoons of "
+         "sugar), with CDC advice",
          more=((r"\b(honey|molasses|syrup|brown sugar|raw sugar|no sugar)\b",
                 "Honey, molasses or raw sugar can take the place of the sugar: 6 level teaspoons to a liter, with the "
                 "same half level teaspoon of salt. Do not leave the salt out. Never give honey to a baby under 1 "
@@ -189,7 +193,10 @@ CARDS: tuple[Card, ...] = (
          r"\b(bleach|chlorin\w*|purify\w*|disinfect\w*|sterili[sz]\w*|boil\w*"
          r"|make)\b.{0,60}\bwater\b.{0,30}\b(safe|drink\w*|gallons?)\b"
          r"|\bbleach\b.{0,50}\bwater\b|\bwater\b.{0,40}\b(bleach|purif\w*|disinfect\w*)\b|\b(purify"
-         r"|disinfect)\w*\b.{0,20}\bwater\b",
+         r"|disinfect)\w*\b.{0,20}\bwater\b"
+         r"|\bclorox\b.{0,50}\bwater\b|\bwater\b.{0,50}\bclorox\b"
+         r"|\b(creek|river|stream|pond|lake|rain) ?water\b.{0,40}\b(drink\w*|safe)\b"
+         r"|\b(drink\w*|safe)\b.{0,40}\b(creek|river|stream|pond|lake|rain) ?water\b",
          ("Boiling is best: a full rolling boil for 1 minute, or 3 minutes above 5,000 feet.",
           "Or plain, unscented household bleach. For each gallon of clear water: 8 drops if the label says 6%, or "
           "6 drops if it says 8.25%. For a quart or liter: 2 drops. For 4 gallons: 1/3 teaspoon of 6%, or 1/4 "
@@ -262,14 +269,19 @@ _SHOP_RULES = ("The card is right: do not repeat it or contradict it, and do not
                "avoid. Use a passage only if it is about this same machine or part.")
 
 
+def about_sickness(question: str) -> bool:
+    """A question about a sick or hurt person, not an engine, a plant or an animal."""
+    return bool(_SICK.search(question or "")) and not _NOT_SICK.search(question or "")
+
+
 def _flat(question: str) -> str:
     return " ".join((question or "").split())[:2_000]
 
 
 def _every_card() -> tuple[Card, ...]:
-    from ember import shopcards, survivalcards  # they use Card from here
+    from ember import homecards, shopcards, survivalcards  # they use Card from here
 
-    return (*survivalcards.CARDS, *CARDS, *shopcards.CARDS)
+    return (*survivalcards.CARDS, *CARDS, *homecards.CARDS, *shopcards.CARDS)
 
 
 def find(question: str) -> Card | None:
@@ -389,12 +401,16 @@ def seen(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     return text if known & asked or len(asked) <= 6 else ""
 
 
+def _not_medical(card_text: str) -> bool:
+    return "**Shop card" in card_text or "**Kitchen card" in card_text
+
+
 def guidance(question: str, card_text: str, context: str | None, earlier: str = "") -> str | None:
     """The passages, with how to use them when someone is hurt or ill."""
     if earlier and card_text in ("", UNCHECKED):
-        note = f"{_FOLLOW_UP}\n{earlier.strip()}\n\n{'' if '**Shop card' in earlier else _RULES}".strip()
+        note = f"{_FOLLOW_UP}\n{earlier.strip()}\n\n{'' if _not_medical(earlier) else _RULES}".strip()
         return "\n\n".join(part for part in (context, note) if part)
-    if card_text.startswith("**Shop card"):
+    if card_text.startswith(("**Shop card", "**Kitchen card")):
         note = f"The user has just been shown this checked card:\n{card_text.strip()}\n\n{_SHOP_RULES}"
     elif card_text:
         note = (f"The user has just been shown this checked card:\n{card_text.strip()}\n\n{_RULES}"
