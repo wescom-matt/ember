@@ -58,7 +58,6 @@ _From the USDA Complete Guide to Home Canning (2015). Each food and jar size has
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 5 | Caution: Do not can tomatoes from dead or frost-killed vines. | yes |
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 5 | of bottled lemon juice or 1/2 teaspoon of citric acid per quart of tomatoes. For pints, use 1 table- | yes |
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 5 | spoon bottled lemon juice or 1/4 teaspoon citric acid. | yes |
-| usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 5 | and vigorously while you | yes |
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 5 | Acidification: To ensure safe acidity in whole, crushed, or juiced tomatoes, add 2 tablespoons | yes |
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 9 | water for 30 to 60 seconds or until skins split; then dip in cold water. | yes |
 | usda-2015_-_Part_3_GUIDE03_HomeCan_rev0715 | 9 | products, add enough water to cover the tomatoes and boil them gently for 5 minutes. | yes |

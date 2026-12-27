@@ -73,6 +73,8 @@
   var RE_QUOTE = /^\s*>\s?(.*)$/;
   var RE_UL = /^\s*[-*+]\s+(.*)$/;
   var RE_OL = /^\s*\d{1,4}[.)]\s+(.*)$/;
+  var RE_SUB = /^\s{2,}[-*+]\s+(.*)$/;  // a bullet under a numbered item
+  var RE_NOTE = /^_([^\n]+)_$/;  // a whole line in italics, such as the source under a card
   var RE_TSEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
   function render(text, opts) {
@@ -111,13 +113,18 @@
       if (RE_UL.test(line) || RE_OL.test(line)) {
         flush();
         var ordered = !RE_UL.test(line), re = ordered ? RE_OL : RE_UL, items = [];
-        while (i < lines.length && (m = re.exec(lines[i]))) { items.push("<li>" + inline(m[1]) + "</li>"); i++; }
+        while (i < lines.length && (m = re.exec(lines[i]))) {
+          var item = inline(m[1]), subs = [];
+          i++;
+          while (ordered && i < lines.length && (m = RE_SUB.exec(lines[i]))) { subs.push("<li>" + inline(m[1]) + "</li>"); i++; }
+          items.push("<li>" + item + (subs.length ? "<ul>" + subs.join("") + "</ul>" : "") + "</li>");
+        }
         var tag = ordered ? "ol" : "ul";
         out.push("<" + tag + ">" + items.join("") + "</" + tag + ">");
         continue;
       }
       if (!line.trim()) { flush(); i++; continue; }
-      para.push(inline(line));
+      para.push((m = RE_NOTE.exec(line)) ? "<em>" + inline(m[1]) + "</em>" : inline(line));
       i++;
     }
     flush();
