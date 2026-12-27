@@ -19,7 +19,8 @@ CARDS: tuple[Card, ...] = (
          ("I'm glad you told me. This is a lot to carry, and you don't have to carry it alone.",
           "**Call or text 988** (US), any time, day or night. It is free and private. You can "
           "also chat at 988lifeline.org. Veterans: call 988, then press 1. **If you might act on this now, or "
-          "already have, call 911.**",
+          "already have, call 911, and wake or go to whoever is closest.** The lines may be down. If nobody answers, a "
+          "person near you is the help.",
           "**Put distance between you and anything you could use to hurt yourself.** Hand it to someone, or go "
           "somewhere it isn't.",
           "**Be with someone.** Tell a person you trust, in plain words: \"I'm thinking about suicide and I don't want "
@@ -44,9 +45,10 @@ CARDS: tuple[Card, ...] = (
           "Still stuck: turn the baby face up, with the head supported. Put 2 fingers on the middle of the breastbone, "
           "just below the nipples. Give up to **5 quick pushes down**, one third to one half the depth of the chest.",
           "Keep going, 5 blows then 5 pushes, until it comes out or the baby goes limp.",
-          "**Limp, not breathing or blue:** shout for help and start CPR. Call 911 after 1 minute of CPR. Take the "
+          "**Limp, not breathing or blue:** shout for help and start CPR. If a phone works, call 911 after 1 minute "
+          "of CPR. Take the "
           "object out with a finger only if you can see it.",
-          "Always have a doctor check the baby afterward, even if all seems fine."),
+          "Have a doctor or medic check the baby afterward if there is one, even if all seems fine."),
          _MEDLINE),
     Card(alarm.CHOKING, r"\bheimlich\b|\babdominal thrusts?\b|" + _ABOUT + r"\bchok(?:ing|es)\b",
          ("Ask: \"Are you choking? Can you speak?\" If they can speak or cough hard, let them keep coughing, and stay "
@@ -57,10 +59,11 @@ CARDS: tuple[Card, ...] = (
           "your other hand and pull quickly in and up, **5 times**. Pregnant or very large: pull straight back on the "
           "middle of the breastbone instead.",
           "Keep going, 5 blows then 5 thrusts, until it comes out or they pass out.",
-          "**If they pass out:** lower them to the floor, call 911, and start CPR. After every 30 pushes, look in the "
+          "**If they pass out:** lower them to the floor and start CPR. Someone else tries 911. After every 30 "
+          "pushes, look in the "
           "mouth. Take out only something loose that you can see. Never grab at something stuck in the throat: that "
           "can push it deeper.",
-          "Once it is out, keep them still and get them checked. Any choking needs a check-up."),
+          "Once it is out, keep them still. If there is a doctor or medic, any choking needs a check-up."),
          _MEDLINE, unless=r"\b(?:chickens?|hens?|dogs?|engine|carb\w*|lever|cable|plate|valve|coil|inductor)\b"),
     Card(alarm.SHOCK, r"\belectrocut\w*\b|" + _ABOUT + r"\belectric(?:al)? shock\b",
          ("**Do not touch them while they are still touching the power.** Turn it off at the breaker, or pull the "
@@ -71,16 +74,16 @@ CARDS: tuple[Card, ...] = (
           "**Power lines:** stay at least 20 feet (6 meters) back, farther if you can, until the power is off. "
           "In a car with a line on it, "
           "stay inside unless there is a fire.",
-          "Once they are clear, call 911 and check breathing and pulse. If they are out and you feel no pulse, start "
+          "Once they are clear, check breathing and pulse, and try 911. If they are out and you feel no pulse, start "
           "CPR.",
           "They may have been thrown: do not move the head or neck. Cool a burn under cool running water. No ice, "
           "butter or ointment.",
-          "Faint or pale: lay them down with the legs raised, and cover them. Stay with them. Everyone hurt by "
-          "electricity needs to be checked."),
+          "Faint or pale: lay them down with the legs raised, and cover them. Stay with them. If there is a "
+          "doctor or medic, everyone hurt by electricity needs to be checked."),
          _MEDLINE, unless=r"\b(?:prevent|avoid|fence|absorbers?|code|gfci|rcd)\b"),
     Card(alarm.OVERDOSE, _ABOUT + r"\boverdos(?:e|es|ing)\b|\b(?:opioid|heroin|fentanyl|tylenol"
                                   r"|acetaminophen) overdose\b",
-         ("Call 911. Check their breathing. If it stops, start CPR.",
+         ("Check their breathing. If it stops, start CPR. Someone else tries 911.",
           "**Give naloxone (Narcan) now if there is any,** in the nose or by injection, as the package says. It does "
           "no "
           "harm if the drug was something else.",
@@ -89,30 +92,29 @@ CARDS: tuple[Card, ...] = (
           "Try to keep them awake. Passed out but breathing: roll them onto their left side, bend the top leg, and "
           "tilt "
           "the head back gently. Nothing by mouth, and do not make them throw up.",
-          "**Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait, "
-          "and there is no home treatment. Call US Poison Help, free, day and night: 1-800-222-1222. Say what it was, "
-          "how much, and when.",
-          "If they meant to do it, do not leave them alone. Call or text 988, the crisis line."),
+          "**Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait "
+          "for signs. Try US Poison Help, free, day and night: 1-800-222-1222. Say what it was, how much, and when.",
+          "If they meant to do it, do not leave them alone. Try 988, the crisis line, by call or text."),
          _MEDLINE, unless=r"\b(?:plants?|fertili[sz]er|nitrogen|server|vaccine)\b"),
     Card(alarm.POISON, _ABOUT + r"\b(?:swallowed|poisoned|poisoning)\b(?! ivy)",
-         ("Get help now, before any signs start. US Poison Help is free, day and night: **1-800-222-1222**. If they "
-          "are "
-          "passed out, call 911.",
-          "**Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, "
+         ("**Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, "
           "vinegar or \"cure-all\".",
           "Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save "
           "some of it.",
           "Lay them on their left side. If they throw up, wrap a cloth round your fingers and clear the mouth. "
           "Nothing by mouth if they are passed out.",
           "On the clothes or skin: take the clothes off and flush the skin with water.",
-          "Keep checking their breathing. If it stops, start CPR."),
+          "Keep checking their breathing. If it stops, start CPR.",
+          "If any phone or radio works, get help before signs start. US Poison Help is free, day and night: "
+          "**1-800-222-1222**. If they are passed out, call 911."),
          _MEDLINE, unless=r"\b(?:food|lead|ivy|oak|dogs?|cats?|chickens?|rats?|mice|alcohol|blood|monoxide|co)\b"),
     Card(alarm.SEIZURE, _ABOUT + r"\b(?:seizures?|convulsions?)\b",
          ("Ease them to the ground. Clear away furniture and anything sharp, and put something soft under the head. "
           "Loosen what is tight at the neck.",
           "Turn them on their side, so that vomit cannot get into the lungs.",
           "**Do not hold them down. Put nothing in the mouth,** not even your fingers.",
-          "Time it. Most stop by themselves. **Call 911** if it lasts more than 2 to 5 minutes, if another one "
+          "Time it. Most stop by themselves. **Get help if there is any** when it lasts more than 2 to 5 minutes, "
+          "if another one "
           "follows, "
           "if they do not wake up as normal, if it is their first, if it was in water, or if they are pregnant, hurt "
           "or diabetic.",
@@ -125,8 +127,8 @@ CARDS: tuple[Card, ...] = (
     Card(alarm.STROKE, _ABOUT + r"\bstroke\b|\bf\.?a\.?s\.?t\.? (?:test|check)\b",
          ("**Face:** ask them to smile. Does one side droop? **Arms:** ask them to raise both. Does one drift down? "
           "**Speech:** ask them to repeat a simple sentence. Is it slurred or wrong?",
-          "**If any one of these is there, call 911 or get to a hospital now.** Go even if it passes: signs can come "
-          "and go.",
+          "**Any one of these can be a stroke,** even if it passes: signs can come and go. If 911 or a hospital can be "
+          "reached, go now.",
           "Note the time it started. One treatment for clots has to begin within 4 1/2 hours.",
           "Until then: lay them down with the head a little higher than the feet. If they pass out, turn the head to "
           "one side so that spit or vomit runs out.",
@@ -137,14 +139,14 @@ CARDS: tuple[Card, ...] = (
     Card(alarm.HEART, _ABOUT + r"\bheart attack\b",
          ("Pressure, squeezing or fullness in the chest, maybe with pain in the arm, jaw or back, a cold sweat, "
           "sickness "
-          "or short breath: **call 911 now. Do not wait to see if it passes.**",
+          "or short breath: **treat it as a heart attack. Do not wait to see if it passes.** Try 911.",
           "Sit them down, keep them calm, and loosen tight clothes.",
-          "**Aspirin:** after calling 911, have them chew and swallow one full dose (325 mg). Not if they are "
+          "**Aspirin:** have them chew and swallow one full dose (325 mg). Not if they are "
           "allergic to "
           "it, or have any condition that makes aspirin dangerous for them.",
           "If they have their own chest pain medicine, such as nitroglycerin, help them take it. Give nothing else by "
           "mouth.",
-          "Do not leave them except to get help. Do not let them talk you out of calling.",
+          "Do not leave them except to get help. Do not let them talk you out of it.",
           "**Passed out, and not breathing or no pulse:** start CPR, and use a defibrillator (AED) if there is one."),
          _MEDLINE, unless=r"\b(?:grill|prevent\w*|risk)\b"),
     Card(alarm.HEAD, _ABOUT + r"\b(?:head injur\w+|concussion|spinal injur\w+)\b|\bconcussion\b",
@@ -156,7 +158,7 @@ CARDS: tuple[Card, ...] = (
           "Bleeding: press firmly with a clean cloth, and add more on top if it soaks through. **If the skull may be "
           "broken, do not press:** just cover it. Pull nothing out of the wound. Leave a helmet on.",
           "Throwing up: roll the head, neck and body together, as one piece, onto the side.",
-          "**Get help right away** if they pass out even briefly, get very sleepy, act or talk strangely, have a "
+          "**It is serious** if they pass out even briefly, get very sleepy, act or talk strangely, have a "
           "severe "
           "headache or stiff neck, a seizure, or uneven pupils, cannot move an arm or leg, or throw up more than once.",
           "Signs can take hours or days to show, so keep watching. For swelling, use ice wrapped in a towel. No "
@@ -166,18 +168,18 @@ CARDS: tuple[Card, ...] = (
     Card(alarm.FIRE, r"\b(?:house|home|apartment|building) fire\b.{0,30}\b(?:do|escape|get out)\b|\bescape (?:a"
                      r"|from a) "
                      r"(?:house )?fire\b",
-         ("**Everyone out, now.** Call 911 from outside.",
+         ("**Everyone out, now.** Try 911 from outside.",
           "Smoke: drop to the floor and crawl low, under it.",
           "Feel each door and doorknob before you open it. If it is hot, or smoke comes round it, leave it shut and "
           "use "
           "another way out.",
-          "**Can't get out:** close the door and seal the cracks and vents with cloth or tape. Call 911 and say "
+          "**Can't get out:** close the door and seal the cracks and vents with cloth or tape. Try 911 and say "
           "where you "
-          "are. Signal at the window with a light cloth or a flashlight.",
+          "are. Shout, and signal at the window with a light cloth or a flashlight.",
           "**Clothes on fire:** stop, drop, cover your face and roll until it is out. Or smother it with a blanket "
           "or a "
           "towel. Then cool the burn with water.",
-          "**Once out, stay out.** Tell the firefighters who or what is still inside, and where."),
+          "**Once out, stay out.** If firefighters come, tell them who or what is still inside, and where."),
          _READY, kind="Safety card", unless=r"\b(?:pit|place|wood|camp\w*|insurance|starter)\b", note="Smoke and gases "
          "kill more people than flames do."),
     Card(alarm.GAS, r"\bgas leak\b.{0,40}\b(?:do|safe|emergency)\b|\bsmell(?:s|ing)? (?:of |like )?(?:natural )?(?:gas|"
@@ -185,7 +187,7 @@ CARDS: tuple[Card, ...] = (
          ("**Get everyone out quickly.** Open a window if you are right by it.",
           "**No flame and no spark:** no lighter, no match, no light switch.",
           "Outside, turn the gas off at the main valve if you can.",
-          "Call 911 or the gas company once you are a safe distance from the house, such as at a neighbor's.",
+          "Go a safe distance from the house, such as to a neighbor's. From there, try 911 or the gas company.",
           "Do not turn the gas back on yourself. Only a qualified professional can."),
          _READY + " and " + _MEDLINE, kind="Safety card", note="",
          unless=r"\b(?:gasoline|mileage|exhaust|refrigerant|freon|a/?c)\b"),
@@ -193,10 +195,10 @@ CARDS: tuple[Card, ...] = (
                          r"|symptoms?) of "
                          r"(?:carbon monoxide|co) \w+",
          ("**Get everyone into fresh air now,** and the pets. You cannot see or smell this gas.",
-          "Call 911 from outside. Headache, dizziness, weakness, a sick stomach, chest pain and confusion are all "
+          "Try 911 from outside. Headache, dizziness, weakness, a sick stomach, chest pain and confusion are all "
           "signs. "
-          "Get help even if they seem fine.",
-          "Someone still inside: call for help before you go in. Open windows and doors to clear the air.",
+          "They can be in danger even if they seem fine.",
+          "Someone still inside: tell someone before you go in. Open windows and doors to clear the air.",
           "Passed out and not breathing: start CPR, in the fresh air.",
           "Cars, stoves, lanterns, heaters and gas ranges all make it. Have them checked before you use them again."),
          _MEDLINE, kind="Safety card", unless=r"\b(?:where|install|mount|buy|best)\b"),
@@ -214,11 +216,12 @@ LAST: tuple[Card, ...] = (
           "alone.",
           "Keep them warm, and look for the cause: heavy bleeding, heat, a blow to the head, drugs or poison, a "
           "seizure, a stroke.",
-          "**Call 911** if they do not wake within a minute, or if they fell or are hurt, are pregnant, are over 50, "
+          "**It is serious** if they do not wake within a minute, or if they fell or are hurt, are pregnant, are "
+          "over 50, "
           "have diabetes, or had a seizure."),
          _MEDLINE + ", and Where There Is No Doctor (2025) for the causes", unless=r"\bbias\b"),
     Card(alarm.BREATH, r"\basthma attack\b|" + _ABOUT + r"\btrouble breathing\b",
-         ("Call 911. Let them sit in whatever way makes breathing easiest. Loosen tight clothes.",
+         ("Let them sit in whatever way makes breathing easiest. Loosen tight clothes. Someone else tries 911.",
           "Help them use their own medicine, such as an asthma inhaler or home oxygen.",
           "**A hole in the chest that sucks air:** cover it with plastic wrap or a plastic bag. Seal three sides and "
           "leave the fourth open.",

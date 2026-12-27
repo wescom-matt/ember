@@ -10,16 +10,18 @@ import re
 import subprocess  # nosec B404 - fixed pdftotext command, no shell
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ember import fieldcare, homecards, urgentcards  # noqa: E402
+from ember import fieldcare, homecards, nohelp, urgentcards  # noqa: E402
 from ember.httpjson import call_text  # noqa: E402
 from ember.kiwix import plain  # noqa: E402
 
 PDFTOTEXT = "/usr/bin/pdftotext"
 TIMEOUT_SEC = 120
+OLDER = {"snakebite"}  # cards in fieldcare.py whose quotes are recorded too
 KIWIX = "http://127.0.0.1:8090"
 # Checked by hand on 2026-12-26, not by this script.
 _CHANGED = [
@@ -65,21 +67,36 @@ def _find(folder: Path, part: str) -> Path:
     return found[0]
 
 
+def _texts() -> list[tuple[str, str, list[dict[str, Any]]]]:
+    """(heading, the text it checks, its quoted lines), for the cards and then for their steps when nobody can come."""
+    out = []
+    whole = {card.title: fieldcare.show(card) for card in (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS)}
+    whole |= {card.title: fieldcare.show(card) for card in fieldcare.CARDS if card.title in OLDER}
+    alone = {title: nohelp.shown(title) for title in nohelp.STEPS}
+    for name, texts, tail in (("card-sources", whole, ""), ("nohelp-sources", alone, f": {nohelp.HEAD.lower()}")):
+        rows = json.loads((ROOT / "docs" / f"{name}.json").read_text(encoding="utf-8"))
+        if set(texts) != set(rows):
+            raise SystemExit(f"{name}: cards and quotes do not match: " + ", ".join(sorted(set(texts) ^ set(rows))))
+        out += [(title + tail, texts[title], rows[title]) for title in rows]
+    return out
+
+
 def main(folder: Path) -> int:
-    sources = json.loads((ROOT / "docs" / "card-sources.json").read_text(encoding="utf-8"))
-    cards = {card.title: card for card in (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS)}
-    if set(cards) != set(sources):
-        raise SystemExit("cards and quotes do not match: " + ", ".join(sorted(set(cards) ^ set(sources))))
+    sources = _texts()
     lines = ["# Card review sheet", "", "Each new card, then the source lines behind it. "
              "Page numbers are PDF pages (the viewer's count), not the printed ones. A web address is a page in the "
              "offline library.", ""]
-    missing = 0
+    missing = online = 0
     pages: dict[tuple[str, str], tuple[str, str]] = {}
     books = _books()
-    for title, rows in sources.items():
-        lines += [f"## {title}", "", fieldcare.show(cards[title]).strip(), "",
+    for title, text_shown, rows in sources:
+        lines += [f"## {title}", "", text_shown.strip(), "",
                   "| book | page | quoted line | found |", "|---|---|---|---|"]
         for row in rows:
+            if "web" in row:  # not in the offline library: read online by hand, on the date given
+                lines.append(f"| {row['web']} | {row['page']} | {row['quote']} | not in the library |")
+                online += 1
+                continue
             key = (row.get("zim") or row["pdf"], str(row["page"]))
             if key not in pages:
                 if "zim" in row:
@@ -96,7 +113,8 @@ def main(folder: Path) -> int:
         lines.append("")
     lines += _CHANGED
     (ROOT / "docs" / "card-review.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"{sum(len(r) for r in sources.values())} quotes checked, {missing} not found")
+    print(f"{sum(len(rows) for _, _, rows in sources) - online} quotes checked, {missing} not found, "
+          f"{online} from web pages that are not in the library")
     return 1 if missing else 0
 
 

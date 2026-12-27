@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from ember import alarm
+from ember import alarm, nohelp
 
 HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
 
@@ -98,13 +98,25 @@ CARDS: tuple[Card, ...] = (
     Card("snakebite",
          r"\b(snake ?bites?|bit(ten)?\b.{0,30}\b(snake|rattler|rattlesnake|copperhead|cottonmouth|viper)"
          r"|(snake|rattler|rattlesnake|copperhead|cottonmouth|viper)\b.{0,20}\b(bit|bite|bites|bitten))\b",
-         ("Move away from the snake. Take off rings, watch, boots and tight clothes before the swelling starts.",
-          "Wash the bite. Splint the limb and rest it at about heart level: not raised high, not hanging down.",
-          "Mark the edge of the swelling with a pen and the time, and mark it again every 15 to 30 minutes.",
-          "Do not cut it, suck it, put ice on it, put on a tourniquet, give alcohol, or take aspirin or ibuprofen.",
-          "Antivenom is the only cure, so getting to it comes first. Best is being carried, or help coming to you. "
-          "If you are alone and cannot call, rest and drink first, then walk out slowly with stops. Do not run."),
-         "MedlinePlus, CDC, and the Wilderness Medicine Course"),
+         ("**Get out of its reach,** a few steps back, and stay calm. Do not try to catch it or kill it. Even a dead "
+          "snake can bite.",
+          "Take off rings, watches, and tight clothes and shoes now, before the swelling starts.",
+          "Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down.",
+          "Wash the bite gently with soap and water. Do not soak it. Cover it with a clean, dry dressing, not tight.",
+          "Mark the edge of the swelling with a pen and write the time beside it. Mark it again every 15 to 30 "
+          "minutes.",
+          "Watch their breathing and pulse. Throwing up, very drowsy or passed out: roll them onto their side. If "
+          "breathing stops, start CPR.",
+          "**Do not cut it, suck it or use a suction kit. No tourniquet, no tight band and no wrap. No ice.** No "
+          "alcohol, coffee or other stimulants, no aspirin or ibuprofen, and no home-made cures.",
+          "**Rattlesnake, copperhead, cottonmouth:** burning pain and swelling, then bruises and blisters. The "
+          "danger is "
+          "dying flesh, bleeding and shock. **Coral snake:** little pain at first. Hours later come drooping eyelids, "
+          "blurred vision, slurred speech and trouble swallowing, then weakness that spreads until they cannot "
+          "breathe.",
+          "Antivenom is the only cure, so getting to it comes first if there is any. Best is being carried. If you are "
+          "alone, rest first, then walk out slowly with stops. Do not run."),
+         "MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course"),
     Card("heat stroke",
          r"\bheat ?-?stroke\b|\b(stopped|not|no longer) sweating\b|\b(heat|hot|sun)\b.{0,60}\b(confus\w*"
          r"|collaps\w*|passed out"
@@ -326,11 +338,16 @@ def _head(card: Card) -> str:
     return f"**{card.kind}: {card.title}**"
 
 
+def sources(card: Card) -> str:
+    return card.source + (f". {nohelp.HEAD}: from {nohelp.BOOKS}" if nohelp.steps(card.title) else "")
+
+
 def show(card: Card) -> str:
     if card.gentle:
-        return f"{_head(card)}\n\n" + "\n\n".join(card.steps) + "\n\n"
+        *first, last = card.steps  # its closing question stays last
+        return f"{_head(card)}\n\n" + "\n\n".join(first) + f"\n\n{nohelp.shown(card.title, True)}{last}\n\n"
     steps = "\n".join(f"{n}. {step}" for n, step in enumerate(card.steps, 1))
-    return f"{_head(card)}\n\n{steps}\n\n_From {card.source}. {card.note}_\n\n"
+    return f"{_head(card)}\n\n{steps}\n\n{nohelp.shown(card.title)}_From {sources(card)}. {card.note}_\n\n"
 
 
 def _more(card: Card, question: str) -> str:
@@ -352,11 +369,14 @@ def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     return f"**{CHECKED}: {known.title}**\n\n{extra}\n\n"
 
 
-STAY = "**I'm still here, and so is 988: call or text, any time.** If you might act on this now, call 911.\n\n"
+STAY = ("**I'm still here. Try 988, call or text, any time.** If nobody answers, or you might act on this now, "
+        "go to the closest person you trust, or wake them, and stay with them.\n\n")
 _SUPPORT_NOTE = (
     "The user may be thinking about suicide, or is worried about someone who is. Ember has already given them the 988 "
     "crisis line. Answer like a kind, steady friend, in 2 to 5 short sentences. Say back what you heard them say and "
-    "that it matters. Ask one gentle question. Encourage them to call or text 988 or be with someone they trust. No "
+    "that it matters. Ask one gentle question. Encourage them to be with someone they trust, tonight, in person: "
+    "the phones may be down and no crisis team "
+    "may be able to come, so 988 is worth a try but never the only thing you offer. No "
     "lists, no lecture, no guilt, no diagnosis, no talk about you being a model. Never describe, compare or judge any "
     "way of dying or hurting oneself, or any amount of anything, even if asked: say you care too much to, and turn "
     "back "
@@ -478,9 +498,11 @@ def guidance(question: str, card_text: str, context: str | None, earlier: str = 
                 "not cover for this exact situation: what to use in place of missing supplies, what to do over "
                 "the next "
                 "hours and days, and what to watch for. At most 8 short points. "
-                "Do not tell them to see a doctor or add warnings: the card already did.")
+                "Do not tell them to see a doctor or add warnings: the card already did. Never answer only with who "
+                "to call.")
     elif _SICK.search(question or "") and not _NOT_SICK.search(question or ""):
-        note = _RULES + "End with one short sentence, in your own words, about trained help. Say it once."
+        note = _RULES + ("If you name 911, Poison Control or a doctor, say in the same breath what to do when none "
+                         "can be reached. Say it once.")
     else:
         return context
     return "\n\n".join(part for part in (context, note) if part)

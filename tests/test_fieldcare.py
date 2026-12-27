@@ -57,6 +57,7 @@ def test_the_numbers_that_matter() -> None:
     drink = text["dehydration from diarrhea or vomiting"]
     assert "6 level teaspoons of sugar and half a level teaspoon of salt" in drink and "1 liter" in drink
     assert "not raised high" in text["snakebite"] and "Do not cut it" in text["snakebite"]
+    assert "no tight band and no wrap" in text["snakebite"]
     assert "2 to 4 inches above the wound" in text["severe bleeding"]
     assert "0.3 mg for an adult" in text["severe allergic reaction"]
 

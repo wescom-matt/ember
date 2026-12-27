@@ -8,13 +8,19 @@ Each new card, then the source lines behind it. Page numbers are PDF pages (the 
 
 I'm glad you told me. This is a lot to carry, and you don't have to carry it alone.
 
-**Call or text 988** (US), any time, day or night. It is free and private. You can also chat at 988lifeline.org. Veterans: call 988, then press 1. **If you might act on this now, or already have, call 911.**
+**Call or text 988** (US), any time, day or night. It is free and private. You can also chat at 988lifeline.org. Veterans: call 988, then press 1. **If you might act on this now, or already have, call 911, and wake or go to whoever is closest.** The lines may be down. If nobody answers, a person near you is the help.
 
 **Put distance between you and anything you could use to hurt yourself.** Hand it to someone, or go somewhere it isn't.
 
 **Be with someone.** Tell a person you trust, in plain words: "I'm thinking about suicide and I don't want to be alone." No phone or signal: go to them, or to a neighbor, or call on the radio.
 
 **If this is about someone else:** ask them straight out if they are thinking about killing themselves. Stay with them, keep them away from anything they could use, and call 988 together. If they have already tried, call 911.
+
+**If 988 doesn't answer, go to a person.** Wake someone up. Knock on a door. Say, "Stay with me tonight." They don't need to know what to say. Being there is enough.
+
+**Leave alcohol and drugs alone tonight.** They make this harder.
+
+**If you are the one helping:** stay, and take turns so that they are never alone. Put anything they could use out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring the danger down. Check on them in the days after, too.
 
 I'm a computer program, so please reach a person too. But you can keep talking to me here. What is happening right now?
 
@@ -36,10 +42,16 @@ I'm a computer program, so please reach a person too. But you can keep talking t
 3. Give up to **5 quick, forceful blows** between the shoulder blades with the palm of your free hand.
 4. Still stuck: turn the baby face up, with the head supported. Put 2 fingers on the middle of the breastbone, just below the nipples. Give up to **5 quick pushes down**, one third to one half the depth of the chest.
 5. Keep going, 5 blows then 5 pushes, until it comes out or the baby goes limp.
-6. **Limp, not breathing or blue:** shout for help and start CPR. Call 911 after 1 minute of CPR. Take the object out with a finger only if you can see it.
-7. Always have a doctor check the baby afterward, even if all seems fine.
+6. **Limp, not breathing or blue:** shout for help and start CPR. If a phone works, call 911 after 1 minute of CPR. Take the object out with a finger only if you can see it.
+7. Have a doctor or medic check the baby afterward if there is one, even if all seems fine.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **It is out and the baby breathes:** keep watch for the next days, even if all seems fine.
+- A cough that will not go away, wheezing, fever or trouble swallowing can mean a piece went into the lung.
+- Count the breaths for a full minute while the baby is calm. More than 60 for a newborn, or more than 50 from 2 months to 1 year, likely means pneumonia, and that needs an antibiotic. Keep breastfeeding.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -63,10 +75,16 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 2. Stand behind them (kneel for a child) and hold them up with one arm. Lean them well forward. Give **5 firm blows** between the shoulder blades with the heel of your hand.
 3. Still stuck: put your fist, thumb side in, just above the navel and well below the breastbone. Grab it with your other hand and pull quickly in and up, **5 times**. Pregnant or very large: pull straight back on the middle of the breastbone instead.
 4. Keep going, 5 blows then 5 thrusts, until it comes out or they pass out.
-5. **If they pass out:** lower them to the floor, call 911, and start CPR. After every 30 pushes, look in the mouth. Take out only something loose that you can see. Never grab at something stuck in the throat: that can push it deeper.
-6. Once it is out, keep them still and get them checked. Any choking needs a check-up.
+5. **If they pass out:** lower them to the floor and start CPR. Someone else tries 911. After every 30 pushes, look in the mouth. Take out only something loose that you can see. Never grab at something stuck in the throat: that can push it deeper.
+6. Once it is out, keep them still. If there is a doctor or medic, any choking needs a check-up.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **It is out and they breathe:** let them rest and keep watch for the next days.
+- A cough that will not go away, wheezing, short breath, fever, or trouble swallowing or speaking can mean a piece went into the lung, or the throat is hurt.
+- **Fever with fast, shallow breathing:** treat it as pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount. Plenty to drink.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -93,11 +111,18 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 1. **Do not touch them while they are still touching the power.** Turn it off at the breaker, or pull the plug. Switching off the appliance may not be enough.
 2. Can't turn it off: stand on something dry, like a rubber mat or folded newspapers. Push them clear with something that carries no current, like a broom, a chair or a rug. Nothing wet or metal.
 3. **Power lines:** stay at least 20 feet (6 meters) back, farther if you can, until the power is off. In a car with a line on it, stay inside unless there is a fire.
-4. Once they are clear, call 911 and check breathing and pulse. If they are out and you feel no pulse, start CPR.
+4. Once they are clear, check breathing and pulse, and try 911. If they are out and you feel no pulse, start CPR.
 5. They may have been thrown: do not move the head or neck. Cool a burn under cool running water. No ice, butter or ointment.
-6. Faint or pale: lay them down with the legs raised, and cover them. Stay with them. Everyone hurt by electricity needs to be checked.
+6. Faint or pale: lay them down with the legs raised, and cover them. Stay with them. If there is a doctor or medic, everyone hurt by electricity needs to be checked.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **A power line is down and nobody can shut it off:** you cannot save someone who is touching it. Stay back, and keep others back.
+- After a shock from a house outlet (110 or 220 volts), if there is no sign of heart trouble at first, there is very little chance that it comes later.
+- Look them over from head to foot. The jolt can break the back, upper arm or thigh, and put a shoulder or hip out of joint.
+- Cold, pale and damp: lay them flat with the feet raised, keep them warm, and check their breathing at least every 5 minutes.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -118,14 +143,22 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 
 **Field card: drug or pill overdose**
 
-1. Call 911. Check their breathing. If it stops, start CPR.
+1. Check their breathing. If it stops, start CPR. Someone else tries 911.
 2. **Give naloxone (Narcan) now if there is any,** in the nose or by injection, as the package says. It does no harm if the drug was something else.
 3. Naloxone works for 30 to 90 minutes, and then the drug can take over again. Stay and keep watching their breathing.
 4. Try to keep them awake. Passed out but breathing: roll them onto their left side, bend the top leg, and tilt the head back gently. Nothing by mouth, and do not make them throw up.
-5. **Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait, and there is no home treatment. Call US Poison Help, free, day and night: 1-800-222-1222. Say what it was, how much, and when.
-6. If they meant to do it, do not leave them alone. Call or text 988, the crisis line.
+5. **Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait for signs. Try US Poison Help, free, day and night: 1-800-222-1222. Say what it was, how much, and when.
+6. If they meant to do it, do not leave them alone. Try 988, the crisis line, by call or text.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **Slow breathing or none (heroin, fentanyl, strong pain pills):** breathe for them. Head back, nose pinched, one breath about every 5 seconds, until they breathe alone. It can take an hour or more. No pulse: full CPR. One dose of naloxone is sometimes not enough: give another if you have it.
+- **Pills in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Tylenol (acetaminophen):** feeling fine means nothing yet: signs can take 12 hours or more. The cure is a medicine called acetylcysteine (NAC), and it works best within 8 hours. If any clinic or medic can be reached in that time, go now, even a long way.
+- **Alcohol:** on their side, where they cannot fall. Check them often. Most who live through the first 24 hours recover. Stay with them for another 24.
+- If they meant to do it: someone stays with them all the time, and everything they could use goes out of reach.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -151,14 +184,24 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 
 **Field card: swallowed something poisonous**
 
-1. Get help now, before any signs start. US Poison Help is free, day and night: **1-800-222-1222**. If they are passed out, call 911.
-2. **Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, vinegar or "cure-all".
-3. Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save some of it.
-4. Lay them on their left side. If they throw up, wrap a cloth round your fingers and clear the mouth. Nothing by mouth if they are passed out.
-5. On the clothes or skin: take the clothes off and flush the skin with water.
-6. Keep checking their breathing. If it stops, start CPR.
+1. **Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, vinegar or "cure-all".
+2. Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save some of it.
+3. Lay them on their left side. If they throw up, wrap a cloth round your fingers and clear the mouth. Nothing by mouth if they are passed out.
+4. On the clothes or skin: take the clothes off and flush the skin with water.
+5. Keep checking their breathing. If it stops, start CPR.
+6. If any phone or radio works, get help before signs start. US Poison Help is free, day and night: **1-800-222-1222**. If they are passed out, call 911.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **Nothing by mouth, not even charcoal,** if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **Bleach, lye, drain opener or something else that burns, and they are wide awake and swallow well:** give water or milk right away, in sips, about 1 glass every 15 minutes. It thins the poison.
+- **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
+- **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
+- **Gasoline, kerosene, lamp oil or paint thinner:** the danger is the lungs. Watch for at least 6 hours for coughing, wheezing, short breath, blue lips, fever or sleepiness. Most children who get this get well.
+- Keep them on their left side, warm but not hot, and do not leave them. If breathing stops, breathe for them.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -187,12 +230,19 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 1. Ease them to the ground. Clear away furniture and anything sharp, and put something soft under the head. Loosen what is tight at the neck.
 2. Turn them on their side, so that vomit cannot get into the lungs.
 3. **Do not hold them down. Put nothing in the mouth,** not even your fingers.
-4. Time it. Most stop by themselves. **Call 911** if it lasts more than 2 to 5 minutes, if another one follows, if they do not wake up as normal, if it is their first, if it was in water, or if they are pregnant, hurt or diabetic.
+4. Time it. Most stop by themselves. **Get help if there is any** when it lasts more than 2 to 5 minutes, if another one follows, if they do not wake up as normal, if it is their first, if it was in water, or if they are pregnant, hurt or diabetic.
 5. Stay with them. They may be confused and sleepy afterward, for an hour or longer. Nothing by mouth until they are fully awake.
 6. CPR only if the seizure has clearly stopped and they are not breathing.
 7. A child with a high fever: cool slowly with lukewarm water, never a cold bath.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **When it stops:** leave them on their side and let them rest. Then look for the cause: high fever, dehydration, a blow to the head, poison, or running out of their seizure medicine.
+- **Longer than 5 minutes, and you have diazepam (Valium):** put the liquid into the rectum with a syringe that has **no needle**, or crush a tablet in a little water and give it the same way. Over 12 years: 5 to 10 mg. Ages 6 to 12: 3 to 5 mg. Under 6: 1 to 3 mg.
+- Still going 15 minutes after that: repeat it one time, never more. Too much can stop their breathing, so watch it closely.
+- **Pregnant, or just gave birth:** this can be eclampsia, which kills. Diazepam can be used for it too.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -219,12 +269,20 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 **Field card: stroke**
 
 1. **Face:** ask them to smile. Does one side droop? **Arms:** ask them to raise both. Does one drift down? **Speech:** ask them to repeat a simple sentence. Is it slurred or wrong?
-2. **If any one of these is there, call 911 or get to a hospital now.** Go even if it passes: signs can come and go.
+2. **Any one of these can be a stroke,** even if it passes: signs can come and go. If 911 or a hospital can be reached, go now.
 3. Note the time it started. One treatment for clots has to begin within 4 1/2 hours.
 4. Until then: lay them down with the head a little higher than the feet. If they pass out, turn the head to one side so that spit or vomit runs out.
 5. While they are passed out, nothing by mouth: no food, drink or medicine. If they stop breathing, start CPR.
 
-_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for how to lay them. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **No aspirin.** Some strokes are a clot and some are bleeding, and without a hospital you cannot tell which.
+- Nothing by mouth until they are fully awake. Then try small amounts, sitting up. Coughing, choking or a gurgling voice means it is going down the wrong way: use thicker drinks and mashed food.
+- Change their position often. Check the heels, hips, tailbone and elbows every day for sores.
+- Bend and stretch the weak arm and leg every day so the joints do not lock.
+- Later, help them walk with a cane and do things with the good hand. No heavy work. Speech and movement often come back over weeks or months, so keep going.
+
+_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for how to lay them. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -243,14 +301,21 @@ _From MedlinePlus (US National Library of Medicine), and Where There Is No Docto
 
 **Field card: heart attack**
 
-1. Pressure, squeezing or fullness in the chest, maybe with pain in the arm, jaw or back, a cold sweat, sickness or short breath: **call 911 now. Do not wait to see if it passes.**
+1. Pressure, squeezing or fullness in the chest, maybe with pain in the arm, jaw or back, a cold sweat, sickness or short breath: **treat it as a heart attack. Do not wait to see if it passes.** Try 911.
 2. Sit them down, keep them calm, and loosen tight clothes.
-3. **Aspirin:** after calling 911, have them chew and swallow one full dose (325 mg). Not if they are allergic to it, or have any condition that makes aspirin dangerous for them.
+3. **Aspirin:** have them chew and swallow one full dose (325 mg). Not if they are allergic to it, or have any condition that makes aspirin dangerous for them.
 4. If they have their own chest pain medicine, such as nitroglycerin, help them take it. Give nothing else by mouth.
-5. Do not leave them except to get help. Do not let them talk you out of calling.
+5. Do not leave them except to get help. Do not let them talk you out of it.
 6. **Passed out, and not breathing or no pulse:** start CPR, and use a defibrillator (AED) if there is one.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- Rest very quietly in a cool place until the pain is gone. Stay in bed as long as there is pain, or cold, damp, pale skin.
+- **No aspirin tablets:** willow bark tea is a weak stand-in. 1 teaspoon of bark in 1 cup of water is about one 81 mg baby aspirin. Never if they are allergic to aspirin.
+- After that: one low-dose aspirin (75 to 81 mg) every day. Of all you can do without a hospital, daily aspirin saves the most lives.
+- Then sit up and move slowly. Keep very quiet for a month or more.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -275,10 +340,18 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 2. **Passed out but breathing:** put your hands on both sides of the head and keep it in line with the body. Not breathing: start CPR.
 3. Bleeding: press firmly with a clean cloth, and add more on top if it soaks through. **If the skull may be broken, do not press:** just cover it. Pull nothing out of the wound. Leave a helmet on.
 4. Throwing up: roll the head, neck and body together, as one piece, onto the side.
-5. **Get help right away** if they pass out even briefly, get very sleepy, act or talk strangely, have a severe headache or stiff neck, a seizure, or uneven pupils, cannot move an arm or leg, or throw up more than once.
+5. **It is serious** if they pass out even briefly, get very sleepy, act or talk strangely, have a severe headache or stiff neck, a seizure, or uneven pupils, cannot move an arm or leg, or throw up more than once.
 6. Signs can take hours or days to show, so keep watching. For swelling, use ice wrapped in a towel. No alcohol for 48 hours.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- Someone stays with them for the first 12 to 24 hours. Sleep is fine. For the first 12 hours, wake them every 2 or 3 hours and ask something easy, such as their name.
+- Look at the pupils: the same size, and smaller when you shine a light in them.
+- Headache: acetaminophen (Tylenol) only. No aspirin, ibuprofen or naproxen.
+- Light activity is fine. No heavy work, driving, climbing or sports while anything still feels wrong. It can take days to months.
+- **Harder to wake, uneven pupils, a seizure, or a headache that keeps getting worse** can mean bleeding inside the skull. Home care cannot fix that. Any hospital or medic is worth a long trip. If there is none: half sitting while awake, on their side if they pass out, nothing by mouth, and stay with them.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -307,14 +380,20 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 
 **Safety card: fire in the building**
 
-1. **Everyone out, now.** Call 911 from outside.
+1. **Everyone out, now.** Try 911 from outside.
 2. Smoke: drop to the floor and crawl low, under it.
 3. Feel each door and doorknob before you open it. If it is hot, or smoke comes round it, leave it shut and use another way out.
-4. **Can't get out:** close the door and seal the cracks and vents with cloth or tape. Call 911 and say where you are. Signal at the window with a light cloth or a flashlight.
+4. **Can't get out:** close the door and seal the cracks and vents with cloth or tape. Try 911 and say where you are. Shout, and signal at the window with a light cloth or a flashlight.
 5. **Clothes on fire:** stop, drop, cover your face and roll until it is out. Or smother it with a blanket or a towel. Then cool the burn with water.
-6. **Once out, stay out.** Tell the firefighters who or what is still inside, and where.
+6. **Once out, stay out.** If firefighters come, tell them who or what is still inside, and where.
 
-_From Ready.gov (FEMA). Smoke and gases kill more people than flames do._
+**If nobody can come**
+
+- **Nobody goes back in,** not for people, pets or things. The smoke makes you confused and sleepy before you know it.
+- Count heads at one meeting place. Keep everyone well back and let it burn.
+- Breathed smoke: fresh air. A hoarse voice, black spit, wheezing, soot in the mouth or nose, or singed nose hairs mean the airway is burned. Let them sit up, and watch their breathing closely.
+
+_From Ready.gov (FEMA). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . Smoke and gases kill more people than flames do._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -337,10 +416,16 @@ _From Ready.gov (FEMA). Smoke and gases kill more people than flames do._
 1. **Get everyone out quickly.** Open a window if you are right by it.
 2. **No flame and no spark:** no lighter, no match, no light switch.
 3. Outside, turn the gas off at the main valve if you can.
-4. Call 911 or the gas company once you are a safe distance from the house, such as at a neighbor's.
+4. Go a safe distance from the house, such as to a neighbor's. From there, try 911 or the gas company.
 5. Do not turn the gas back on yourself. Only a qualified professional can.
 
-_From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). _
+**If nobody can come**
+
+- Shut the gas off yourself at the main valve outside. Find it, and the tool it needs, before you ever need it.
+- Stay out until the smell is gone.
+- If nobody qualified can come, leave the gas off for good. Cook and heat some other way.
+
+_From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . _
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -356,12 +441,18 @@ _From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). _
 **Safety card: carbon monoxide**
 
 1. **Get everyone into fresh air now,** and the pets. You cannot see or smell this gas.
-2. Call 911 from outside. Headache, dizziness, weakness, a sick stomach, chest pain and confusion are all signs. Get help even if they seem fine.
-3. Someone still inside: call for help before you go in. Open windows and doors to clear the air.
+2. Try 911 from outside. Headache, dizziness, weakness, a sick stomach, chest pain and confusion are all signs. They can be in danger even if they seem fine.
+3. Someone still inside: tell someone before you go in. Open windows and doors to clear the air.
 4. Passed out and not breathing: start CPR, in the fresh air.
 5. Cars, stoves, lanterns, heaters and gas ranges all make it. Have them checked before you use them again.
 
-_From MedlinePlus (US National Library of Medicine). If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- Stay in the fresh air and rest. In plain air it takes 4 to 5 hours to clear half of the gas from the blood. With pure oxygen it takes about 90 minutes, so use home oxygen if there is any, away from flames.
+- Put out what made it, and open everything up, before anyone goes back in.
+- Keep an eye on them for 2 weeks or more. Confusion can come back 1 to 2 weeks after they seem well.
+
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -389,9 +480,15 @@ _From MedlinePlus (US National Library of Medicine). If any trained help or a ra
 3. **A fall, a crash or a blow to the head:** leave them as you found them while they are breathing. If they throw up, roll the whole body at once onto the side, keeping the head, neck and back in line.
 4. Nothing to eat or drink. No pillow under the head. No slapping, and no water in the face. Do not leave them alone.
 5. Keep them warm, and look for the cause: heavy bleeding, heat, a blow to the head, drugs or poison, a seizure, a stroke.
-6. **Call 911** if they do not wake within a minute, or if they fell or are hurt, are pregnant, are over 50, have diabetes, or had a seizure.
+6. **It is serious** if they do not wake within a minute, or if they fell or are hurt, are pregnant, are over 50, have diabetes, or had a seizure.
 
-_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for the causes. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- Check their breathing at least every 5 minutes, and stay with them. After a stroke this can last hours or days.
+- **Pale, cold and damp:** on their side with the head low, and warm. **Hot, red and dry:** this is heat stroke. Head higher than the feet, soak them with cold water and fan them.
+- Nothing by mouth until they are awake. If it may be low blood sugar, give something sweet as soon as they are.
+
+_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for the causes. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -420,13 +517,21 @@ _From MedlinePlus (US National Library of Medicine), and Where There Is No Docto
 
 **Field card: trouble breathing**
 
-1. Call 911. Let them sit in whatever way makes breathing easiest. Loosen tight clothes.
+1. Let them sit in whatever way makes breathing easiest. Loosen tight clothes. Someone else tries 911.
 2. Help them use their own medicine, such as an asthma inhaler or home oxygen.
 3. **A hole in the chest that sucks air:** cover it with plastic wrap or a plastic bag. Seal three sides and leave the fourth open.
 4. No food or drink, and no pillow under the head: it can close the airway.
 5. Keep watching. A wheeze that goes quiet does not mean they are better. If breathing stops, start CPR.
 
-_From MedlinePlus (US National Library of Medicine), and US Army ATP 4-02.11 for how they sit. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+**If nobody can come**
+
+- **Asthma:** get them to the cleanest air, sitting up, and stay calm. Use a rescue inhaler (albuterol) as often as needed.
+- **No inhaler:** strong coffee or black tea can help, if they can swallow well.
+- **Severe, and the inhaler is not enough:** prednisone or prednisolone by mouth right away, then every morning for 3 to 7 days. Over 8 years: 30 to 60 mg. Ages 3 to 7: 20 to 40 mg. Under 3: 10 to 20 mg. Never more than 60 mg a day.
+- **Fever and a wet cough with fast, shallow breathing** is probably pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount.
+- **Face, tongue or throat swelling:** ask me "allergic reaction".
+
+_From MedlinePlus (US National Library of Medicine), and US Army ATP 4-02.11 for how they sit. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -603,6 +708,495 @@ _From the USDA Complete Guide to Home Canning (2015). Each food and jar size has
 | usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 10 | Open-kettle canning and the processing of freshly filled jars in conventional ovens, microwave | yes |
 | usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 22 | 10 minutes, and then place the weight on the vent port or close the petcock. | yes |
 | usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 22 | IMPORTANT: If at any time pressure goes below the recommended amount, bring the | yes |
+
+## snakebite
+
+**Field card: snakebite**
+
+1. **Get out of its reach,** a few steps back, and stay calm. Do not try to catch it or kill it. Even a dead snake can bite.
+2. Take off rings, watches, and tight clothes and shoes now, before the swelling starts.
+3. Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down.
+4. Wash the bite gently with soap and water. Do not soak it. Cover it with a clean, dry dressing, not tight.
+5. Mark the edge of the swelling with a pen and write the time beside it. Mark it again every 15 to 30 minutes.
+6. Watch their breathing and pulse. Throwing up, very drowsy or passed out: roll them onto their side. If breathing stops, start CPR.
+7. **Do not cut it, suck it or use a suction kit. No tourniquet, no tight band and no wrap. No ice.** No alcohol, coffee or other stimulants, no aspirin or ibuprofen, and no home-made cures.
+8. **Rattlesnake, copperhead, cottonmouth:** burning pain and swelling, then bruises and blisters. The danger is dying flesh, bleeding and shock. **Coral snake:** little pain at first. Hours later come drooping eyelids, blurred vision, slurred speech and trouble swallowing, then weakness that spreads until they cannot breathe.
+9. Antivenom is the only cure, so getting to it comes first if there is any. Best is being carried. If you are alone, rest first, then walk out slowly with stops. Do not run.
+
+**If nobody can come**
+
+- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. Leave room for swelling.
+- **Rattlesnake, copperhead or cottonmouth:** if there is hardly any swelling after 30 minutes, there was most likely little or no venom. A coral snake or a Mojave rattlesnake can fool you: the bite can look fine at first.
+- The swelling can climb for 36 hours. The most dangerous time is 6 to 48 hours after the bite, so someone stays with them for all of it.
+- **Pale, weak or faint:** lay them flat, raise the feet about a foot, and cover them.
+- **Coral snake:** the danger is the breathing. The signs most often start 1 to 7 hours after the bite. If breathing fails, breathe for them, one breath about every 5 seconds. It can take an hour or more, so take turns.
+
+_From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not pick up the snake or try to trap it. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | a snake can actually bite (from a reflex) for several hours after it's dead | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Keep the person calm. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 99 | rarely strike farther than 1/2 their body length | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Remove any rings or constricting items of clothing, because the affected area may swell. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Create a loose splint to help restrict movement of the area. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | keep the affected area at heart level if bitten by a pit viper | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not raise the site of the bite above the level of the person's heart. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | Cleanse the wound gently with mild soap and water to reduce the risk of infection. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | Apply a sterile bandage or dress over the bite, ensuring it is snug but not too tight. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | Monitor their vital signs, such as breathing and heart rate, and be prepared to administer CPR if necessary. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | soak the wound in water | yes |
+| https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html | read 2026-12-27 | Mark the leading edge of tenderness/swelling on the skin and write the time alongside it. | not in the library |
+| https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html | read 2026-12-27 | Cover the bite with a clean, dry dressing. | not in the library |
+| https://www.cdc.gov/niosh/bulletin/2019/venomous-snakes.html | read 2026-12-27 | Make a mark every 15 minutes at the leading margins of the pain and swelling and note the time. | not in the library |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Turn the person or their head to one side to prevent choking | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000022.htm | roll the person toward you onto their side | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not apply a tourniquet. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not cut into a snake bite with a knife or razor. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not try to suck out the venom by mouth. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not give the person stimulants or pain medicines | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Snakebite | considered of no use or harmful, including tourniquets, incisions, suction, application of cold | yes |
+| https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html | read 2026-12-27 | Do not drink alcohol as a painkiller or take pain relievers (such as, aspirin, ibuprofen, naproxen). | not in the library |
+| https://www.cdc.gov/niosh/bulletin/2019/venomous-snakes.html | read 2026-12-27 | Do not drink alcohol or caffeinated beverages. | not in the library |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 104 | Never drink alcohol after a snakebite. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 104 | Most folk remedies for snakebite do little if any good | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 177 | Pit viper bites are characterized by severe burning pain. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 177 | Bleeding blisters. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | destroys tissue and blood cells | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | causing respiratory paralysis | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 178 | these bites may result in only minimal pain and swelling | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 178 | blurred vision, drooping eyelids, slurred speech | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Swallowing difficulty | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | If necessary, carry the person to safety. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 105 | antivenin is the only proven definitive therapy | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 105 | Death is due to respiratory and cardiovascular failure. | yes |
+
+## swallowed something poisonous: if nobody can come
+
+**If nobody can come**
+
+- **Nothing by mouth, not even charcoal,** if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **Bleach, lye, drain opener or something else that burns, and they are wide awake and swallow well:** give water or milk right away, in sips, about 1 glass every 15 minutes. It thins the poison.
+- **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
+- **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
+- **Gasoline, kerosene, lamp oil or paint thinner:** the danger is the lungs. Watch for at least 6 hours for coughing, wheezing, short breath, blue lips, fever or sleepiness. Most children who get this get well.
+- Keep them on their left side, warm but not hot, and do not leave them. If breathing stops, breathe for them.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002487.htm | If the chemical was swallowed, give the person water or milk right away | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002487.htm | DO NOT give water or milk if the person is having symptoms that make it hard to swallow (such as vomiting, convulsions, or decreased alertness). | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002487.htm | flush with lots of water for at least 15 minutes | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002487.htm | move them to fresh air right away | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002488.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002488.htm | Activated charcoal does not effectively treat sodium hypochlorite poisoning. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002780.htm | immediately give the person water or milk | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 102 | about 1 glass of water every 15 minutes | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 102 | If the child is awake and alert | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 102 | Cover the person if he feels cold, but avoid too much heat. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 102 | mouth-to-mouth breathing | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | Follow the directions on | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | swallowed and reduces the harm they | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | It is most effective if used immediately after | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | if the person has swallowed strong acid, lye, | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | gasoline, or kerosene. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | adults and children 12 years and older: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children from 1 to 12 years: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children under 1 year old: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 50 to 100 g, 1 time only | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 25 g, 1 time only, or 50 g in case of | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 1g/kg 1 time only | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | The charcoal used in the treatment of poisoning (activated charcoal) is very different to standard charcoal | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | it is not very efficient | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | The minimum observation period after inhalation of a hydrocarbon is 6 hours. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | Blue lips and fingernails | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | Most children who drink or inhale hydrocarbon products and develop chemical pneumonitis (lung inflammation without infection) recover fully following treatment. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | paint thinner | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007579.htm | The person should be rolled onto the left side | yes |
+
+## drug or pill overdose: if nobody can come
+
+**If nobody can come**
+
+- **Slow breathing or none (heroin, fentanyl, strong pain pills):** breathe for them. Head back, nose pinched, one breath about every 5 seconds, until they breathe alone. It can take an hour or more. No pulse: full CPR. One dose of naloxone is sometimes not enough: give another if you have it.
+- **Pills in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Tylenol (acetaminophen):** feeling fine means nothing yet: signs can take 12 hours or more. The cure is a medicine called acetylcysteine (NAC), and it works best within 8 hours. If any clinic or medic can be reached in that time, go now, even a long way.
+- **Alcohol:** on their side, where they cannot fall. Check them often. Most who live through the first 24 hours recover. Stay with them for another 24.
+- If they meant to do it: someone stays with them all the time, and everything they could use goes out of reach.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Repeat about once every 5 seconds. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Sometimes you must keep trying for an hour or more. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/videofiles/en/how-naloxone-saves-lives-in-opioid-overdose_captions.srt | Sometimes more than one dose is needed. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | Follow the directions on | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | swallowed and reduces the harm they | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | It is most effective if used immediately after | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | if the person has swallowed strong acid, lye, | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | gasoline, or kerosene. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | adults and children 12 years and older: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children from 1 to 12 years: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children under 1 year old: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 50 to 100 g, 1 time only | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 25 g, 1 time only, or 50 g in case of | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 1g/kg 1 time only | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | The charcoal used in the treatment of poisoning (activated charcoal) is very different to standard charcoal | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | it is not very efficient | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Symptoms may not occur until 12 or more hours after the acetaminophen was swallowed. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | an antidote, n-acetylcysteine (NAC) | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | If treatment is received within 8 hours of the overdose, there is a very good chance of recovery. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Place the person on their side in case they throw up | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Make sure the person will not fall or get hurt. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Check the person frequently | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Survival over 24 hours past the drinking binge usually means the person will recover. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | kept safe for at least another 24 hours | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | DO NOT leave the person alone | yes |
+
+## seizure: if nobody can come
+
+**If nobody can come**
+
+- **When it stops:** leave them on their side and let them rest. Then look for the cause: high fever, dehydration, a blow to the head, poison, or running out of their seizure medicine.
+- **Longer than 5 minutes, and you have diazepam (Valium):** put the liquid into the rectum with a syringe that has **no needle**, or crush a tablet in a little water and give it the same way. Over 12 years: 5 to 10 mg. Ages 6 to 12: 3 to 5 mg. Under 6: 1 to 3 mg.
+- Still going 15 minutes after that: repeat it one time, never more. Too much can stop their breathing, so watch it closely.
+- **Pregnant, or just gave birth:** this can be eclampsia, which kills. Diazepam can be used for it too.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 177 | confused and sleepy. Let them rest. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 177 | high fever and severe dehydration | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 177 | poisoning. In pregnancy, it may be eclampsia | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 177 | injuries to the head and brain | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | stopping can cause more and severe seizures. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | a syringe without a needle | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | grind up | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | 5 to 10 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | children 6 to 12 years: 3 to 5 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | children under 6 years: 1 to 3 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | If the seizure is not controlled 15 minutes after | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | repeat more than once. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 413 | Too much diazepam can slow down or stop | yes |
+
+## stroke: if nobody can come
+
+**If nobody can come**
+
+- **No aspirin.** Some strokes are a clot and some are bleeding, and without a hospital you cannot tell which.
+- Nothing by mouth until they are fully awake. Then try small amounts, sitting up. Coughing, choking or a gurgling voice means it is going down the wrong way: use thicker drinks and mashed food.
+- Change their position often. Check the heels, hips, tailbone and elbows every day for sores.
+- Bend and stretch the weak arm and leg every day so the joints do not lock.
+- Later, help them walk with a cane and do things with the good hand. No heavy work. Speech and movement often come back over weeks or months, so keep going.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 326 | from bleeding inside the brain | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 326 | While she is unconscious, give no food, drink, or medicines by mouth | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 326 | help her to walk with a cane and to use her good hand to care for herself | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 326 | She should avoid heavy exercise | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000726.htm | Other treatments given in the hospital depend on the cause of the stroke. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007419.htm | Coughing or choking, either during or after eating | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007419.htm | Gurgling sounds from the throat during or after eating | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007419.htm | thickening liquids or eating pureed foods | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007419.htm | often improve in the first weeks or months after a stroke | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000132.htm | Check every day for pressure sores at the heels, ankles, knees, hips, tailbone, and elbows. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000132.htm | Exercises to keep your elbows, shoulders, and other joints loose | yes |
+
+## heart attack: if nobody can come
+
+**If nobody can come**
+
+- Rest very quietly in a cool place until the pain is gone. Stay in bed as long as there is pain, or cold, damp, pale skin.
+- **No aspirin tablets:** willow bark tea is a weak stand-in. 1 teaspoon of bark in 1 cup of water is about one 81 mg baby aspirin. Never if they are allergic to aspirin.
+- After that: one low-dose aspirin (75 to 81 mg) every day. Of all you can do without a hospital, daily aspirin saves the most lives.
+- Then sit up and move slowly. Keep very quiet for a month or more.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 324 | she should rest very quietly in a cool place until the pain goes away. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 324 | The person should stay in bed as long as she is in pain or shock. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 324 | should stay very quiet for a month or more | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 324 | Take a low-dose aspirin tablet (75 to 81 mg) daily | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 72 | If you are allergic to aspirin do not use willow in any form | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 72 | equivalent to approximately an 81 mg aspirin | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 72 | willow bark made into 1 cup of tea | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 179 | The single therapy that will save the most lives is daily aspirin | yes |
+
+## head injury or bad fall: if nobody can come
+
+**If nobody can come**
+
+- Someone stays with them for the first 12 to 24 hours. Sleep is fine. For the first 12 hours, wake them every 2 or 3 hours and ask something easy, such as their name.
+- Look at the pupils: the same size, and smaller when you shine a light in them.
+- Headache: acetaminophen (Tylenol) only. No aspirin, ibuprofen or naproxen.
+- Light activity is fine. No heavy work, driving, climbing or sports while anything still feels wrong. It can take days to months.
+- **Harder to wake, uneven pupils, a seizure, or a headache that keeps getting worse** can mean bleeding inside the skull. Home care cannot fix that. Any hospital or medic is worth a long trip. If there is none: half sitting while awake, on their side if they pass out, nothing by mouth, and stay with them.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | Have an adult stay with you for the first 12 to 24 hours | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | Going to sleep is OK. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | for at least the first 12 hours, someone should wake you up every 2 or 3 hours | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | You may use acetaminophen (Tylenol) for a headache. Do not use aspirin, ibuprofen (Motrin or Advil), naproxen | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | Light activity around the home is okay. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000126.htm | takes days to weeks, months | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000125.htm | Make sure the pupils of your child's eyes are the same size and get smaller when you shine a light in them. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000028.htm | A serious head injury that involves bleeding or brain damage must be treated in a hospital. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | if he has a severe head injury, put him in a half sitting position | yes |
+
+## choking: if nobody can come
+
+**If nobody can come**
+
+- **It is out and they breathe:** let them rest and keep watch for the next days.
+- A cough that will not go away, wheezing, short breath, fever, or trouble swallowing or speaking can mean a piece went into the lung, or the throat is hurt.
+- **Fever with fast, shallow breathing:** treat it as pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount. Plenty to drink.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | In the days following a choking episode | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | A cough that does not go away | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | Difficulty swallowing or speaking | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | The object entered the lung instead of being expelled | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | Injury to the voice box (larynx) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | give amoxicillin by mouth, 1 g, 3 times a day for 5 to 7 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Give small children ¼ to ½ the adult dose. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Azithromycin works best: give 500 mg once a day for 3 days. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Rapid, shallow breathing | yes |
+
+## choking: baby under 1 year: if nobody can come
+
+**If nobody can come**
+
+- **It is out and the baby breathes:** keep watch for the next days, even if all seems fine.
+- A cough that will not go away, wheezing, fever or trouble swallowing can mean a piece went into the lung.
+- Count the breaths for a full minute while the baby is calm. More than 60 for a newborn, or more than 50 from 2 months to 1 year, likely means pneumonia, and that needs an antibiotic. Keep breastfeeding.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000048.htm | even if you successfully remove the object from the airway and the infant seems fine | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | The object entered the lung instead of being expelled | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000049.htm | A cough that does not go away | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | newborn, this means more than 60 breaths a minute | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | For a baby between 2 months and 1 year, fast breathing is more than 50 breaths a minute | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Do not count the breaths while the child is crying | yes |
+
+## electric shock: if nobody can come
+
+**If nobody can come**
+
+- **A power line is down and nobody can shut it off:** you cannot save someone who is touching it. Stay back, and keep others back.
+- After a shock from a house outlet (110 or 220 volts), if there is no sign of heart trouble at first, there is very little chance that it comes later.
+- Look them over from head to foot. The jolt can break the back, upper arm or thigh, and put a shoulder or hip out of joint.
+- Cold, pale and damp: lay them flat with the feet raised, keep them warm, and check their breathing at least every 5 minutes.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000053.htm | Do not attempt to rescue a person near active high-voltage lines. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 60 | after a shock of 110 or 220 volts there is a minute chance they will appear later | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 60 | fractures of the lumbar vertebrae, humerus, or femur | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 60 | dislocation of the hips and shoulders | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | continue to check rate of breathing at least every 5 minutes | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | elevate their legs | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Keep the person warm | yes |
+
+## fire in the building: if nobody can come
+
+**If nobody can come**
+
+- **Nobody goes back in,** not for people, pets or things. The smoke makes you confused and sleepy before you know it.
+- Count heads at one meeting place. Keep everyone well back and let it burn.
+- Breathed smoke: fresh air. A hoarse voice, black spit, wheezing, soot in the mouth or nose, or singed nose hairs mean the airway is burned. Let them sit up, and watch their breathing closely.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| www.ready.gov_en_2024-12 | www.ready.gov/home-fires | Fire produces poisonous gases that make you disoriented and drowsy. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 64 | singed nasal hairs, soot in mouth or nose, hoarseness, carbonaceous sputum, and expiratory wheezing | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 64 | Maintaining the airway is the important issue here. | yes |
+
+## gas leak: if nobody can come
+
+**If nobody can come**
+
+- Shut the gas off yourself at the main valve outside. Find it, and the tool it needs, before you ever need it.
+- Stay out until the smell is gone.
+- If nobody qualified can come, leave the gas off for good. Cook and heat some other way.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| www.ready.gov_en_2024-12 | www.ready.gov/safety-skills | Turn off the gas using the outside main valve if you can | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/safety-skills | It's important that all household members know how to shut off natural gas. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/safety-skills | NEVER attempt to turn the gas back on yourself. | yes |
+
+## carbon monoxide: if nobody can come
+
+**If nobody can come**
+
+- Stay in the fresh air and rest. In plain air it takes 4 to 5 hours to clear half of the gas from the blood. With pure oxygen it takes about 90 minutes, so use home oxygen if there is any, away from flames.
+- Put out what made it, and open everything up, before anyone goes back in.
+- Keep an eye on them for 2 weeks or more. Confusion can come back 1 to 2 weeks after they seem well.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 64 | The half-life of COHb is 4 to 5 hours at room air, 90 minutes with 100% oxygen | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002804.htm | immediately move them to fresh air | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002804.htm | Impaired mental ability can reappear after a person has been symptom-free for 1 to 2 weeks. | yes |
+
+## severe bleeding: if nobody can come
+
+**If nobody can come**
+
+- **Watch for shock:** a weak, fast pulse, cold damp skin, confusion. Lay them down with the feet a little higher than the head, loosen tight clothes, and cover them.
+- Awake and able to drink: give sips of water. Passed out: on their side, nothing by mouth.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | weak, rapid pulse | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | pale, cold, damp skin | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | loosen any belts or tight clothing | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | feet a little higher than his head | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | give him sips of water | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | anything by mouth until he becomes conscious | yes |
+
+## snakebite: if nobody can come
+
+**If nobody can come**
+
+- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. Leave room for swelling.
+- **Rattlesnake, copperhead or cottonmouth:** if there is hardly any swelling after 30 minutes, there was most likely little or no venom. A coral snake or a Mojave rattlesnake can fool you: the bite can look fine at first.
+- The swelling can climb for 36 hours. The most dangerous time is 6 to 48 hours after the bite, so someone stays with them for all of it.
+- **Pale, weak or faint:** lay them flat, raise the feet about a foot, and cover them.
+- **Coral snake:** the danger is the breathing. The signs most often start 1 to 7 hours after the bite. If breathing fails, breathe for them, one breath about every 5 seconds. It can take an hour or more, so take turns.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Loosely splint and/or sling the affected area. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | keep the affected area at heart level if bitten by a pit viper | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | raise the feet about a foot | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Major symptoms may not develop for hours. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 100 | spreads up extremity for 36 hours | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 103 | Generally occurs in 6 to 48 hours in untreated severe envenomation. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 104 | Allow room for swelling in splint. | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 177 | only minimal swelling occurs within 30 minutes, the bite will almost certainly have been from a nonvenomous snake or possibly from a venomous snake, which did not inject venom | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 100 | unless dealing with Mojave rattlesnake | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 178 | Typically, the onset of neurological symptoms occurs within one to seven hours post- bite | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Repeat about once every 5 seconds. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Sometimes you must keep trying for an hour or more. | yes |
+
+## breathing but won't wake: if nobody can come
+
+**If nobody can come**
+
+- Check their breathing at least every 5 minutes, and stay with them. After a stroke this can last hours or days.
+- **Pale, cold and damp:** on their side with the head low, and warm. **Hot, red and dry:** this is heat stroke. Head higher than the feet, soak them with cold water and fan them.
+- Nothing by mouth until they are awake. If it may be low blood sugar, give something sweet as soon as they are.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | at least every 5 minutes | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 326 | (unconscious) for hours or days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 77 | soak him with cold water | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 77 | keep his head higher than his feet | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 77 | Never give anything by mouth to a person who is unconscious. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | lay him on his side with his head low | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000022.htm | give the person something sweet to eat or drink only when they become conscious. | yes |
+
+## trouble breathing: if nobody can come
+
+**If nobody can come**
+
+- **Asthma:** get them to the cleanest air, sitting up, and stay calm. Use a rescue inhaler (albuterol) as often as needed.
+- **No inhaler:** strong coffee or black tea can help, if they can swallow well.
+- **Severe, and the inhaler is not enough:** prednisone or prednisolone by mouth right away, then every morning for 3 to 7 days. Over 8 years: 30 to 60 mg. Ages 3 to 7: 20 to 40 mg. Under 3: 10 to 20 mg. Never more than 60 mg a day.
+- **Fever and a wet cough with fast, shallow breathing** is probably pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount.
+- **Face, tongue or throat swelling:** ask me "allergic reaction".
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 166 | where the air is cleanest | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 166 | Strong coffee or black tea can help relieve an asthma attack if you do not have any medicines. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 166 | salbutamol (albuterol, p. 385) as often as needed | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 166 | use prednisolone by mouth right away | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 408 | morning for 3 to 7 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 408 | adults and children over 8: 30 to 60 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 408 | children 3 to 7 years: 20 to 40 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 408 | children under 3: 10 to 20 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 408 | Do not give more than 60 mg a day. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | give amoxicillin by mouth, 1 g, 3 times a day for 5 to 7 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Give small children ¼ to ½ the adult dose. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Azithromycin works best: give 500 mg once a day for 3 days. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Rapid, shallow breathing | yes |
+
+## not breathing or no pulse: if nobody can come
+
+**If nobody can come**
+
+- Keep going until they breathe, or you are too worn out to go on.
+- **After 30 minutes with no sign of life, more CPR will probably not help. It is all right to stop.** You did what could be done.
+- **Keep going much longer** if they were very cold, were under cold water, or were struck by lightning. Those people have come back.
+- They start to breathe: roll them onto their side, keep them warm, and keep checking.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 23 | Too exhausted to continue. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 24 | After 30 minutes of CPR with no signs of life, further CPR is probably useless and may reasonably be discontinued. | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 24 | Exceptions include patients in cardiac arrest caused by hypothermia | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 24 | near drowning in cold water | yes |
+| zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 24 | caused by lightning injury | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000013.htm | If the person starts breathing again, place them in the recovery position. | yes |
+
+## burns: if nobody can come
+
+**If nobody can come**
+
+- **A burn bigger than two of their hands** loses a lot of water. To a liter of clean water add half a teaspoon of salt, half a teaspoon of baking soda, and 2 or 3 tablespoons of sugar or honey. Have them drink it as often as they can, until they pass water often: 4 liters a day for a large burn, up to 12 for a very large one.
+- **No burn cream:** after washing, a thin layer of honey, or enough sugar to cover it, kills germs. Clean it and put on fresh every day. No honey on a baby.
+- Badly burned people need plenty of protein: eggs, beans, meat, milk.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | half a teaspoon of salt | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | bicarbonate of soda. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | 2 or 3 tablespoons of sugar or honey | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | twice the size of his hand | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | He should drink 4 liters a day for a large burn, and up to 12 liters a day for a very large burn. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 96 | eat foods rich in protein | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 95 | honey: Use a thin layer. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 95 | sugar: Pour granulated sugar to cover the burn. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 95 | covering once each day | yes |
+
+## severe allergic reaction: if nobody can come
+
+**If nobody can come**
+
+- **No epinephrine:** nothing else does its job. Keep them lying flat with the legs raised, or sitting up if that is the only way they can breathe. Give the antihistamine if they can swallow.
+- Loosen tight clothes and keep them warm. If they pass out, lay them on their side.
+- If breathing stops, breathe for them, one breath about every 5 seconds, and keep at it.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | severe allergic reaction | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | loosen any belts or tight clothing | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | lay him on his side with his head low | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Repeat about once every 5 seconds. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 79 | Sometimes you must keep trying for an hour or more. | yes |
+
+## talk to someone now: if nobody can come
+
+**If nobody can come**
+
+- **If 988 doesn't answer, go to a person.** Wake someone up. Knock on a door. Say, "Stay with me tonight." They don't need to know what to say. Being there is enough.
+- **Leave alcohol and drugs alone tonight.** They make this harder.
+- **If you are the one helping:** stay, and take turns so that they are never alone. Put anything they could use out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring the danger down. Check on them in the days after, too.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | Sometimes, just talking to someone who cares and who does not judge them is enough to reduce the risk of suicide. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | Avoiding alcohol and drugs (other than prescribed medicines) can reduce the risk of suicide. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | DO NOT leave the person alone | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | keep them away from things that they can use to kill themselves | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Staying in touch after a crisis can make a difference. | yes |
 
 ## Changed: the rehydration card's citation (amounts unchanged)
 

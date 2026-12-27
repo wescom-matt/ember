@@ -115,8 +115,10 @@ def _numbers(text: str) -> set[str]:
 
 def test_every_number_on_a_new_card_is_in_a_quoted_line() -> None:
     sources = json.loads((ROOT / "docs" / "card-sources.json").read_text(encoding="utf-8"))
+    snake = fieldcare.titled("snakebite")
+    assert snake is not None
     cards = (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS)
-    assert set(sources) == {card.title for card in cards}
+    assert set(sources) - {snake.title} == {card.title for card in cards}
     for card in cards:
         quoted = _numbers(" ".join(row["quote"] for row in sources[card.title]))
         spoken = " ".join(card.steps).replace("911", "").replace("9-1-1", "")  # the number to call, not an amount

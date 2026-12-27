@@ -405,6 +405,8 @@ body:has(#sos-bar:not(.hidden)) .toast { top: auto; bottom: 12px; }  /* a passin
 .peek .x { white-space: pre-line; color: var(--soft); }
 .sos-count { font-size: 20px; margin: 0 0 8px; }
 .sos-step { font-size: 18px; line-height: 1.55; }
+.sos-alone { font-size: 17px; }
+.sos-alone li { margin-bottom: 10px; }
 .sos-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
 .sos-time { font-family: var(--mono); font-size: 22px; margin-left: auto; }
 .sos-time.done, .sos-chip.done { color: var(--danger); }

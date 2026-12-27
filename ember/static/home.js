@@ -128,16 +128,18 @@
     });
     box.appendChild(row);
     var body = ui().el("div", "body sos-gentle");
-    body.innerHTML = window.EmberMD.render(card.steps.join("\n\n"), {});
+    var last = card.steps.length - 1;
+    body.innerHTML = window.EmberMD.render(card.steps.slice(0, last).concat(card.alone, card.steps.slice(last)).join("\n\n"), {});
     box.appendChild(body);
   }
 
   function drawCard(box, at, card) {
-    var last = at.step === card.steps.length - 1;
+    var end = card.steps.length - (card.alone.length ? 0 : 1);  // the page for when nobody can come is the last one
+    var last = at.step === end, alone = at.step === card.steps.length;
     box.appendChild(ui().el("p", "muted small-text", "Field card: " + card.title));
-    box.appendChild(ui().el("h2", "sos-count", "Step " + (at.step + 1) + " of " + card.steps.length));
-    var body = ui().el("div", "body sos-step");
-    body.innerHTML = window.EmberMD.render(card.steps[at.step], {});
+    box.appendChild(ui().el("h2", "sos-count", alone ? "If nobody can come" : "Step " + (at.step + 1) + " of " + card.steps.length));
+    var body = ui().el("div", "body sos-step" + (alone ? " sos-alone" : ""));
+    body.innerHTML = window.EmberMD.render(alone ? "- " + card.alone.join("\n- ") : card.steps[at.step], {});
     box.appendChild(body);
     (card.timers[String(at.step)] || []).forEach(function (t, i) {
       box.appendChild(timerRow(card.title + "|" + at.step + "|" + i, t));
@@ -149,6 +151,9 @@
     var row = ui().el("div", "sos-answers");
     if (!last) row.appendChild(button("Next", "btn primary", function () { go(at.key, at.step + 1); }));
     box.appendChild(row);
+    if (card.alone.length && at.step < card.steps.length - 1) {
+      box.appendChild(button("Nobody can come: what to do", "btn wide sos-branch", function () { go(at.key, end); }));
+    }
   }
 
   function showBranch(box, more) {
@@ -167,7 +172,7 @@
     var box = $("sos-body"), at = here();
     box.textContent = "";
     if (!state.flow) {
-      box.appendChild(ui().el("p", "", "Ember can't load the emergency steps. Call 911 if any phone or radio can reach help."));
+      box.appendChild(ui().el("p", "", "Ember can't load the emergency steps. Try 911 if any phone or radio works. If you saved the steps to this phone, open that file."));
       return;
     }
     $("sos-call").textContent = state.flow.call;

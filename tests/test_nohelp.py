@@ -1,0 +1,81 @@
+"""Ember is for when nobody is coming: whatever sends you for help also says what to do without it."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from ember import alarm, emergency, fieldcare, nohelp
+from ember.prompts import PLAIN_PROMPT
+
+ROOT = Path(__file__).resolve().parent.parent
+_HELP = re.compile(r"\b(?:911|988|1-800-222-1222|doctor|medic|hospital|ambulance)\b", re.IGNORECASE)
+
+
+def test_every_card_that_names_help_says_what_to_do_without_it() -> None:
+    for card in fieldcare._every_card():
+        if card.kind in ("Shop card", "Kitchen card"):
+            continue
+        if _HELP.search(" ".join(card.steps)):
+            assert nohelp.steps(card.title), card.title
+
+
+def test_the_steps_belong_to_real_cards_and_show_in_the_chat() -> None:
+    for title, steps in nohelp.STEPS.items():
+        card = fieldcare.titled(title)
+        assert card is not None, title
+        text = fieldcare.show(card)
+        assert all(step in text for step in steps), title
+        assert card.gentle or f"**{nohelp.HEAD}**" in text, title
+        assert len(text) < 5_600, title
+
+
+def test_no_card_opens_by_sending_you_to_a_phone() -> None:
+    for title in nohelp.STEPS:
+        card = fieldcare.titled(title)
+        assert card is not None and not card.steps[0].startswith(("Call", "Get help", "**Call")), title
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:,\d{3})?(?:/\d+)?", text))
+
+
+def test_every_number_is_in_a_quoted_line() -> None:
+    sources = json.loads((ROOT / "docs" / "nohelp-sources.json").read_text(encoding="utf-8"))
+    assert set(sources) == set(nohelp.STEPS)
+    for title, steps in nohelp.STEPS.items():
+        quoted = _numbers(" ".join(row["quote"] for row in sources[title]))
+        spelled = {"1", "7"} if title == alarm.SNAKE else set()  # the book writes "one to seven hours"
+        assert _numbers(" ".join(steps).replace("988", "")) - quoted - spelled == set(), title
+
+
+@pytest.mark.parametrize("title", [alarm.POISON, alarm.OVERDOSE])
+def test_nothing_makes_them_throw_up_and_charcoal_is_only_for_the_awake(title: str) -> None:
+    text = " ".join(nohelp.steps(title))
+    assert not re.search(r"make (?:them|him|her) (?:throw up|vomit)|salt(?:y)? water", text)
+    assert all("wide awake" in step for step in nohelp.steps(title) if "activated charcoal" in step)
+
+
+def test_the_emergency_screen_and_the_saved_page_have_them() -> None:
+    cards = {n["card"]["title"]: n["card"] for n in emergency.flow()["nodes"].values() if "card" in n}
+    page = emergency.saved_page()
+    for title, card in cards.items():
+        assert card["alone"] == list(nohelp.steps(title))
+    assert page.count(nohelp.HEAD + "</h3>") == sum(bool(c["alone"]) for c in cards.values())
+
+
+def test_the_model_is_told_that_nobody_is_coming() -> None:
+    assert "cannot be reached" in PLAIN_PROMPT and "without it" in PLAIN_PROMPT
+    note = fieldcare.guidance("my son has a fever", "", None) or ""
+    assert "when none can be reached" in " ".join(note.split())
+
+
+def test_despair_gets_a_person_when_the_line_is_dead() -> None:
+    card = fieldcare.titled(alarm.SUPPORT)
+    assert card is not None
+    text = fieldcare.show(card)
+    assert "If 988 doesn't answer, go to a person" in text and text.rstrip().endswith("What is happening right now?")
+    assert "nobody answers" in fieldcare.STAY

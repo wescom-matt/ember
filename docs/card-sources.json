@@ -1393,5 +1393,187 @@
    "page": 22,
    "quote": "IMPORTANT: If at any time pressure goes below the recommended amount, bring the"
   }
+ ],
+ "snakebite": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not pick up the snake or try to trap it."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "a snake can actually bite (from a reflex) for several hours after it's dead"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Keep the person calm."
+  },
+  {
+   "pdf": "Wilderness_Medicine_Course",
+   "page": 99,
+   "quote": "rarely strike farther than 1/2 their body length"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Remove any rings or constricting items of clothing, because the affected area may swell."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Create a loose splint to help restrict movement of the area."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "keep the affected area at heart level if bitten by a pit viper"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not raise the site of the bite above the level of the person's heart."
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 179,
+   "quote": "Cleanse the wound gently with mild soap and water to reduce the risk of infection."
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 179,
+   "quote": "Apply a sterile bandage or dress over the bite, ensuring it is snug but not too tight."
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 179,
+   "quote": "Monitor their vital signs, such as breathing and heart rate, and be prepared to administer CPR if necessary."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "soak the wound in water"
+  },
+  {
+   "web": "https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html",
+   "page": "read 2026-12-27",
+   "quote": "Mark the leading edge of tenderness/swelling on the skin and write the time alongside it."
+  },
+  {
+   "web": "https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html",
+   "page": "read 2026-12-27",
+   "quote": "Cover the bite with a clean, dry dressing."
+  },
+  {
+   "web": "https://www.cdc.gov/niosh/bulletin/2019/venomous-snakes.html",
+   "page": "read 2026-12-27",
+   "quote": "Make a mark every 15 minutes at the leading margins of the pain and swelling and note the time."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Turn the person or their head to one side to prevent choking"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000022.htm",
+   "quote": "roll the person toward you onto their side"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not apply a tourniquet."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not cut into a snake bite with a knife or razor."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not try to suck out the venom by mouth."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Do not give the person stimulants or pain medicines"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Snakebite",
+   "quote": "considered of no use or harmful, including tourniquets, incisions, suction, application of cold"
+  },
+  {
+   "web": "https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html",
+   "page": "read 2026-12-27",
+   "quote": "Do not drink alcohol as a painkiller or take pain relievers (such as, aspirin, ibuprofen, naproxen)."
+  },
+  {
+   "web": "https://www.cdc.gov/niosh/bulletin/2019/venomous-snakes.html",
+   "page": "read 2026-12-27",
+   "quote": "Do not drink alcohol or caffeinated beverages."
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 104,
+   "quote": "Never drink alcohol after a snakebite."
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 104,
+   "quote": "Most folk remedies for snakebite do little if any good"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 177,
+   "quote": "Pit viper bites are characterized by severe burning pain."
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 177,
+   "quote": "Bleeding blisters."
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 179,
+   "quote": "destroys tissue and blood cells"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 179,
+   "quote": "causing respiratory paralysis"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 178,
+   "quote": "these bites may result in only minimal pain and swelling"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 178,
+   "quote": "blurred vision, drooping eyelids, slurred speech"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "Swallowing difficulty"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000031.htm",
+   "quote": "If necessary, carry the person to safety."
+  },
+  {
+   "pdf": "Wilderness_Medicine_Course",
+   "page": 105,
+   "quote": "antivenin is the only proven definitive therapy"
+  },
+  {
+   "pdf": "Wilderness_Medicine_Course",
+   "page": 105,
+   "quote": "Death is due to respiratory and cardiovascular failure."
+  }
  ]
 }
