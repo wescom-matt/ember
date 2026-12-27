@@ -18,7 +18,8 @@ LANES: dict[str, str] = {
 
 # Which books a lane searches, by the file name of the book (or the web address of one outside the index).
 _BOOKS: dict[str, str] = {
-    "food": r"cooking|usda|food[-_]prep|food_prep|canning|forag|hunting|trapping|garden|water|seed|compost|edible|recipe|shrimp|chili",
+    "food": r"cooking|usda|food[-_]prep|food_prep|canning|forag|hunting|trapping|garden|water|seed|compost|edible"
+            r"|recipe|shrimp|chili",
     "health": r"medicine|medline|medical|borden|medcoe|cdc\.gov|nhs\.uk|librepathology|where.?there.?is.?no"
               r"|atp_4-02|tc_4-02|midwi|first.?aid|wound|hesperian|myocarditis|_med_|drug",
     "shelter": r"diy\.|energypedia|lowtech|solar|appropedia|ready\.gov|victron|morningstar|fsec|survival|fm_3-05\.70"
