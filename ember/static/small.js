@@ -75,10 +75,6 @@
     }, { passive: true });
   }
 
-  $("more-btn").addEventListener("click", function () {
-    var on = $("composer").classList.toggle("more");
-    $("more-btn").setAttribute("aria-expanded", String(on));
-  });
   new MutationObserver(markLoaded).observe($("model-select"), { childList: true });
   new MutationObserver(check).observe($("app-view"), { attributes: true, attributeFilter: ["class"] });
   setInterval(function () { if (document.visibilityState === "visible") check(); }, POLL_MS);

@@ -135,9 +135,6 @@
       <h1 id="chat-title" class="chat-title">New chat</h1>
       <span id="state-pill" class="state-pill" role="status" data-state="ready">Ready</span>
     </header>
-    <div id="sos-bar" class="sos-bar">
-      <span class="sos-pill"><button id="sos-open" type="button">Emergency · someone is hurt or in danger</button><button id="sos-x" type="button" class="sos-x" title="Hide" aria-label="Hide the emergency button">×</button></span>
-    </div>
     <div id="scroller" class="scroller">
       <div id="empty" class="empty">
         <svg class="logo huge"><use href="#i-ember"/></svg>
@@ -145,32 +142,36 @@
       </div>
       <div id="messages" class="messages"></div>
     </div>
+    <div id="sos-bar" class="sos-bar">
+      <span class="sos-pill"><button id="sos-open" type="button">Emergency · someone is hurt or in danger</button><button id="sos-x" type="button" class="sos-x" title="Hide" aria-label="Hide the emergency button">×</button></span>
+    </div>
     <form id="composer" class="composer">
       <div class="composer-box">
         <div id="attach-row" class="attach-row hidden"></div>
         <textarea id="input" rows="1" aria-label="Message to Ember" placeholder="Ask Ember anything…" maxlength="280000"></textarea>
         <div class="composer-row">
-          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach an image or a text file" aria-label="Attach an image or a text file"><svg class="ico"><use href="#i-image"/></svg></button>
+          <button id="attach-btn" type="button" class="btn ghost icon" title="Attach an image or a text file" aria-label="Attach an image or a text file"><svg class="ico"><use href="#i-plus"/></svg></button>
           <input id="attach-file" type="file" accept="image/*,text/*,.txt,.md,.log,.csv,.tsv,.json,.yaml,.yml,.toml,.ini,.conf,.xml,.py,.js,.ts,.sh,.c,.h,.cpp,.ino,.sql" multiple hidden>
+          <span class="spacer"></span>
           <div class="model-wrap">
             <button id="model-btn" type="button" class="model-btn" title="Model" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-list"></button>
             <div id="model-list" class="model-list hidden" role="listbox" tabindex="-1" aria-label="Model"></div>
             <select id="model-select" hidden></select>
           </div>
-          <select id="ctx-select" class="extra" title="Context size: how much Ember can read at once"></select>
-          <select id="kb-select" title="Knowledge base"></select>
-          <button id="more-btn" type="button" class="btn ghost icon only-mobile" title="More options" aria-label="More options" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
-          <label class="extra toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
-          <label class="extra toggle survival" title="Survival: no outside help is coming. Direct steps for medicine, water, food, shelter, repair and dealing with people. Real dangers named once."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
-          <select id="host-pill" class="extra host-pill hidden" title="Which computer Ember is acting on"></select>
-          <label id="exec-wrap" class="extra toggle exec hidden" title="Pin Commands mode to the target dropdown"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
-          <select id="target-select" class="extra hidden" title="Where commands run"></select>
-          <label id="invest-wrap" class="extra toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
-          <select id="project-select" class="extra" title="Project: loads its notes and relevant code"></select>
-          <label class="extra toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
-          <span class="spacer"></span>
+          <select id="ctx-select" title="Context size: how much Ember can read at once"></select>
           <button id="send-btn" type="submit" class="send" title="Send (Enter)"><svg class="ico"><use href="#i-up"/></svg></button>
         </div>
+      </div>
+      <div id="composer-opts" class="composer-opts">
+          <select id="kb-select" title="Knowledge base"></select>
+          <label class="toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
+          <label class="toggle survival" title="Survival: no outside help is coming. Direct steps for medicine, water, food, shelter, repair and dealing with people. Real dangers named once."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
+          <select id="host-pill" class="host-pill hidden" title="Which computer Ember is acting on"></select>
+          <label id="exec-wrap" class="toggle exec hidden" title="Pin Commands mode to the target dropdown"><input id="exec-toggle" type="checkbox"><span>Commands</span></label>
+          <select id="target-select" class="hidden" title="Where commands run"></select>
+          <label id="invest-wrap" class="toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
+          <select id="project-select" title="Project: loads its notes and relevant code"></select>
+          <label class="toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
       </div>
       <div id="lane-note" class="lane-note hidden"></div>
       <div id="lanes" class="lanes" role="group" aria-label="Narrow the search">

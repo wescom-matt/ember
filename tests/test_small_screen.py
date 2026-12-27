@@ -41,7 +41,7 @@ def test_status_needs_a_login_and_is_not_logged_when_fine(
 
 def test_page_has_small_screen_controls(client: TestClient) -> None:
     page = client.get("/").text
-    for piece in ('id="state-pill"', 'id="more-btn"', "/static/small.js", "interactive-widget=resizes-content"):
+    for piece in ('id="state-pill"', "/static/small.js", "interactive-widget=resizes-content"):
         assert piece in page
     assert page.index("/static/small.js") < page.index("/static/app.js")
     assert client.get("/static/small.js").status_code == 200

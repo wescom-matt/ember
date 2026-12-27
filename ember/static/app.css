@@ -179,7 +179,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
   .only-mobile { display: inline-flex; }
   .messages { padding: 16px 14px 28px; }
   .composer { padding: 0 10px 8px; }
-  .composer select { max-width: 140px; }
   .msg.user .bubble { max-width: 92%; }
   .empty { margin-top: 8vh; }
   .hint { display: none; }
@@ -201,19 +200,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
   .topbar .chat-title { flex: 1; min-width: 0; }
   .composer { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .composer textarea { font-size: 16px; }  /* smaller text makes iOS zoom in */
-  .composer-row { gap: 6px; }
-  .composer .extra { display: none; }
-  .composer.more .extra { display: inline-flex; min-height: 36px; }
-  .composer-row .spacer { order: 4; }
-  #attach-btn, #more-btn, #menu-btn { min-width: 40px; min-height: 40px; justify-content: center; }
-  #attach-btn { order: 1; }
-  .composer select#kb-select { order: 2; max-width: 140px; min-height: 40px; }
-  #more-btn { order: 3; }
-  .model-wrap { order: 0; flex: 1 1 100%; max-width: 100%; }  /* own row, so both lines fit */
-  .model-btn { max-width: 100%; min-height: 44px; }
-  .send { order: 5; flex: none; width: 48px; height: 48px; }
-  .composer.more .composer-row::after { content: ""; order: 6; flex-basis: 100%; }  /* options start a new line */
-  .composer .extra { order: 7; }
+  .composer-row { gap: 4px; }
+  #attach-btn, #menu-btn { min-width: 40px; min-height: 40px; justify-content: center; }
+  .composer-opts .toggle, .composer .composer-opts select { min-height: 36px; }
+  .send { flex: none; width: 40px; height: 40px; }
   .budget, .version { display: none; }
 
   .side-bottom .btn { min-height: 42px; font-size: 14px; padding: 6px 8px; }
@@ -377,17 +367,19 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--panel2); bord
 }
 
 /* Home screen: the emergency button, the ask box, then six lanes */
-.sos-bar { display: flex; justify-content: center; padding: 8px 12px 0; }
-body:has(#sos-bar:not(.hidden)) .toast { top: 108px; }  /* a passing message must never cover the button */
+.sos-bar { display: flex; justify-content: center; padding: 0 12px 10px; }
+body:has(#sos-bar:not(.hidden)) .toast { top: auto; bottom: 12px; }  /* a passing message must never cover the button */
 .sos-pill { display: inline-flex; align-items: stretch; border-radius: 999px; background: var(--danger); color: #1a0000; max-width: 100%; }
 :root[data-theme="light"] .sos-pill { color: #fff; }
-.sos-pill button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; font-weight: 650; min-height: 34px; padding: 4px 8px 4px 16px; }
-.sos-pill .sos-x { font-size: 18px; font-weight: 400; line-height: 1; padding: 0 14px 2px 8px; border-radius: 0 999px 999px 0; }
+.sos-pill button { position: relative; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 11px; font-weight: 650; line-height: 1.2; min-height: 22px; padding: 2px 4px 2px 10px; }
+.sos-pill button::after { content: ""; position: absolute; inset: -9px 0; }  /* small to look at, still easy to hit */
+.sos-pill .sos-x { font-size: 14px; font-weight: 400; line-height: 1; padding: 0 9px 1px 6px; border-radius: 0 999px 999px 0; }
 .main.home { overflow-y: auto; }
 .main.home .scroller { flex: none; overflow: visible; }
 .main.home .empty { margin-top: 6vh; }
-.main.home .empty h2 { margin: 10px 0 16px; }
+.main.home .empty h2 { margin: 10px 0 12px; }
 .main.home .model-list { bottom: auto; top: calc(100% + 6px); }
+.main.home .sos-bar { padding-bottom: 16px; }
 .lanes { display: none; }
 .main.home .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 780px; margin: 12px auto 0; }
 .lane { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; min-height: 52px; padding: 10px 14px; font-size: 15px; color: var(--soft); cursor: pointer; }
@@ -415,4 +407,34 @@ body:has(#sos-bar:not(.hidden)) .toast { top: 108px; }  /* a passing message mus
   .main.home .empty { margin-top: 2vh; }
   .main.home .empty .logo.huge { display: none; }
   .lane { font-size: 14px; }
+}
+
+/* The chat box: somewhere to type, then attach on the left and model, context and send on the right */
+.composer-box { border: 1px solid var(--focus); border-radius: 16px; padding: 12px 10px 8px 14px; }
+.composer-box:focus-within { border-color: var(--accent); }
+.composer textarea { display: block; min-height: 52px; font-size: 16px; cursor: text; }
+.composer-row { flex-wrap: nowrap; }
+.composer-row .model-wrap { flex: 0 1 auto; min-width: 0; max-width: 12rem; }
+.composer-row .model-btn { border-color: transparent; background: transparent; color: var(--soft); font-size: 12px; min-height: 32px; padding: 4px 18px 4px 8px; }
+.composer-row .model-btn:hover { background: var(--panel2); }
+.composer-row .model-btn::after { right: 5px; }
+.composer-row .model-btn .model-good { display: none; }  /* the list still says what each model is for */
+.composer-row .model-name { font-weight: 500; }
+.composer-row .model-list { left: auto; right: 0; }
+.composer .composer-row select { flex: none; max-width: 6.5rem; background: transparent; font-size: 12px; padding: 4px 4px; }
+.send { width: 32px; height: 32px; flex: none; border-radius: 10px; background: var(--accent); color: #fff; }
+.composer-opts { max-width: 780px; margin: 8px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.composer .composer-opts select { font-size: 12px; padding: 4px 8px; max-width: 11rem; }
+.composer-opts .toggle { font-size: 12px; }
+.main.home .messages { display: none; }  /* empty, but its padding pushed the button away from the question */
+@media (max-width: 760px) {
+  .send { width: 40px; height: 40px; }
+  .composer-row .model-btn { min-height: 40px; }
+  .composer .composer-row select { max-width: 5.5rem; min-height: 40px; }
+  .composer-box { position: relative; }
+  .composer-row .model-wrap { position: static; }  /* so the list is as wide as the chat box, not off the screen */
+  .composer-row .model-list { left: 0; right: 0; width: auto; }
+  .composer-opts { gap: 5px; margin-top: 6px; }
+  .composer-opts .toggle, .composer .composer-opts select { min-height: 32px; padding: 2px 7px; gap: 4px; }
+  .composer .composer-opts select { max-width: 7.5rem; }
 }

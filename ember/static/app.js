@@ -142,11 +142,11 @@
     var sel = $("ctx-select"), m = currentModel();
     var keep = want === undefined ? Number(sel.value) || 0 : want;
     sel.textContent = "";
-    var auto = el("option", "", "Context: auto" + (m && m.ctx ? " (" + ctxLabel(m.ctx) + ")" : ""));
+    var auto = el("option", "", "Auto" + (m && m.ctx ? " " + ctxLabel(m.ctx) : ""));
     auto.value = "0";
     sel.appendChild(auto);
     ((m && m.ctx_choices) || []).forEach(function (n) {
-      var o = el("option", "", "Context: " + ctxLabel(n));
+      var o = el("option", "", ctxLabel(n));
       o.value = String(n);
       sel.appendChild(o);
     });
