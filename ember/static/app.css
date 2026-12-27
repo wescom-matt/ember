@@ -91,9 +91,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
 .messages { max-width: 780px; margin: 0 auto; padding: 24px 20px 40px; }
 .empty { max-width: 680px; margin: 12vh auto 0; text-align: center; padding: 0 20px; }
 .empty h2 { font-weight: 500; font-size: 26px; margin: 14px 0 22px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; color: var(--soft); }
-.chip:hover { background: var(--panel2); }
 
 /* Messages */
 .msg { margin: 0 0 26px; }
@@ -377,4 +374,45 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--panel2); bord
   .chat-item .acts button { min-height: 36px; padding: 0 6px; }
   .tabs { flex-wrap: wrap; }
   .side-menu .btn { min-height: 42px; }
+}
+
+/* Home screen: the emergency button, the ask box, then six lanes */
+.sos-bar { display: flex; justify-content: center; padding: 8px 12px 0; }
+body:has(#sos-bar:not(.hidden)) .toast { top: 108px; }  /* a passing message must never cover the button */
+.sos-pill { display: inline-flex; align-items: stretch; border-radius: 999px; background: var(--danger); color: #1a0000; max-width: 100%; }
+:root[data-theme="light"] .sos-pill { color: #fff; }
+.sos-pill button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; font-weight: 650; min-height: 34px; padding: 4px 8px 4px 16px; }
+.sos-pill .sos-x { font-size: 18px; font-weight: 400; line-height: 1; padding: 0 14px 2px 8px; border-radius: 0 999px 999px 0; }
+.main.home { overflow-y: auto; }
+.main.home .scroller { flex: none; overflow: visible; }
+.main.home .empty { margin-top: 6vh; }
+.main.home .empty h2 { margin: 10px 0 16px; }
+.main.home .model-list { bottom: auto; top: calc(100% + 6px); }
+.lanes { display: none; }
+.main.home .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 780px; margin: 12px auto 0; }
+.lane { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; min-height: 52px; padding: 10px 14px; font-size: 15px; color: var(--soft); cursor: pointer; }
+.lane:hover { background: var(--panel2); }
+.lane[aria-pressed="true"] { border-color: var(--accent); background: var(--cite); color: var(--text); }
+.lane-note { max-width: 780px; margin: 6px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+.lane-off { border: 0; background: transparent; color: var(--accent2); cursor: pointer; font-size: 12px; padding: 0; text-decoration: underline; }
+.sos-dlg { width: min(560px, 96vw); max-height: 94vh; }
+.sos-call { border: 1px solid var(--danger); border-radius: 12px; color: var(--danger); font-weight: 650; padding: 8px 12px; margin: 12px 0; text-align: center; }
+.sos-ask { font-size: 22px; font-weight: 600; line-height: 1.35; margin: 18px 0; text-align: center; }
+.sos-answers { display: flex; gap: 12px; margin-top: 16px; }
+.sos-answers .btn { flex: 1; justify-content: center; min-height: 56px; font-size: 18px; font-weight: 650; }
+.sos-count { font-size: 20px; margin: 0 0 8px; }
+.sos-step { font-size: 18px; line-height: 1.55; }
+.sos-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
+.sos-time { font-family: var(--mono); font-size: 22px; margin-left: auto; }
+.sos-time.done, .sos-chip.done { color: var(--danger); }
+.sos-running { display: flex; flex-wrap: wrap; gap: 6px; }
+.sos-chip { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--soft); }
+.sos-chip.done { border-color: var(--danger); font-weight: 650; }
+.sos-branch { margin-top: 10px; min-height: 44px; }
+.sos-foot { display: flex; justify-content: space-between; margin-top: 16px; }
+.sos-foot .btn:disabled { opacity: .4; cursor: default; }
+@media (max-width: 760px) {
+  .main.home .empty { margin-top: 2vh; }
+  .main.home .empty .logo.huge { display: none; }
+  .lane { font-size: 14px; }
 }

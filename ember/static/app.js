@@ -5,12 +5,6 @@
   var MD = window.EmberMD;
   var RENDER_MS = 120;
   var MAX_STREAM_EVENTS = 200000;
-  var CHIPS = [
-    "Write an ESP32 LoRa sender for an SX1276 that sends a temperature reading every 5 minutes",
-    "How do I treat a second-degree burn with no doctor available?",
-    "Explain LoRa spreading factor vs range and battery life",
-    "Write a Python script that logs a serial port to a CSV file"
-  ];
   var SEND_GAP_MS = 400;
   var TOAST_MS = 8000;
   var BUSY_POLL_MS = 800;
@@ -93,6 +87,7 @@
     $("admin-btn").classList.toggle("hidden", !me.is_admin);
     await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey(), loadMemory()]);
     newChat();
+    window.EmberHome.prefetch();
   }
 
   async function loadModels() {
@@ -272,6 +267,7 @@
     $("project-select").value = ""; $("steps-toggle").checked = false;
     $("survival-toggle").checked = false; showBudget(null);
     clearAttach();
+    window.EmberHome.reset();
     state.hostPin = "auto"; fillHostPill();
     syncExecControls(); syncInvest(); showModelWarn();
     renderChatList();
@@ -311,6 +307,7 @@
     syncExecControls();
     syncInvest();
     renderConversation(d);
+    window.EmberHome.load(d.conversation, d.messages.length);
     renderChatList();
     closeSidebar();
     loadDraft();
@@ -750,7 +747,7 @@
       exec: commandsOn, investigate: investOn, host_pin: pin,
       target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
       project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
-      survival: $("survival-toggle").checked, images: pics, replace_from: replaceFrom || null
+      survival: $("survival-toggle").checked, lane: window.EmberHome.lane(), images: pics, replace_from: replaceFrom || null
     }, true);
   }
 
@@ -809,6 +806,8 @@
         var d = await res.json().catch(function () { return {}; });
         throw apiError(d, res.status);
       }
+      var home = res.headers.get("X-Ember-Home");
+      if (home) window.EmberHome.heard(JSON.parse(home));
       await readStream(res, a);
     } catch (e) {
       if (e.status === 409) { alreadyBusy(a, e.message, payload, addedUser); return; }
@@ -852,6 +851,7 @@
       if ($("invest-toggle").checked) await saveInvest();
       input.value = ""; autosize(); clearDraft(sentFrom);
       $("empty").classList.add("hidden");
+      window.EmberHome.started();
       addUser(text || "[image]", pending.map(function (p, i) { return { id: "local-" + i, mime: p.mime, preview: p.preview }; }), id);
       var lastPics = document.querySelectorAll("#messages .msg.user .msg-pics img");
       pending.forEach(function (p, i) { if (lastPics[lastPics.length - pending.length + i]) lastPics[lastPics.length - pending.length + i].src = p.preview; });
@@ -1569,12 +1569,6 @@
     $("add-user").addEventListener("submit", addUserSubmit);
     $("pw-form").addEventListener("submit", changePassword);
     document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
-    CHIPS.forEach(function (c) {
-      var b = el("button", "chip", c.length > 48 ? c.slice(0, 46) + "…" : c);
-      b.type = "button"; b.title = c;
-      b.addEventListener("click", function () { $("input").value = c; autosize(); $("input").focus(); });
-      $("chips").appendChild(b);
-    });
   }
 
   async function loadMemory() {

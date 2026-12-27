@@ -401,6 +401,8 @@ ADDED_COLUMNS = (
     ("actions", "duration_ms", "INTEGER"),
     ("actions", "truncated", "INTEGER NOT NULL DEFAULT 0"),
     ("conversations", "deleted_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("conversations", "lane", "TEXT NOT NULL DEFAULT ''"),
+    ("conversations", "sos_hidden", "INTEGER NOT NULL DEFAULT 1"),
 )
 
 

@@ -284,10 +284,14 @@ def _every_card() -> tuple[Card, ...]:
     return (*survivalcards.CARDS, *CARDS, *homecards.CARDS, *shopcards.CARDS)
 
 
-def find(question: str) -> Card | None:
-    """The card for an emergency or job the question is clearly about, or None."""
+def find(question: str, lane: str = "") -> Card | None:
+    """The card for an emergency or job the question is clearly about, or None. A lane leaves out the others' cards."""
+    from ember import lanes  # it uses this module
+
     text = _flat(question)
     for card in _every_card():
+        if not lanes.card_allowed(card.title, lane):
+            continue
         if re.search(card.asks, text, re.IGNORECASE) and not re.search(card.unless, text, re.IGNORECASE):
             return card
     return None
@@ -322,9 +326,9 @@ def _more(card: Card, question: str) -> str:
     return "\n\n".join(answer for asks, answer in card.more if re.search(asks, text, re.IGNORECASE))
 
 
-def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
+def lead(conn: sqlite3.Connection, conv_id: int, question: str, lane: str = "") -> str:
     """The card to start this reply with. One that this chat has already shown is not shown again."""
-    card, earlier = find(question), _earlier(conn, conv_id)
+    card, earlier = find(question, lane), _earlier(conn, conv_id)
     if card is not None and card is not earlier and not _said(conn, conv_id, _head(card)):
         extra = _more(card, question)
         return show(card) + (f"{extra}\n\n" if extra else "")

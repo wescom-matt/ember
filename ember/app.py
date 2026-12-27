@@ -23,6 +23,7 @@ from ember import (
     fieldcare,
     followup,
     images,
+    lanes,
     offers,
     ollama,
     projects,
@@ -34,6 +35,7 @@ from ember.chat import Turn, run_turn
 from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
+from ember.emergency import register_emergency_routes
 from ember.gate import GATE
 from ember.invest_db import load_flags, set_warned
 from ember.investigate import start_invest
@@ -93,6 +95,8 @@ class ConversationPatch(BaseModel):
     exec_on: bool | None = None
     target_id: int | None = None
     host_pin: str | None = Field(default=None, max_length=40)
+    lane: str | None = Field(default=None, max_length=20)
+    sos_hidden: bool | None = None
 
 
 class ChatImageIn(BaseModel):
@@ -113,6 +117,7 @@ class MessageIn(BaseModel):
     investigate: bool = False
     survival: bool = False
     host_pin: str = Field(default="auto", max_length=40)
+    lane: str = Field(default="", max_length=20)  # a home screen lane, or "" for everything
     images: list[ChatImageIn] = Field(default_factory=list, max_length=images.MAX_IMAGES)
     replace_from: int | None = Field(default=None, gt=0)  # try again or edit: this message and later ones go
 
@@ -128,6 +133,9 @@ class UserPatch(BaseModel):
     is_active: bool | None = None
     can_exec: bool | None = None
     password: str | None = Field(default=None, min_length=config.MIN_PASSWORD, max_length=config.MAX_PASSWORD)
+
+
+HOME_HEADER = "X-Ember-Home"  # whether the emergency button stays, sent ahead of the reply
 
 
 def _like(term: str) -> str:
@@ -293,6 +301,10 @@ def patch_conversation(conv_id: int, body: ConversationPatch, user: User, reques
         )
         if body.ctx is not None:
             conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
+        if body.lane is not None:
+            conn.execute("UPDATE conversations SET lane = ? WHERE id = ?", (lanes.clean(body.lane), conv_id))
+        if body.sos_hidden is not None:
+            conn.execute("UPDATE conversations SET sos_hidden = ? WHERE id = ?", (int(body.sos_hidden), conv_id))
     return {"ok": True}
 
 
@@ -359,12 +371,24 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
         if body.replace_from is not None:
             _rewind(request, user["id"], conv_id, body.replace_from)
         stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
+        home = _note_home(request, user["id"], conv_id, body, content)
     except Exception:
         GATE.release(conv_id)
         raise
     return StreamingResponse(
-        pump(request, conv_id, stream), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"}
+        pump(request, conv_id, stream), media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", HOME_HEADER: home},
     )
+
+
+def _note_home(request: Request, user_id: int, conv_id: int, body: MessageIn, content: str) -> str:
+    """Remember the lane, and whether the emergency button stays: only a message that sounds urgent keeps it."""
+    said = gist(content)
+    urgent, lane = lanes.urgent(said), lanes.clean(body.lane)
+    with connect(_db(request)) as conn:
+        _own_conversation(conn, conv_id, user_id)
+        conn.execute("UPDATE conversations SET lane = ?, sos_hidden = ? WHERE id = ?", (lane, int(not urgent), conv_id))
+    return json.dumps({"sos": urgent, "lane": lane, "guess": "" if lane else lanes.guess(said)})
 
 
 def _message_limit(request: Request, user_id: int, conv_id: int, body: MessageIn) -> int:
@@ -444,11 +468,11 @@ def _start_turn(
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
     user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model, pics)
     with connect(_db(request)) as conn:
-        card = fieldcare.lead(conn, conv_id, gist(stored))
+        card = fieldcare.lead(conn, conv_id, gist(stored), lanes.clean(body.lane))
         seen = fieldcare.seen(conn, conv_id, gist(stored))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
-                project=body.project, small_steps=body.small_steps, survival=body.survival,
+                project=body.project, small_steps=body.small_steps, survival=body.survival, lane=lanes.clean(body.lane),
                 data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
@@ -742,6 +766,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_record_routes(app)
     register_device_routes(app)
     register_code_routes(app)
+    register_emergency_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")
 
     @app.get("/")

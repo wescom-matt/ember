@@ -129,17 +129,19 @@
   </aside>
   <div id="scrim" class="scrim hidden"></div>
 
-  <section class="main">
+  <section class="main home">
     <header class="topbar">
       <button id="menu-btn" class="btn ghost icon only-mobile" title="Chats" aria-label="Open the chat list"><svg class="ico"><use href="#i-menu"/></svg></button>
       <h1 id="chat-title" class="chat-title">New chat</h1>
       <span id="state-pill" class="state-pill" role="status" data-state="ready">Ready</span>
     </header>
+    <div id="sos-bar" class="sos-bar">
+      <span class="sos-pill"><button id="sos-open" type="button">Emergency · someone is hurt or in danger</button><button id="sos-x" type="button" class="sos-x" title="Hide" aria-label="Hide the emergency button">×</button></span>
+    </div>
     <div id="scroller" class="scroller">
       <div id="empty" class="empty">
         <svg class="logo huge"><use href="#i-ember"/></svg>
         <h2>What do you need?</h2>
-        <div class="chips" id="chips"></div>
       </div>
       <div id="messages" class="messages"></div>
     </div>
@@ -169,6 +171,15 @@
           <span class="spacer"></span>
           <button id="send-btn" type="submit" class="send" title="Send (Enter)"><svg class="ico"><use href="#i-up"/></svg></button>
         </div>
+      </div>
+      <div id="lane-note" class="lane-note hidden"></div>
+      <div id="lanes" class="lanes" role="group" aria-label="Narrow the search">
+        <button type="button" class="lane" data-lane="food" aria-pressed="false">Food and water</button>
+        <button type="button" class="lane" data-lane="health" aria-pressed="false">Health</button>
+        <button type="button" class="lane" data-lane="shelter" aria-pressed="false">Shelter and power</button>
+        <button type="button" class="lane" data-lane="repair" aria-pressed="false">Repair and tools</button>
+        <button type="button" class="lane" data-lane="coding" aria-pressed="false">Coding and tech</button>
+        <button type="button" class="lane" data-lane="lookup" aria-pressed="false">Look it up</button>
       </div>
       <div id="invest-panel" class="invest-panel hidden">
         <p class="muted small-text">Ember looks, then asks before every command. Nothing is changed until you turn on Allow changes.</p>
@@ -423,12 +434,21 @@
   </ul>
 </dialog>
 
+<dialog id="sos-dlg" class="dlg sos-dlg" aria-label="Emergency steps">
+  <div class="dlg-head"><h3>Emergency</h3><button id="sos-close" type="button" class="btn ghost small">Close</button></div>
+  <p id="sos-call" class="sos-call">Call 911 now if any phone or radio can reach help.</p>
+  <div id="sos-running" class="sos-running" role="status"></div>
+  <div id="sos-body" class="sos-body"></div>
+  <div class="sos-foot"><button id="sos-back" type="button" class="btn">Back</button><button id="sos-again" type="button" class="btn ghost">Start over</button></div>
+</dialog>
+
 <div id="toast" class="toast hidden" role="status"></div>
 <div id="sr-status" class="sr-only" role="status"></div>
 <div id="version" class="version"></div>
 <script src="/static/vendor/highlight.min.js"></script>
 <script src="/static/markdown.js"></script>
 <script src="/static/small.js"></script>
+<script src="/static/home.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/workshop.js"></script>

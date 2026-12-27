@@ -27,7 +27,7 @@ from ember import (
 from ember.context import add_reference, pin_system, prepare
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
-from ember.kb import DEFAULT_TOP_K, KnowledgeBase, format_context
+from ember.kb import DEFAULT_TOP_K, KnowledgeBase, NomadKB, format_context
 from ember.memory import for_conversation
 from ember.ollama import stream_chat
 from ember.prompts import system_prompt
@@ -49,6 +49,7 @@ class Turn:
     vision: bool = False
     lead: str = ""  # what Ember says itself before the model starts (a field card)
     card_seen: str = ""  # shown earlier in this chat
+    lane: str = ""  # the home screen lane the user picked; "" searches everything
 
 
 def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, Any]]:
@@ -110,12 +111,17 @@ def kb_query_for(db_path: Any, turn: Turn) -> str | None:
     return followup.kb_search_query(turn.question, str(state.get("goal") or ""), prior)
 
 
-def _retrieve(kb: KnowledgeBase | None, question: str | None) -> tuple[list[dict[str, Any]], str | None, str]:
+def _retrieve(
+    kb: KnowledgeBase | None, question: str | None, lane: str = ""
+) -> tuple[list[dict[str, Any]], str | None, str]:
     """Return (hits, context, error). Errors degrade to a model-only answer."""
     if kb is None or not question:
         return [], None, ""
     try:
-        hits = kb.search(question, DEFAULT_TOP_K)
+        if lane and isinstance(kb, NomadKB):  # the other libraries are already about one thing
+            hits = kb.search(question, DEFAULT_TOP_K, lane)
+        else:
+            hits = kb.search(question, DEFAULT_TOP_K)
     except (RuntimeError, ValueError) as exc:
         LOG.warning("knowledge base search failed: %s", exc)
         return [], None, "Knowledge base search failed; answering without it."
@@ -183,7 +189,7 @@ def _prepare_turn(
     query = kb_query_for(db_path, turn) if kb is not None else None
     if kb is not None and query:
         events.append(_event("status", text=f"Searching {kb.label}…"))
-    hits, context, kb_error = _retrieve(kb, query)
+    hits, context, kb_error = _retrieve(kb, query, turn.lane)
     context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
     if kb_error:
         events.append(_event("notice", text=kb_error))

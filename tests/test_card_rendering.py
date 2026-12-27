@@ -21,8 +21,9 @@ DRAW = ("global.window={};require(process.argv[1]);"
 def _draw(texts: list[str]) -> list[str]:
     if NODE is None:
         pytest.skip("node is not installed")
-    done = subprocess.run([NODE, "-e", DRAW, str(MARKDOWN)], input=json.dumps(texts), capture_output=True,
-                          text=True, timeout=30, check=True)
+    done = subprocess.run(  # noqa: S603 - fixed program, test data
+        [NODE, "-e", DRAW, str(MARKDOWN)], input=json.dumps(texts), capture_output=True,
+        text=True, timeout=30, check=True)
     return [str(page) for page in json.loads(done.stdout)]
 
 

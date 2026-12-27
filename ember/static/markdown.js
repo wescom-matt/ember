@@ -124,7 +124,8 @@
         continue;
       }
       if (!line.trim()) { flush(); i++; continue; }
-      para.push((m = RE_NOTE.exec(line)) ? "<em>" + inline(m[1]) + "</em>" : inline(line));
+      m = RE_NOTE.exec(line);
+      para.push(m ? "<em>" + inline(m[1]) + "</em>" : inline(line));
       i++;
     }
     flush();

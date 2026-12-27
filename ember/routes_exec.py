@@ -203,7 +203,7 @@ def _exec_stream(
     query = kb_query_for(ctx.db_path, turn) if kb is not None else None
     if kb is not None and query:
         yield _event("status", text=f"Searching {kb.label}…")
-    hits, context, kb_error = _retrieve(kb, query)
+    hits, context, kb_error = _retrieve(kb, query, turn.lane)
     context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
     if kb_error:
         yield _event("notice", text=kb_error)

@@ -10,10 +10,11 @@ automatically because every question queries Qdrant live.
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from ember import config
+from ember import config, lanes
 from ember.dev_kb import DevKB
 from ember.gate import ollama_slot
 from ember.httpjson import call_json
@@ -31,6 +32,8 @@ MAX_SNIPPET_CHARS = 1_100
 DEFAULT_TOP_K = 6
 MAX_TOP_K = 8
 MAX_CANDIDATES = 32
+MAX_BOOKS = 2_000
+BOOKS_FOR_SEC = 3600
 _PROFILE_TITLE = re.compile(r"^user\s+\S+", re.IGNORECASE)
 _PROFILE_PATH = re.compile(r"/users/\d+", re.IGNORECASE)
 _STOP = frozenset(
@@ -59,6 +62,8 @@ class NomadKB:
         self._ollama = ollama_url
         self._qdrant = qdrant_url
         self._library = library  # the books that are not in the index
+        self._books: list[str] = []
+        self._books_at = 0.0
 
     def _embed(self, query: str) -> list[float]:
         payload = {"model": NOMAD_EMBED_MODEL, "prompt": NOMAD_QUERY_PREFIX + query, "keep_alive": "5m"}
@@ -71,18 +76,34 @@ class NomadKB:
             raise RuntimeError("embedding contained a non-number")
         return [float(v) for v in vector]
 
-    def search(self, query: str, top_k: int) -> list[dict[str, Any]]:
+    def _indexed(self) -> list[str]:
+        """The source of every book in the index, kept for an hour."""
+        if self._books and time.monotonic() - self._books_at < BOOKS_FOR_SEC:
+            return self._books
+        url = f"{self._qdrant}/collections/{NOMAD_COLLECTION}/facet"
+        rows = (call_json(url, {"key": "source", "limit": MAX_BOOKS, "exact": False}, KB_TIMEOUT_SEC)
+                .get("result") or {}).get("hits") or []
+        self._books = [str(r.get("value")) for r in rows]
+        self._books_at = time.monotonic()
+        return self._books
+
+    def search(self, query: str, top_k: int, lane: str = "") -> list[dict[str, Any]]:
         clean = " ".join(query.split())[:MAX_QUERY_CHARS]
         if not clean:
             return []
         k = max(1, min(int(top_k), MAX_TOP_K))
+        must: list[dict[str, Any]] = [{"key": "active", "match": {"value": True}}]
+        if lane:
+            books = [b for b in self._indexed() if lanes.book_allowed(lane, b.rsplit("/", 1)[-1])]
+            if books:
+                must.append({"key": "source", "match": {"any": books}})
         vector = self._embed(clean)
         payload = {
             "vector": vector,
             "limit": _fetch_limit(k),
             "with_payload": True,
             "with_vector": False,
-            "filter": {"must": [{"key": "active", "match": {"value": True}}]},
+            "filter": {"must": must},
         }
         url = f"{self._qdrant}/collections/{NOMAD_COLLECTION}/points/search"
         result = call_json(url, payload, KB_TIMEOUT_SEC).get("result")
@@ -91,11 +112,15 @@ class NomadKB:
         snippets = [_snippet(h) for h in result[:MAX_CANDIDATES] if isinstance(h, dict)]
         hits = _keep_hits(clean, snippets)
         if self._library is not None:
-            hits = merge(clean, hits, self._library.search(clean, vector))
-            direct = self._library.direct(clean)  # first, so a small window still holds the right article
+            hits = merge(clean, hits, _in_lane(lane, self._library.search(clean, vector)))
+            direct = _in_lane(lane, self._library.direct(clean))  # first, so a small window holds the right article
             found = {h["path"] for h in direct}
             hits = direct + [h for h in hits if h.get("path") not in found]
         return _dedupe(hits, k)
+
+
+def _in_lane(lane: str, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [h for h in hits if lanes.book_allowed(lane, f"{h.get('path', '')} {h.get('source', '')}")]
 
 
 def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
