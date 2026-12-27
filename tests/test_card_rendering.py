@@ -30,6 +30,9 @@ def _draw(texts: list[str]) -> list[str]:
 def test_every_card_numbers_its_steps_in_one_list() -> None:
     cards = fieldcare._every_card()
     for card, page in zip(cards, _draw([fieldcare.show(c) for c in cards]), strict=True):
+        if card.gentle:  # a talk, not a list of steps
+            assert "<ol>" not in page and page.count("<p>") >= len(card.steps), card.title
+            continue
         assert page.count("<ol>") == 1, card.title
         outside = page.partition("<ol>")[2].rpartition("</ol>")[0]
         assert outside.count("<li>") - outside.count("<ul>") >= len(card.steps), card.title

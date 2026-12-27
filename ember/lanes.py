@@ -1,22 +1,31 @@
 """The home screen's six lanes, and whether a message sounds urgent.
 
-A lane the user picks narrows which books are searched and which cards can come up. Without one, everything is
-searched and Ember only says which lane the question looks like. Urgent cards come up in every lane.
+A lane gives its own books a head start in the search. It hides nothing: not a checked card, and not a good page in
+some other book. Without a picked lane, Ember works out which one the question looks like, from what it means
+(lane_meaning.json, learned by scripts/train_lanes.py) or else from a few words, and gives that one a smaller start.
 """
 
 from __future__ import annotations
 
+import json
+import math
 import re
-from collections.abc import Callable
+import threading
+from collections import OrderedDict
+from functools import lru_cache
+from pathlib import Path
 
-from ember import fieldcare
+from ember import alarm, fieldcare
+from ember.alarm import Meaning
 
 LANES: dict[str, str] = {
     "food": "Food and water", "health": "Health", "shelter": "Shelter and power",
     "repair": "Repair and tools", "coding": "Coding and tech", "lookup": "Look it up",
 }
 
-# Which books a lane searches, by the file name of the book (or the web address of one outside the index).
+LEARNED = (*LANES, "none")  # "none" is small talk, pets, sums, letters: nothing a lane is about
+
+# Which books are a lane's own, by the file name of the book (or the web address of one outside the index).
 _BOOKS: dict[str, str] = {
     "food": r"cooking|usda|food[-_]prep|food_prep|canning|forag|hunting|trapping|garden|water|seed|compost|edible"
             r"|recipe|shrimp|chili",
@@ -29,7 +38,7 @@ _BOOKS: dict[str, str] = {
     "lookup": r"wikipedia|gutenberg|gotquestions|appropedia",
 }
 
-# Which lanes each card belongs to. A card not listed here is urgent and comes up in every lane.
+# Which lane each everyday card belongs to, the likeliest first. A card not listed here is for an emergency.
 _CARD_LANES: dict[str, tuple[str, ...]] = {
     "dehydration from diarrhea or vomiting": ("health", "food"),
     "infected wound": ("health",), "tooth abscess": ("health",), "broken bone": ("health",),
@@ -42,23 +51,8 @@ _CARD_LANES: dict[str, tuple[str, ...]] = {
     "removing a through-hole chip": ("repair", "coding"), "soldering": ("repair", "coding"),
 }
 
-# Emergencies, including ones Ember has no card for. It is better to show the button once too often.
-_URGENT = re.compile(
-    r"\b(bleeding (badly|heavily|a lot|won'?t stop)|(cut|stabbed|shot) (my|him|her)self|stabbed|been shot|got shot"
-    r"|(not|isn'?t|stopped|trouble|hard time|can'?t) breath\w*|no pulse|cpr"
-    r"|chok(es|ed|ing)(?! (lever|cable|plate|valve))"
-    r"|unconscious|passed out|unresponsive|won'?t wake|knocked out|collaps(ed|ing)"
-    r"|burn(ed|t) (my|his|her|their)|(is|are|am) on fire|electrocut\w*|drown\w*"
-    r"|poison(ed|ing)(?! ivy| oak)|swallowed|overdos\w*|seizure|convulsi\w*|heart attack|chest pain|anaphyla\w*"
-    r"|snake ?bit\w*|broke (my|his|her|their) (neck|back|leg|arm)|head injury|hit (my|his|her|their) head"
-    r"|help me|emergency|call 911|intruder|breaking in)\b", re.IGNORECASE)
-# The same words about engines, computers and crafts.
-_NOT_URGENT = re.compile(
-    r"\b(bleed\w*|chok\w*)\b.{0,30}\b(brakes?|radiator|carb\w*|engine|clutch|injectors?|coolant)\b"
-    r"|\b(brakes?|radiator|carb\w*|engine|clutch|mower|chainsaw)\b.{0,30}\b(bleed\w*|chok\w*)\b"
-    r"|\b(emergency (brake|fund|preparedness|kit|plan)|food poisoning (risk|prevent\w*)|burn(ed|t) (a )?(cd|dvd))\b",
-    re.IGNORECASE)
-_EVERY_LANE = frozenset(("lookup",))  # looking something up keeps every checked card: it beats the model's memory
+# How much better a passage from another book must be to come before one from the lane's own books.
+PICKED, GUESSED = 0.03, 0.02
 
 _GUESS: dict[str, str] = {
     "food": r"\b(water|cook\w*|food|canning|preserv\w*|garden\w*|plant\w*|seeds?|hunt\w*|fish\w*|forag\w*|recipe"
@@ -85,24 +79,53 @@ def book_allowed(lane: str, name: str) -> bool:
     return pattern is None or bool(re.search(pattern, name or "", re.IGNORECASE))
 
 
-def card_allowed(title: str, lane: str) -> bool:
-    if not lane or lane in _EVERY_LANE:
-        return True
-    lanes = _CARD_LANES.get(title)
-    return lanes is None or lane in lanes
-
-
 def card_urgent(title: str) -> bool:
     return title not in _CARD_LANES
 
 
-def urgent(text: str, find: Callable[[str], fieldcare.Card | None] = fieldcare.find) -> bool:
-    """Whether a message sounds like someone is hurt or in danger right now."""
-    flat = " ".join((text or "").replace("\u2019", "'").split())[:2_000]
-    card = find(flat)
-    if card is not None and card_urgent(card.title):
+def urgent(text: str) -> bool:
+    """Whether a message sounds like someone is hurt or in danger right now. Better once too often than not at all."""
+    if alarm.heard(text) is not None:
         return True
-    return bool(_URGENT.search(_NOT_URGENT.sub(" ", flat)))
+    card = fieldcare.find(text)
+    return card is not None and card_urgent(card.title) and not alarm.only_asking(text)
+
+
+SURE = 0.6
+MAX_KEPT = 512
+_LOOKS: OrderedDict[str, str] = OrderedDict()  # message -> the lane it means, "" for none or unsure
+_LOOKS_LOCK = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _learned() -> dict[str, Meaning]:
+    found = json.loads((Path(__file__).resolve().parent / "lane_meaning.json").read_text(encoding="utf-8"))
+    return {lane: Meaning(tuple(float(v) for v in found[lane]["weights"]), float(found[lane]["bias"]))
+            for lane in LEARNED}
+
+
+def chances(scores: dict[str, float]) -> dict[str, float]:
+    """How likely each lane is, all together 1."""
+    most = max(scores.values())
+    parts = {lane: math.exp(score - most) for lane, score in scores.items()}
+    total = sum(parts.values())
+    return {lane: part / total for lane, part in parts.items()}
+
+
+def closest(vector: list[float], model: dict[str, Meaning]) -> str:
+    """The lane a message means, or "" when it is about none of them or it is not clear which."""
+    odds = chances({lane: alarm.meaning_score(vector, part) for lane, part in model.items()})
+    best = max(odds, key=lambda lane: odds[lane])
+    return clean(best) if odds[best] >= SURE else ""
+
+
+def note_meaning(text: str, vector: list[float]) -> None:
+    """Keep which lane a message means, for guess()."""
+    lane = closest(vector, _learned())
+    with _LOOKS_LOCK:
+        _LOOKS[alarm.flat(text)] = lane
+        while len(_LOOKS) > MAX_KEPT:
+            _LOOKS.popitem(last=False)
 
 
 def guess(text: str) -> str:
@@ -110,11 +133,15 @@ def guess(text: str) -> str:
     flat = " ".join((text or "").split())[:2_000]
     card = fieldcare.find(flat)
     if card is not None:
-        return _CARD_LANES.get(card.title, ("health",))[0] if card.title != _ARMED else ""
+        return "" if card.title in _NO_LANE else _CARD_LANES.get(card.title, ("health",))[0]
+    with _LOOKS_LOCK:
+        looks = _LOOKS.get(alarm.flat(text))
+    if looks is not None:
+        return looks
     scores = {lane: len(re.findall(pattern, flat, re.IGNORECASE)) for lane, pattern in _GUESS.items()}
     best = max(scores, key=lambda lane: scores[lane])
     tied = sum(1 for score in scores.values() if score == scores[best])
     return best if scores[best] and tied == 1 else ""
 
 
-_ARMED = "armed or threatening people at your place"
+_NO_LANE = frozenset((alarm.ARMED, alarm.SUPPORT, alarm.FIRE, alarm.GAS))

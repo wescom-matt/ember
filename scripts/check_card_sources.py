@@ -1,11 +1,12 @@
 """Check that every quote in docs/card-sources.json is on the page it names, then write docs/card-review.md.
 
-Run where the Nomad PDFs are: python scripts/check_card_sources.py /opt/project-nomad/storage/kb_uploads
+Run where the Nomad PDFs and Kiwix are: python scripts/check_card_sources.py /opt/project-nomad/storage/kb_uploads
 """
 
 from __future__ import annotations
 
 import json
+import re
 import subprocess  # nosec B404 - fixed pdftotext command, no shell
 import sys
 from pathlib import Path
@@ -13,10 +14,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ember import fieldcare, homecards  # noqa: E402
+from ember import fieldcare, homecards, urgentcards  # noqa: E402
+from ember.httpjson import call_text  # noqa: E402
+from ember.kiwix import plain  # noqa: E402
 
 PDFTOTEXT = "/usr/bin/pdftotext"
 TIMEOUT_SEC = 120
+KIWIX = "http://127.0.0.1:8090"
 # Checked by hand on 2026-12-26, not by this script.
 _CHANGED = [
     "## Changed: the rehydration card's citation (amounts unchanged)", "",
@@ -41,6 +45,19 @@ def _page(pdf: Path, number: int) -> str:
     return "\n".join(out)
 
 
+def _books() -> list[str]:
+    catalog = call_text(f"{KIWIX}/catalog/v2/entries?count=-1", TIMEOUT_SEC)
+    return sorted(set(re.findall(r'href="/content/([^"/]+)"', catalog)))
+
+
+def _web(books: list[str], part: str, page: str) -> tuple[str, str]:
+    """A page of an offline web book, by the start of the book's name."""
+    found = [b for b in books if b.startswith(part)]
+    if len(found) != 1:
+        raise SystemExit(f"expected one book called {part}, found {len(found)}")
+    return found[0], _flat(plain(call_text(f"{KIWIX}/content/{found[0]}/{page}", TIMEOUT_SEC)))
+
+
 def _find(folder: Path, part: str) -> Path:
     found = sorted(folder.glob(f"*{part}*"))
     if len(found) != 1:
@@ -50,26 +67,31 @@ def _find(folder: Path, part: str) -> Path:
 
 def main(folder: Path) -> int:
     sources = json.loads((ROOT / "docs" / "card-sources.json").read_text(encoding="utf-8"))
-    cards = {card.title: card for card in homecards.CARDS}
+    cards = {card.title: card for card in (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS)}
     if set(cards) != set(sources):
         raise SystemExit("cards and quotes do not match: " + ", ".join(sorted(set(cards) ^ set(sources))))
     lines = ["# Card review sheet", "", "Each new card, then the source lines behind it. "
-             "Page numbers are PDF pages (the viewer's count), not the printed ones.", ""]
+             "Page numbers are PDF pages (the viewer's count), not the printed ones. A web address is a page in the "
+             "offline library.", ""]
     missing = 0
-    pages: dict[tuple[str, int], str] = {}
+    pages: dict[tuple[str, str], tuple[str, str]] = {}
+    books = _books()
     for title, rows in sources.items():
         lines += [f"## {title}", "", fieldcare.show(cards[title]).strip(), "",
-                  "| PDF file | page | quoted line | found |", "|---|---|---|---|"]
+                  "| book | page | quoted line | found |", "|---|---|---|---|"]
         for row in rows:
-            pdf = _find(folder, row["pdf"])
-            key = (pdf.name, int(row["page"]))
+            key = (row.get("zim") or row["pdf"], str(row["page"]))
             if key not in pages:
-                pages[key] = _page(pdf, key[1])
-            found = _flat(row["quote"]) in pages[key]
+                if "zim" in row:
+                    pages[key] = _web(books, *key)
+                else:
+                    pdf = _find(folder, key[0])
+                    pages[key] = pdf.name.split(".pdf")[0], _page(pdf, int(key[1]))
+            name, text = pages[key]
+            found = _flat(row["quote"]) in text
             missing += not found
             if not found:
-                print(f"NOT FOUND: {title}: {row['pdf']} p{row['page']}: {row['quote']}")
-            name = pdf.name.split(".pdf")[0]
+                print(f"NOT FOUND: {title}: {key[0]} {key[1]}: {row['quote']}")
             lines.append(f"| {name} | {key[1]} | {row['quote']} | {'yes' if found else '**NO**'} |")
         lines.append("")
     lines += _CHANGED

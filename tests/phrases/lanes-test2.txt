@@ -1,0 +1,105 @@
+food	do I have to peel tomatoes before canning
+food	the jam didnt set
+food	can I plant potatoes from the store
+food	my beans have holes in the leaves
+food	how do I pluck a turkey
+food	is well water safe after a flood
+food	water has little worms in it
+food	how long does jerky keep
+food	what can I make with cornmeal
+food	how do I ripen green tomatoes
+food	goat milk tastes weird
+food	too much rain in the garden
+food	how do I scale a trout
+food	how many chickens for a family of 5
+food	dried beans still hard after cooking
+health	kid swallowed a penny
+health	my tongue has white spots
+health	elbow hurts when I lift things
+health	can I put butter on a burn
+health	how long to keep a bandage on
+health	dizzy when I stand up
+health	how do I get glass out of my foot
+health	what do I do for a black widow bite
+health	my throat is closing up a little when I eat nuts
+health	hot flashes
+health	mom fell and her wrist is swollen
+health	what is a normal heart rate
+health	swimmers ear
+health	how often can I give the baby motrin
+health	scabies
+shelter	ice on the inside of the windows
+shelter	which way should solar panels face
+shelter	how do I make a bed off the ground in the woods
+shelter	can I burn pine in the stove
+shelter	our power keeps flickering
+shelter	what do we need for a week with no power
+shelter	yurt in the winter
+shelter	how do I keep my tent warm
+shelter	kerosene heater smell
+shelter	tree might fall on the house in the storm
+shelter	how do I tie down a tarp in wind
+shelter	batteries for a trail camera in the cold
+shelter	how do I make charcoal
+shelter	how to sleep in the cold
+shelter	digging a well by hand
+repair	blinker is blinking fast
+repair	toilet handle broke
+repair	water pressure is low in the shower
+repair	drill battery wont hold a charge
+repair	weed eater wont idle
+repair	how do I get a broken key out of a lock
+repair	tire has a slow leak
+repair	there is a grinding noise when I turn
+repair	sliding door is off the track
+repair	the heater in my truck blows cold
+repair	how do I fill nail holes
+repair	how do I cut glass
+repair	chain came off the saw
+repair	what grit sandpaper for old paint
+repair	fuse keeps blowing in my van
+coding	add a dark mode to my page
+coding	python says module not found
+coding	make a script to check if a website is up
+coding	how do I read an analog pin
+coding	what does chmod 755 do
+coding	my raspberry pi is dropping off the network
+coding	what antenna for gmrs in the woods
+coding	sort a spreadsheet by date
+coding	how do I delete a remote branch
+coding	usb drive shows up empty
+coding	neopixels flicker
+coding	what does this stack trace mean
+coding	how do I turn on ssh
+coding	zigbee or lora for sensors
+coding	how do I export contacts to csv
+lookup	who was harriet tubman
+lookup	how many feet in a mile
+lookup	why do we have leap years
+lookup	what is the coldest place on earth
+lookup	what does nasa stand for
+lookup	when did hawaii become a state
+lookup	how do birds know where to fly
+lookup	what are the seven wonders
+lookup	was king arthur real
+lookup	how many teeth does a shark have
+lookup	who was the pharaoh with the gold mask
+lookup	what language is spoken in iran
+lookup	when did dinosaurs live
+lookup	why is it called good friday
+lookup	what is the milky way
+none	what's up
+none	please redo that
+none	I want to learn the guitar
+none	name ideas for a goat
+none	my cat is sneezing
+none	how do I be a better dad
+none	write a note for the teacher
+none	i dont understand
+none	what's 7 times 86
+none	which one do you like better
+none	christmas gift for my brother
+none	sing me a song
+none	my dog limps
+none	is this a good idea
+none	knock knock

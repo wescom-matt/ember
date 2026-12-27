@@ -1,0 +1,733 @@
+food	how long do i boil water to make it safe
+food	is rainwater ok to drink
+food	how do I purify water from a pond
+food	how much water should we store per person
+food	water tastes like chlorine
+food	our well went dry
+food	how do I clean out a water tank
+food	what kills germs in water
+food	can I drink water from the water heater
+food	how do I shock a well
+food	what can I cook with just canned stuff
+food	recipe for biscuits from scratch
+food	how do i cook dry beans faster
+food	my sauce is too salty
+food	how do I thicken gravy
+food	how long do hard boiled eggs last
+food	does honey go bad
+food	is it ok to eat bread with a little mold on it
+food	how do I know if meat went bad
+food	leftover rice how long
+food	how do i can salsa
+food	do I need a pressure canner for green beans
+food	jar lids didnt seal
+food	how do I pickle eggs
+food	how do I make sauerkraut
+food	ferment smells funny is it ok
+food	how to dry apples
+food	how to make yogurt at home
+food	making cheese with store milk
+food	how do I render fat
+food	what do I need to make bread with no yeast
+food	how do I bake without an oven
+food	cooking over a campfire
+food	how long to smoke a brisket
+food	how do I butcher a chicken
+food	how to field dress a deer
+food	how do I gut a fish
+food	how do I set a snare
+food	best bait for catfish
+food	what berries are safe to eat
+food	can you eat cattails
+food	wild onions how to tell
+food	what plants can I eat in the woods
+food	how do I grow potatoes in a bucket
+food	how far apart do I plant corn
+food	when do I start seeds inside
+food	how often should I water tomatoes
+food	what's eating my cabbage
+food	how do i get rid of aphids
+food	squash bugs everywhere
+food	how do I start a compost pile
+food	is my soil any good
+food	how do I save seeds from peppers
+food	what to plant in the fall
+food	how do I prune an apple tree
+food	raised bed what dirt do I use
+food	my hens stopped laying
+food	what do I feed chickens in winter
+food	how do I keep goats
+food	how do I start with bees
+food	how many calories do we need a day
+food	food that keeps for years
+food	how do I store flour so bugs dont get in it
+food	how do I store rice long term
+food	bugs in my flour
+food	how do I keep food cold without a fridge
+food	is the milk still good after the power was out
+food	what's a good cheap meal for six people
+food	how do I make a stew
+food	how much salt to cure bacon
+food	how do i make vinegar
+food	how do i make butter
+food	what temperature should chicken be cooked to
+food	how do I grind wheat
+food	can I use old beans that are hard
+food	how do i keep mice out of the pantry
+food	hydroponic lettuce at home
+food	my cucumber plants are wilting
+food	what fertilizer for blueberries
+food	how do I make maple syrup
+food	what can I use instead of eggs in a cake
+food	how do I season a cast iron pan
+food	how do I sterilize jars
+food	how do I clean a water bottle that smells
+food	hunting rabbits with a 22
+health	my stomach hurts
+health	I have a headache that wont go away
+health	how do I get a fever down
+health	my son has diarrhea what should he drink
+health	throwing up all night
+health	what helps with nausea
+health	sore throat for a week
+health	my ear hurts
+health	cough with green stuff
+health	how do I clean a cut
+health	when do stitches come out
+health	is this cut infected its red and warm
+health	how do I treat a burn from the stove
+health	sunburn is blistering
+health	how do I wrap a sprained ankle
+health	my knee swells when I walk
+health	my shoulder clicks and hurts
+health	what is good for arthritis
+health	toothache with no dentist
+health	lost a filling
+health	my gums bleed
+health	bee sting swelling
+health	spider bite getting bigger
+health	how do I check for ticks
+health	what is lyme disease like
+health	itchy red bumps on my legs
+health	how do I get rid of lice
+health	athletes foot wont go away
+health	what helps eczema
+health	how much benadryl for an adult
+health	how much tylenol can I give a 4 year old
+health	can I use expired antibiotics
+health	what antibiotic for a tooth infection
+health	fish antibiotics are they the same
+health	what is metformin for
+health	what happens if I skip my blood pressure pill
+health	my blood pressure is 160 over 100
+health	low blood sugar what to eat
+health	signs of diabetes
+health	how do I take a pulse
+health	how do I use a tourniquet
+health	how do I do cpr
+health	what should be in a first aid kit
+health	how do I make a splint
+health	how do I make oral rehydration drink
+health	how do I know if im dehydrated
+health	how do I avoid heat stroke
+health	how do I warm up frozen fingers
+health	how far along is she if the last period was in june
+health	what helps morning sickness
+health	what happens during labor
+health	how do I bathe a newborn
+health	baby is teething
+health	diaper rash
+health	my kid wet the bed
+health	my child has pink eye
+health	is it a cold or allergies
+health	do I have covid
+health	how long is someone contagious
+health	what shots do I need
+health	when was my last tetanus shot supposed to be
+health	I feel anxious all the time
+health	how do I deal with panic attacks
+health	I feel down lately
+health	my grandpa keeps forgetting things
+health	how do I turn someone who cant get out of bed
+health	bed sores
+health	constipated for days
+health	hemorrhoids what helps
+health	kidney stone pain
+health	burning when I pee
+health	yeast infection
+health	heavy period
+health	stiff neck
+health	muscle cramps after working
+health	why am I tired all the time
+health	how do I lower my cholesterol
+health	is this mole something to worry about
+health	what herbs help with sleep
+health	does aloe help burns
+health	how do I quit smoking
+health	chapped hands cracking
+health	nose bleeds a lot in winter
+health	how do I sterilize a needle
+health	how do I boil bandages
+shelter	how do i insulate a shed
+shelter	how do I heat a tent
+shelter	best way to build a fire
+shelter	how do i keep a fire going all night
+shelter	how do I light a fire with no matches
+shelter	what wood burns the longest
+shelter	how much firewood do I need for the winter
+shelter	is it safe to run a propane heater inside
+shelter	how do I vent a wood stove
+shelter	creosote in the chimney
+shelter	house is freezing
+shelter	keep one room warm
+shelter	plastic over the windows does it help
+shelter	how do I keep the basement dry
+shelter	water coming in the basement
+shelter	roof is leaking in the rain
+shelter	how do I put a tarp on a roof
+shelter	how do I board up windows
+shelter	tornado warning where do we go
+shelter	what do I do in an earthquake
+shelter	how do I get ready for a blizzard
+shelter	wildfire is near should we leave
+shelter	flood is coming what do we take
+shelter	stuck in the snow in my car
+shelter	how do I build a snow cave
+shelter	how do I make a shelter in the woods
+shelter	where should I pitch a tent
+shelter	how do I hang a tarp between trees
+shelter	how do I tie a bowline
+shelter	good knots to know
+shelter	what sleeping bag for 20 degrees
+shelter	how to stay dry camping in the rain
+shelter	how do I use a compass
+shelter	how do I read a topo map
+shelter	lost in the woods what do I do
+shelter	how do I signal for help
+shelter	how do I keep bears out of camp
+shelter	what boots for snow
+shelter	how many amp hours do I need
+shelter	how do I size a solar system
+shelter	battery bank drains overnight
+shelter	inverter keeps beeping
+shelter	charge controller settings for agm
+shelter	how do I wire solar panels in series
+shelter	should I tilt my solar panels in winter
+shelter	can I charge a car battery with a solar panel
+shelter	how do I test a deep cycle battery
+shelter	how long will my battery last running a cpap
+shelter	generator wont start
+shelter	how do I hook a generator to the house
+shelter	how far from the house should a generator be
+shelter	how long does gas keep in a can
+shelter	how do I ground a generator
+shelter	how do I make a candle
+shelter	lights with no power
+shelter	how do I make a lamp with vegetable oil
+shelter	how do I cook in a power outage
+shelter	how do i keep the fridge cold with no power
+shelter	how do I build a small cabin
+shelter	how do I mix concrete for a post
+shelter	straw bale house worth it
+shelter	how do I build with cob
+shelter	wind turbine for a house
+shelter	how do I make power from a creek
+shelter	how do I make biogas
+shelter	how do I build an outhouse
+shelter	composting toilet how does it work
+shelter	where do I put waste when the toilet doesnt work
+shelter	how do I build a greenhouse
+shelter	how do I hang a hammock
+shelter	mold in the bathroom
+shelter	how thick should attic insulation be
+shelter	heat pump in cold weather
+shelter	how do I bank a fire
+shelter	how to dress for the cold
+shelter	what do I pack for a three day hike
+shelter	breaker keeps tripping in the house
+shelter	emergency kit list
+shelter	how do we stay in touch in a disaster
+repair	car wont start
+repair	check engine light is on
+repair	battery light came on while driving
+repair	engine overheats in traffic
+repair	how do I change the oil
+repair	how do I change brake pads
+repair	brakes feel spongy
+repair	steering wheel shakes at 60
+repair	car pulls to the right
+repair	how do I replace a headlight
+repair	how do I jump start a car
+repair	how do I patch a tire
+repair	power steering is whining
+repair	how do I replace a serpentine belt
+repair	alternator or battery how do I tell
+repair	what torque for the head bolts
+repair	how do I gap spark plugs
+repair	white smoke from the exhaust
+repair	truck burns oil
+repair	clutch is slipping
+repair	atv wont stay running
+repair	chainsaw wont start
+repair	how do I sharpen a chainsaw
+repair	lawn mower wont start after winter
+repair	pull cord is stuck
+repair	how do I clean a carburetor
+repair	how do I sharpen a knife
+repair	how do I sharpen drill bits
+repair	how do I sharpen mower blades
+repair	rusty bolt wont come loose
+repair	broke a bolt off in the block
+repair	how do I tap a hole
+repair	how do I weld two pipes
+repair	what welding rod for cast iron
+repair	how do I braze
+repair	how do I bend sheet metal
+repair	dripping faucet
+repair	pipe burst under the sink
+repair	how do I shut the water off
+repair	toilet wont flush
+repair	shower drain is slow
+repair	how do I replace a water heater element
+repair	no hot water
+repair	garbage disposal hums
+repair	dishwasher leaks
+repair	fridge isnt cooling
+repair	oven wont heat
+repair	microwave sparks
+repair	washer shakes on spin
+repair	furnace wont kick on
+repair	how do I replace a light switch
+repair	outlet stopped working
+repair	how do I hang a door
+repair	squeaky floor
+repair	how do I fix a hole in the wall
+repair	how do I hang a heavy shelf
+repair	how do I fix a window screen
+repair	broken window glass how do I replace it
+repair	how do I sand a table
+repair	what finish for a cutting board
+repair	wood split how do I glue it
+repair	how do I cut a dovetail
+repair	how do I build a workbench
+repair	what saw blade for plywood
+repair	wobbly chair
+repair	zipper is stuck
+repair	how do I sew a button on
+repair	how do I patch jeans
+repair	bike chain keeps falling off
+repair	how do I true a wheel
+repair	phone wont charge
+repair	laptop is overheating
+repair	how do I replace a laptop battery
+repair	printer jams
+repair	tv has no picture but sound works
+repair	how do I use a multimeter
+repair	how do I find a short in the wiring of a truck
+repair	well pump keeps cycling
+repair	pump lost its prime
+repair	hydraulic cylinder leaks
+repair	tractor wont lift
+repair	how do I grease a bearing
+repair	how do I paint a car panel
+repair	how do I get rust off tools
+repair	how do i clean a gun
+repair	what size wrench for a half inch bolt
+coding	how do I install python
+coding	whats wrong with my code
+coding	fix this error in my script
+coding	index out of range
+coding	how do I read a file in python
+coding	how do I loop over a dictionary
+coding	write a script that renames photos by date
+coding	make me a calculator app
+coding	how do I make a website
+coding	html table with borders
+coding	javascript button click doesnt work
+coding	how do I sort a list of objects
+coding	what does async mean
+coding	explain recursion
+coding	how do I write a unit test
+coding	how do I make a git branch
+coding	git push rejected
+coding	how do I use docker compose
+coding	permission denied when I run a script
+coding	how do I kill a process
+coding	how do I see disk space in linux
+coding	how do I mount a usb drive
+coding	how do I copy files over ssh
+coding	bash if statement
+coding	how do I use grep
+coding	systemd service wont start
+coding	apt says broken packages
+coding	how do I partition a drive
+coding	windows wont boot
+coding	computer is slow
+coding	how do I reset windows password
+coding	how do I set up a vpn
+coding	internet is down but wifi is connected
+coding	whats my ip address
+coding	how do I set up a home server
+coding	how do I block ads on the network
+coding	port forwarding on my router
+coding	how do I join two tables in sql
+coding	excel formula to add a column
+coding	how do I make a spreadsheet that totals by month
+coding	blink an led with arduino
+coding	arduino wont upload
+coding	how do I power an esp32 from a battery
+coding	how do I read a temperature sensor
+coding	i2c device not found
+coding	what resistor for an led
+coding	how do I wire a relay
+coding	mosfet gets hot
+coding	how do I read a capacitor code
+coding	how does a transistor work
+coding	op amp circuit for a microphone
+coding	pwm motor speed control
+coding	what pins on the raspberry pi are ground
+coding	raspberry pi wont boot
+coding	how do I make a pcb
+coding	lora range with a small antenna
+coding	meshtastic nodes dont see each other
+coding	how do I build a dipole
+coding	antenna for 2 meters
+coding	how do I get my ham license
+coding	what channel do truckers use
+coding	gmrs or frs
+coding	how do I talk on a repeater
+coding	what is a ctcss tone
+coding	cb radio has static
+coding	how do I listen to shortwave
+coding	how do I program a radio with chirp
+coding	what bands work at night
+coding	coax loss at 450 mhz
+coding	how do I run a local ai model
+coding	how do i make a chatbot
+coding	what is an api
+coding	how do I parse json
+coding	how do I encrypt a folder
+coding	how do I make a strong password
+coding	3d printer nozzle clogged
+coding	my print wont stick to the bed
+coding	how do I write a makefile
+coding	compile error undefined reference
+coding	pointer vs reference in c++
+coding	how do I schedule a task on linux
+coding	program that tracks our supplies
+lookup	who was abraham lincoln
+lookup	who is the king of england
+lookup	who discovered america
+lookup	who built the pyramids
+lookup	who was cleopatra
+lookup	who fought in the war of 1812
+lookup	what caused world war 1
+lookup	what was the cold war
+lookup	what was the gold rush
+lookup	what happened in 1776
+lookup	what happened to the dinosaurs
+lookup	what is the largest country
+lookup	what is the smallest state
+lookup	what is the population of texas
+lookup	what is the capital of australia
+lookup	what is gravity
+lookup	what is a black hole
+lookup	what is dna
+lookup	what is photosynthesis
+lookup	what is inflation
+lookup	what is communism
+lookup	what is the bill of rights
+lookup	what does the second amendment say
+lookup	how does congress work
+lookup	how does a law get passed
+lookup	how do planes fly
+lookup	how do volcanoes form
+lookup	how do tides work
+lookup	how deep is the ocean
+lookup	how hot is the sun
+lookup	how big is alaska
+lookup	how many countries are there
+lookup	how many bones in the human body
+lookup	how long did the vietnam war last
+lookup	how far is it to mars
+lookup	when was the moon landing
+lookup	when was rome founded
+lookup	when did slavery end
+lookup	when is the next leap year
+lookup	where is the grand canyon
+lookup	where is timbuktu
+lookup	where did the vikings come from
+lookup	why do leaves change color
+lookup	why is the ocean salty
+lookup	why do cats purr
+lookup	why did japan attack pearl harbor
+lookup	what do whales eat
+lookup	what animal is the fastest
+lookup	how long do elephants live
+lookup	what is the tallest building
+lookup	who won the world series in 1986
+lookup	who invented the light bulb
+lookup	who wrote romeo and juliet
+lookup	what is the bible about
+lookup	what religion is most common in india
+lookup	what is the meaning of the word sanguine
+lookup	where does the word salary come from
+lookup	history of the railroad
+lookup	history of ireland
+lookup	tell me about nikola tesla
+lookup	tell me about ancient greece
+lookup	tell me about the oregon trail
+lookup	what do people eat in japan
+lookup	what is the difference between a crocodile and an alligator
+lookup	what is the difference between weather and climate
+lookup	planets in order
+lookup	list of presidents
+lookup	state capitals
+lookup	what is the speed of sound
+lookup	what is the periodic table
+lookup	who was the first woman in space
+lookup	what are the northern lights
+lookup	what was the silk road
+lookup	what currency does sweden use
+lookup	how old was mozart when he died
+lookup	what is the great wall of china
+lookup	what is a haiku
+lookup	facts about owls
+none	hi
+none	hello there
+none	hey ember
+none	thank you
+none	ok
+none	yes please
+none	no not that one
+none	go on
+none	tell me more
+none	what do you mean
+none	explain that again
+none	say it in fewer words
+none	that didnt work
+none	try again
+none	are you sure
+none	how are you
+none	who are you
+none	what model are you
+none	how do I use this
+none	test
+none	tell me a story
+none	tell me something funny
+none	write a poem about snow
+none	write a song for my wife
+none	write a thank you note to my neighbor
+none	write an email to the school about being absent
+none	help me with my resume
+none	rewrite this so it sounds nicer
+none	check my grammar
+none	summarize this
+none	translate this to german
+none	how do you say thank you in french
+none	what rhymes with orange
+none	give me ten names for a girl
+none	what should I get my husband for christmas
+none	what should we do this weekend
+none	games for a road trip
+none	how do I teach my kid to read
+none	my son hates math homework
+none	help with a math problem
+none	what is 12 times 14
+none	how many days until christmas
+none	convert 5 miles to kilometers
+none	how do I make friends
+none	how do I say sorry to my sister
+none	my neighbor is too loud
+none	I had a fight with my husband
+none	should I take the job
+none	how do I ask for a raise
+none	how do I save money
+none	how do I do my taxes
+none	how do I pick a lawyer
+none	should we move to the country
+none	I miss my dad
+none	I love this
+none	that's funny
+none	I'm so tired of this rain
+none	we are going to the lake today
+none	my daughter is graduating
+none	remind me to call mom
+none	play some music
+none	set a timer for ten minutes
+none	what time is it
+none	make a schedule for the kids
+none	chore chart
+none	how do I get my dog to stop pulling
+none	what do I feed a kitten
+none	my dog ate grass
+none	how do I potty train a puppy
+none	bird wont eat
+none	fish tank is cloudy
+none	how do I cut my dogs nails
+none	cat pees outside the litter box
+none	how do I braid hair
+none	how do I shuffle cards
+none	rules for rummy
+none	how do I play guitar chords
+none	how do I draw a horse
+none	how do I tie a tie
+none	how do I crochet a hat
+none	workout for beginners
+none	what is a good movie
+none	what should I read next
+health	get a thorn out of my foot
+health	something is stuck under my fingernail
+health	tweezers wont grab the sliver in my thumb
+health	my finger is bent wrong
+health	tape a broken toe
+health	what do I put on a scrape
+health	how do I drain a boil
+health	poison oak is spreading
+health	my lip is swollen
+health	jammed my thumb
+health	dad cut his hand on a can lid
+health	do I need to go to the doctor for this
+health	how do I get ear wax out
+health	what is a safe dose
+health	numb fingers
+health	baby has a fever
+health	black eye
+health	hives after eating shrimp
+health	how do i clean dentures
+health	leg is swollen and hot
+shelter	how to dig a hole for an outhouse
+shelter	dig a trench latrine
+shelter	stop drafts under the door
+shelter	weatherstrip the windows
+shelter	build a root cellar in a hillside
+shelter	store propane tanks safely
+shelter	where to keep gas cans
+shelter	rocket stove out of bricks
+shelter	build a cook stove from cans
+shelter	smoke comes back into the room from the fireplace
+shelter	how do I damper a wood stove
+shelter	debris hut
+shelter	build a shelter from branches
+shelter	run a fridge off an inverter
+shelter	can my inverter handle a microwave
+shelter	how do I keep a tent from blowing away
+shelter	warm the house without power
+shelter	sandbags where do I put them
+shelter	safe room for a tornado
+shelter	sun oven how do I build one
+shelter	how do I camp in the desert
+shelter	insulate under a trailer
+shelter	skirting for a mobile home
+shelter	cover a broken window for the night
+shelter	store water barrels in the cold without cracking
+repair	what does code p0301 mean
+repair	obd code p0171
+repair	scanner says p0455
+repair	abs light came on
+repair	car code reader says misfire
+repair	how do I get a stuck nut off
+repair	the screw head is stripped
+repair	table leg is loose
+repair	fix a hole in a hose
+repair	sump pump runs all the time
+repair	door hinge squeaks
+repair	window wont stay up
+repair	lock is hard to turn
+repair	how do i pick the right drill bit
+repair	what oil does my truck take
+repair	fan belt squeals
+repair	radiator hose split
+repair	trailer lights dont work
+repair	wheel bearing noise
+repair	replace the cord on a lamp
+repair	sewing machine skips stitches
+repair	vacuum belt keeps breaking
+repair	iron pipe threads leak
+repair	epoxy or jb weld
+repair	how do I hone a chisel
+coding	center text in html
+coding	css flexbox columns
+coding	change the background color of a web page
+coding	my css isnt loading
+coding	resolve conflicts in git
+coding	merge two branches
+coding	git says detached head
+coding	what is cron
+coding	run a script every night
+coding	crontab every five minutes
+coding	wifi drops every hour
+coding	slow internet on one computer
+coding	set up a mesh network
+coding	router password reset
+coding	set up a printer on the network
+coding	the program crashes when I open it
+coding	null pointer
+coding	syntax error near unexpected token
+coding	rename a bunch of files at once
+coding	find a word in all my files
+coding	make a bot
+coding	connect to a database
+coding	update ubuntu
+coding	which usb port is my arduino
+coding	esp32 deep sleep
+coding	battery level on a microcontroller
+coding	set the squelch
+coding	program channels into my radio
+coding	what does pl tone mean
+coding	how far will a handheld radio reach
+lookup	is a whale a fish
+lookup	is pluto a planet
+lookup	is a banana a berry
+lookup	why did the hindenburg burn
+lookup	how tall is the empire state building
+lookup	how high is denali
+lookup	how long is the nile
+lookup	why did rome fall
+lookup	which president was shot
+lookup	what sank the lusitania
+lookup	how many people died in the civil war
+lookup	what year did the war end
+lookup	what do owls eat
+lookup	how far is new york from london
+lookup	what is the biggest animal
+lookup	who was genghis khan
+lookup	what is a democracy
+lookup	what is an atom
+lookup	how do bees make honey
+lookup	how does electricity work
+lookup	what was prohibition
+lookup	who invented the car
+lookup	what is the oldest city
+lookup	why is the sea blue
+lookup	what is an eclipse
+none	what day is today
+none	what is the date
+none	is it monday
+none	make it shorter
+none	make this longer
+none	can you say that more simply
+none	shorter please
+none	put that in a list
+none	what is 15 percent of 80
+none	add 45 and 78
+none	what is half of 370
+none	divide 900 by 7
+none	how old am I if I was born in 1981
+none	write a letter to my son
+none	toast for a wedding
+none	ideas for a baby shower
+none	bedtime story about a bear
+none	pretend you are a pirate
+none	let me think about it
+none	never mind
+none	forget that
+none	ok that makes sense
+none	wow
+none	lol
+none	you're wrong
+none	no
+none	continue
+none	and then
+none	what about the other one
+none	can you check that

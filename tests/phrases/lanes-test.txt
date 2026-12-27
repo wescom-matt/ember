@@ -1,0 +1,175 @@
+food	how do I sanitize a pipe for drinking water
+food	is it safe to drink from a garden hose
+food	whats a good substitute for buttermilk
+food	how long is raw chicken good in the fridge
+food	when should i plant garlic
+food	my tomatoes have black spots on the bottom
+food	can you freeze eggs
+food	how many jars do I need for a bushel of peaches
+food	how to make jerky without a dehydrator
+food	what do i do with all this zucchini
+food	is this mushroom safe to eat, white with a ring
+food	how do you clean a squirrel
+food	how much bleach for 5 gallons of water
+food	the bread didnt rise
+food	power was out 6 hours is the food in the freezer ok
+food	raising meat rabbits for beginners
+food	why are the leaves on my peppers turning yellow
+food	how do I make soap out of lard
+food	best way to keep deer out of the corn
+food	how do I filter creek water
+food	simple dinner with ground beef and rice
+food	pickles came out mushy
+food	how do I smoke a ham
+food	what vegetables grow in shade
+food	can i eat dandelions
+health	my kid has a rash on his belly
+health	what can i take for heartburn
+health	how do I know if a cut needs stitches
+health	is 101 a high fever for a toddler
+health	my back went out what do I do
+health	does honey help a sore throat
+health	how long does the flu last
+health	can I take tylenol and ibuprofen together
+health	something in my eye wont come out
+health	how do I treat poison ivy
+health	what are normal blood pressure numbers
+health	my ears are ringing
+health	infected ingrown toenail
+health	how do I pull a splinter thats deep
+health	baby wont latch
+health	what causes leg cramps at night
+health	how to bring down swelling
+health	side effects of amoxicillin
+health	wife has a bladder infection and no doctor
+health	what does a concussion look like
+health	how do i check my blood sugar
+health	i cant sleep lately what helps
+health	how do you set a broken finger
+health	blister on my heel from new boots
+health	what vitamins help with scurvy
+shelter	how do I stay warm in the car overnight
+shelter	what size generator do I need for a fridge and a freezer
+shelter	how do I hook up two 12 volt batteries for 24 volts
+shelter	attic is losing heat what should I do
+shelter	how to build a lean to
+shelter	solar panel is only putting out 20 watts
+shelter	how do I start a fire with wet wood
+shelter	keep the house cool with no ac
+shelter	best knot to hang a tarp
+shelter	how do i clean a chimney
+shelter	woodstove keeps smoking up the room
+shelter	how do I get ready for a hurricane
+shelter	where should I put a carbon monoxide alarm
+shelter	how many solar panels to run a well pump
+shelter	power is out how do I keep warm
+shelter	can I run a space heater off an inverter
+shelter	how do I seal drafty windows
+shelter	how to dig a latrine
+shelter	how do I find north without a compass
+shelter	tent leaks at the seams
+shelter	what goes in a go bag
+shelter	how do I store gasoline safely
+shelter	lifepo4 vs lead acid for off grid
+shelter	how do I make a rocket stove
+shelter	how deep should a root cellar be
+repair	truck wont start just clicks
+repair	how do I change a tire
+repair	toilet keeps running
+repair	washing machine wont drain
+repair	what does a p0420 code mean
+repair	how do I bleed brakes
+repair	stripped screw how to get it out
+repair	garage door stops halfway
+repair	mower surges at idle
+repair	how do I patch drywall
+repair	how tight should lug nuts be
+repair	kitchen sink is clogged
+repair	how do I put a new handle on an axe
+repair	what bit do I use for stainless steel
+repair	my transmission slips when its cold
+repair	how do I solder copper pipe
+repair	replace the screen on my phone
+repair	dryer runs but no heat
+repair	how do I square up a table saw
+repair	best glue for oak
+repair	coolant is leaking under the engine
+repair	how do I rebuild a carburetor
+repair	door wont close it sticks at the top
+repair	what weight oil for a 2008 altima
+repair	vacuum lost suction
+coding	how do i undo my last commit
+coding	my esp32 wont connect to wifi
+coding	what does segmentation fault mean
+coding	how do I program my baofeng
+coding	docker container keeps restarting
+coding	write a python function that removes duplicates from a list
+coding	how do I ssh into my pi
+coding	why is my loop never ending
+coding	what frequency is the weather radio
+coding	how do i set up a cron job
+coding	convert this csv to json
+coding	swr is too high on my dipole
+coding	how do I flash meshtastic
+coding	css center a div
+coding	how do I find big files on ubuntu
+coding	arduino servo jitters
+coding	how do I set a static ip
+coding	what is a pull up resistor for
+coding	regex to match an email address
+coding	how do I back up a postgres database
+coding	list all files changed today in bash
+coding	what gauge antenna wire for 40 meters
+coding	make a web page with a button that counts
+coding	how do I fix a merge conflict
+coding	router keeps dropping the wifi
+lookup	who won the civil war
+lookup	what's the capital of mongolia
+lookup	how many people live in canada
+lookup	who wrote moby dick
+lookup	how tall is mount everest
+lookup	when did world war 2 end
+lookup	why is the sky blue
+lookup	what's the longest river in the world
+lookup	who invented the telephone
+lookup	how fast does light travel
+lookup	how did the roman empire fall
+lookup	what language do they speak in brazil
+lookup	how old is the earth
+lookup	who was the first president
+lookup	what does the constitution say about free speech
+lookup	where do penguins live
+lookup	how many moons does jupiter have
+lookup	what was the black plague
+lookup	tell me about the great depression
+lookup	what happened at chernobyl
+lookup	who painted the mona lisa
+lookup	why did the titanic sink
+lookup	what is buddhism
+lookup	when was the printing press invented
+lookup	is a tomato a fruit
+none	write a birthday poem for my mom
+none	what should I name my dog
+none	tell me a joke
+none	good morning
+none	thanks that worked
+none	can you make that shorter
+none	I'm bored
+none	what is 18 percent of 240
+none	help me write a letter to my landlord
+none	are you there
+none	how do I tell my boss I quit
+none	translate good night into spanish
+none	what do you think about that
+none	my dog keeps barking at night
+none	what can you do
+none	plan a birthday party for a 6 year old
+none	give me a story for the kids
+none	I had a long day
+none	what games can we play inside
+none	how do I train a puppy to sit
+none	what day is it
+none	do that again but simpler
+none	how should I split chores with my husband
+none	fix the spelling in this paragraph
+none	how do I get my cat to stop scratching the couch

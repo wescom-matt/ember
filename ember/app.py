@@ -16,6 +16,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from ember import (
     __version__,
     accounts,
+    alarm,
     auth,
     budget,
     config,
@@ -24,6 +25,7 @@ from ember import (
     followup,
     images,
     lanes,
+    meaning,
     offers,
     ollama,
     projects,
@@ -41,6 +43,7 @@ from ember.invest_db import load_flags, set_warned
 from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
 from ember.pump import begin_or_409, pump
+from ember.raw import run_raw
 from ember.routes_account import register_account_routes
 from ember.routes_chats import register_chat_extras
 from ember.routes_code import register_code_routes
@@ -118,6 +121,7 @@ class MessageIn(BaseModel):
     survival: bool = False
     host_pin: str = Field(default="auto", max_length=40)
     lane: str = Field(default="", max_length=20)  # a home screen lane, or "" for everything
+    raw: bool = False  # straight to the model: see raw.py
     images: list[ChatImageIn] = Field(default_factory=list, max_length=images.MAX_IMAGES)
     replace_from: int | None = Field(default=None, gt=0)  # try again or edit: this message and later ones go
 
@@ -265,7 +269,7 @@ def get_conversation(conv_id: int, user: User, request: Request) -> dict[str, An
     with connect(_db(request)) as conn:
         conv = _own_conversation(conn, conv_id, user["id"])
         rows = conn.execute(
-            "SELECT id, role, content, thinking, sources, model, created_at FROM messages "
+            "SELECT id, role, content, thinking, sources, model, created_at, raw, lane, guess FROM messages "
             "WHERE conversation_id = ? ORDER BY id LIMIT ?",
             (conv_id, config.MAX_MESSAGES_PER_CONVERSATION),
         ).fetchall()
@@ -370,7 +374,12 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
                 conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
         if body.replace_from is not None:
             _rewind(request, user["id"], conv_id, body.replace_from)
-        stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
+        if not body.raw:
+            meaning.listen(settings.ollama_url, gist(content))
+        if body.raw:
+            stream = _raw_turn(request, user["id"], conv_id, body, content, model, think, records, vision)
+        else:
+            stream = _start_turn(request, user, conv_id, body, content, kb, model, think, records, vision)
         home = _note_home(request, user["id"], conv_id, body, content)
     except Exception:
         GATE.release(conv_id)
@@ -382,13 +391,19 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
 
 
 def _note_home(request: Request, user_id: int, conv_id: int, body: MessageIn, content: str) -> str:
-    """Remember the lane, and whether the emergency button stays: only a message that sounds urgent keeps it."""
-    said = gist(content)
-    urgent, lane = lanes.urgent(said), lanes.clean(body.lane)
+    """Remember the lane, and whether the emergency button shows. An urgent message brings it up, and then it stays
+    until someone taps its X: "he stopped moving" is easy to miss, and so is the message after it."""
+    said, lane = gist(content), lanes.clean(body.lane)
+    urgent = not body.raw and lanes.urgent(said)
     with connect(_db(request)) as conn:
-        _own_conversation(conn, conv_id, user_id)
+        urgent = urgent or not body.raw and not _own_conversation(conn, conv_id, user_id)["sos_hidden"]
         conn.execute("UPDATE conversations SET lane = ?, sos_hidden = ? WHERE id = ?", (lane, int(not urgent), conv_id))
-    return json.dumps({"sos": urgent, "lane": lane, "guess": "" if lane else lanes.guess(said)})
+    return json.dumps({"sos": urgent, "lane": lane, "guess": _guess(body, content)})
+
+
+def _guess(body: MessageIn, content: str) -> str:
+    """The lane a question looks like, when none was picked."""
+    return "" if body.raw or lanes.clean(body.lane) else lanes.guess(gist(content))
 
 
 def _message_limit(request: Request, user_id: int, conv_id: int, body: MessageIn) -> int:
@@ -448,7 +463,7 @@ def _start_turn(
 ) -> Any:
     settings: Settings = request.app.state.settings
     pics = records or []
-    if body.investigate:
+    if body.investigate and not alarm.crisis(gist(content)):
         _require_room(request, conv_id, user["id"])
         _save_survival(request, conv_id, user["id"], body.survival)
         return start_invest(
@@ -468,12 +483,18 @@ def _start_turn(
         stored, refused, warning = _scan_secrets(request, user["id"], conv_id, content)
     user_msg_id = _store_user_turn(request, user["id"], conv_id, body, stored, model, pics)
     with connect(_db(request)) as conn:
-        card = fieldcare.lead(conn, conv_id, gist(stored), lanes.clean(body.lane))
+        support = fieldcare.support(conn, conv_id, gist(stored))
+        card = fieldcare.support_lead(conn, conv_id, gist(stored)) if support else ""
+        fresh = bool(card) and not fieldcare.told(conn, conv_id)
+    if support:
+        return _support_turn(settings, turn_of(conv_id, body, stored, model, card), fresh)
+    with connect(_db(request)) as conn:
+        card = fieldcare.lead(conn, conv_id, gist(stored))
         seen = fieldcare.seen(conn, conv_id, gist(stored))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
                 project=body.project, small_steps=body.small_steps, survival=body.survival, lane=lanes.clean(body.lane),
-                data_dir=settings.data_dir, vision=vision)
+                guess=_guess(body, stored), data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)
     events = _offer_events(settings.db_path, user["id"], conv_id, user_msg_id, stored, auto=not body.project)
@@ -486,9 +507,34 @@ def _start_turn(
     return offers.ahead(events, run_turn(settings.db_path, settings.ollama_url, kb, turn))
 
 
-def _card_alone(db_path: Any, turn: Turn) -> Any:
+def _raw_turn(
+    request: Request, user_id: int, conv_id: int, body: MessageIn, content: str, model: str, think: bool,
+    records: list[dict[str, Any]], vision: bool,
+) -> Any:
+    """Straight to the model. Investigate, Commands, Survival and the rest are off while Raw is on."""
+    settings: Settings = request.app.state.settings
+    _store_user_turn(request, user_id, conv_id, body, content, model, records)
+    return run_raw(settings.db_path, settings.ollama_url, Turn(
+        conversation_id=conv_id, model=model, kb_id="none", think=think, question=content,
+        data_dir=settings.data_dir, vision=vision))
+
+
+def turn_of(conv_id: int, body: MessageIn, stored: str, model: str, card: str) -> Turn:
+    """A turn in a talk about suicide: only what was said, and what Ember says first."""
+    return Turn(conversation_id=conv_id, model=model, kb_id="none", think=False, question=gist(stored), lead=card,
+                support=True, lane=lanes.clean(body.lane))
+
+
+def _support_turn(settings: Settings, turn: Turn, fresh: bool) -> Any:
+    """The first answer is the checked one alone. After that the model may talk, unless it is too small to trust."""
+    if fresh or ollama.too_small_to_advise(settings.ollama_url, turn.model):
+        return _card_alone(settings.db_path, turn, turn.lead or fieldcare.STAY)
+    return run_turn(settings.db_path, settings.ollama_url, None, turn)
+
+
+def _card_alone(db_path: Any, turn: Turn, text: str = "") -> Any:
     """The checked card without the model, which would only muddle it."""
-    text = f"{turn.lead}{fieldcare.CARD_ONLY}"
+    text = text or f"{turn.lead}{fieldcare.CARD_ONLY}"
     with connect(db_path) as conn:
         conn.execute(
             "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "
@@ -545,8 +591,9 @@ def _store_user_turn(
             raise HTTPException(status_code=400, detail="this chat holds too much text; start a new one")
         t = now()
         cur = conn.execute(
-            "INSERT INTO messages(conversation_id, role, content, model, created_at) VALUES (?, 'user', ?, ?, ?)",
-            (conv_id, content, model, t),
+            "INSERT INTO messages(conversation_id, role, content, model, created_at, raw, lane, guess) "
+            "VALUES (?, 'user', ?, ?, ?, ?, ?, ?)",
+            (conv_id, content, model, t, int(body.raw), lanes.clean(body.lane), _guess(body, content)),
         )
         user_msg_id = int(cur.lastrowid or 0)
         if records:
@@ -561,9 +608,9 @@ def _store_user_turn(
             title = " ".join(typed.split())[:60] or "New chat"
         conn.execute(
             "UPDATE conversations SET title = ?, model = ?, kb = ?, exec_on = ?, target_id = ?, updated_at = ?, "
-            "project = ?, small_steps = ?, survival = ?, host_pin = ? WHERE id = ?",
+            "project = ?, small_steps = ?, survival = ?, host_pin = ?, raw = ? WHERE id = ?",
             (title, model, body.kb, int(body.exec), body.target_id, t, body.project, int(body.small_steps),
-             int(body.survival), (body.host_pin or "auto")[:40], conv_id),
+             int(body.survival), (body.host_pin or "auto")[:40], int(body.raw), conv_id),
         )
     return user_msg_id
 

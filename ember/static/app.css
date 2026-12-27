@@ -388,17 +388,28 @@ body:has(#sos-bar:not(.hidden)) .toast { top: auto; bottom: 12px; }  /* a passin
 .lane-note { max-width: 780px; margin: 6px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 12px; color: var(--muted); }
 .lane-off { border: 0; background: transparent; color: var(--accent2); cursor: pointer; font-size: 12px; padding: 0; text-decoration: underline; }
 .sos-dlg { width: min(560px, 96vw); max-height: 94vh; }
-.sos-call { border: 1px solid var(--danger); border-radius: 12px; color: var(--danger); font-weight: 650; padding: 8px 12px; margin: 12px 0; text-align: center; }
+.sos-call { display: block; text-decoration: none; border: 1px solid var(--danger); border-radius: 12px; color: var(--danger); font-weight: 650; padding: 8px 12px; margin: 12px 0; text-align: center; }
 .sos-ask { font-size: 22px; font-weight: 600; line-height: 1.35; margin: 18px 0; text-align: center; }
 .sos-answers { display: flex; gap: 12px; margin-top: 16px; }
 .sos-answers .btn { flex: 1; justify-content: center; min-height: 56px; font-size: 18px; font-weight: 650; }
+.sos-few { flex-direction: column; }
+.sos-answers .btn { white-space: normal; text-align: center; }
+.sos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sos-grid .btn { min-height: 52px; font-size: 16px; line-height: 1.25; padding: 8px 10px; }
+.sos-answers a.btn { display: flex; align-items: center; text-decoration: none; }
+.sos-gentle { font-size: 17px; line-height: 1.55; margin-top: 14px; }
+.sos-save { margin: 14px 0 0; }
+.sos-save a { color: inherit; }
+.peek { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 6px 0 12px; }
+.peek .h { font-weight: 650; }
+.peek .x { white-space: pre-line; color: var(--soft); }
 .sos-count { font-size: 20px; margin: 0 0 8px; }
 .sos-step { font-size: 18px; line-height: 1.55; }
 .sos-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
 .sos-time { font-family: var(--mono); font-size: 22px; margin-left: auto; }
 .sos-time.done, .sos-chip.done { color: var(--danger); }
 .sos-running { display: flex; flex-wrap: wrap; gap: 6px; }
-.sos-chip { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--soft); }
+.sos-chip { background: transparent; font-family: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--soft); }
 .sos-chip.done { border-color: var(--danger); font-weight: 650; }
 .sos-branch { margin-top: 10px; min-height: 44px; }
 .sos-foot { display: flex; justify-content: space-between; margin-top: 16px; }
@@ -438,3 +449,12 @@ body:has(#sos-bar:not(.hidden)) .toast { top: auto; bottom: 12px; }  /* a passin
   .composer-opts .toggle, .composer .composer-opts select { min-height: 32px; padding: 2px 7px; gap: 4px; }
   .composer .composer-opts select { max-width: 7.5rem; }
 }
+
+/* raw mode, and the lines that say what Ember did */
+.composer.raw .composer-box { border-color: var(--warn); }
+.composer.raw .lanes { display: none; }
+.composer-opts .toggle:has(input:disabled), .composer-opts select:disabled { opacity: .4; cursor: default; }
+.raw-on { color: var(--warn); font-weight: 600; }
+.raw-line { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.did { margin: 0 0 10px; }
+.did > summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 8px; }

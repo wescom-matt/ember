@@ -277,7 +277,7 @@
     card.appendChild(el("p", "", which + ": " + (step.summary || "")));
     if (step.kind === "edit") {
       card.appendChild(el("p", "muted", "File: " + step.path));
-      card.appendChild(el("pre", "code-diff", step.diff || "(no change to show)"));
+      card.appendChild(window.EmberWork.diff(step.diff || "(no change to show)", "code-diff"));
     } else {
       card.appendChild(el("p", "muted", "Command"));
       card.appendChild(el("pre", "code-diff", step.command || ""));
@@ -317,6 +317,8 @@
   function renderDone() {
     var box = el("div", "");
     box.appendChild(el("p", "code-ok", "The steps are done."));
+    var did = window.EmberWork.steps(job.steps);
+    if (did) box.appendChild(did);
     var message = el("input"); message.id = "code-message"; message.type = "text"; message.maxLength = 200;
     message.value = (job.summary || "Update from Ember").slice(0, 200);
     box.appendChild(labeled("Message for this save", message));
@@ -338,6 +340,8 @@
   function renderCommitted() {
     var box = el("div", "");
     if (!job.error) box.appendChild(el("p", "code-ok", "Saved and sent to Jenkins."));
+    var did = window.EmberWork.steps(job.steps);
+    if (did) box.appendChild(did);
     box.appendChild(button("Start another change", function () { job = null; editing = false; return load(); }, "big primary"));
     return box;
   }

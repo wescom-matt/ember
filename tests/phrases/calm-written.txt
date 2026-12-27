@@ -1,0 +1,537 @@
+What's the weather forecast for tomorrow afternoon?
+My wife's birthday party is this weekend.
+Can I set reminders for the kids' soccer games?
+My son is coming home for a visit next week.
+Can you play some of my son's favorite music?
+I need to book a babysitter for next Friday night.
+How can I check the school's holiday schedule?
+My wife and I are planning a weekend getaway.
+Can you look up the opening hours for our local pool?
+My son's school play is this Friday night.
+Do you have any suggestions for family-friendly movies?
+Can I order pizza for dinner tonight?
+My wife is making her famous lasagna for dinner.
+How can I book a table at our favorite restaurant?
+My son has a math test on Monday.
+Can you remind me of our family's schedule for the week?
+My wife's mom is coming over for dinner on Thursday.
+Can you set an alarm for 6am tomorrow morning?
+I need a veggie burger recipe for my son he loves.
+What's the best way to cook perfect chicken breast for my wife?
+I just can't seem to make scrambled eggs right, help!
+My son wants me to make homemade pizza tonight, can you help?
+I'm making a big pot of chili for the weekend, any tips?
+Can you give me a simple dessert recipe for 4 people?
+My wife loves banana bread, do you have a recipe?
+How do I make the fluffiest dinner rolls ever, any secrets?
+I need a fast and easy dinner recipe for weeknights.
+Can you suggest a good salad recipe for a summer BBQ?
+My son's birthday party is this weekend, need a cake recipe.
+I just cooked a bunch of pork chops and they're all burnt.
+Can you help me with a simple pasta sauce recipe?
+My wife's favorite dessert is cheesecake, can you make one?
+I need a good recipe for roasted vegetables, any ideas?
+I'm trying to lose weight, do you have a healthy breakfast recipe?
+Can you give me a recipe for chicken and rice that's not boring?
+I'm looking for a good dessert to make with my kids tonight.
+My wife loves spinach and artichoke dip, can you make a recipe?
+I just made a cake and it's all lopsided, any tips?
+Can you help me with a recipe for chicken quesadillas?
+I'm making a big batch of soup and need some extra flavor.
+Can you suggest a good coffee cake recipe for breakfast?
+My son's friend came over and ate all my pizza.
+Can you water my plants for me today, plez?
+I need to get more mulch for the garden.
+How often should I fertilize my flowers?
+Can you remind my son to mow the lawn?
+My wife wants to know if the garden is done.
+Can you send a reminder for the yard sale?
+Do I need to trim the bushes this week?
+Can you help me find a new rake?
+I need to collect more leaves for compost.
+How long do flowers take to bloom in spring?
+Can you send a text to my son about the lawn?
+My wife wants to know when the garden is finished.
+Can you water the plants for me tomorrow too?
+Do I need to buy new gloves for yard work?
+Can you send a reminder for our next garden meeting?
+How do I get rid of weeds in the garden?
+Can you show me how to use a tiller?
+Can I leave the sprinklers on for a few days?
+Can you send a reminder for my son's birthday party?
+Hey, what's the deal with my truck's engine light coming on always?
+Can you check the oil level for me?
+Does my son need the air filter changed now?
+He asked me to check the brake pads today.
+Is it normal for the windshield washer reservoir to run out?
+My wife wants to know if the tires are balanced.
+Can you send me a link to a fix guide?
+Is it safe to drive my truck at this low tire pressure?
+He said he thinks it's just a loose belt.
+Can you help me find a local mechanic near me?
+Do I need a new alternator or just a new battery?
+My wife is worried about the transmission noise.
+Can you tell me if my son should get the timing belt replaced?
+Is the fuel cap on tight?
+Can you send me a reminder to check the battery?
+Does my son need to change the oil soon?
+My wife asked me to check the spark plugs.
+Can you help me find a cheap part for the brake pads?
+My sink is leaking, can you fix it today?
+Wife wants me to get it sorted ASAP
+My son loves watching DIY videos on you
+Can you help me find a good plumber?
+I've got a leaky faucet, can you show me?
+He's always trying to help with DIY
+I need to rewire my old lamp post
+Can you give me some tips for that?
+The roof looks like it's going to leak soon
+Can you give me an estimate for a fix?
+My wife is always nagging me to do it
+Can you just show me how to fix?
+I've got a new shower head, but no hot water
+Can you tell me why that's happening?
+I need to run some wire for my TV
+Can you show me how to do that?
+Can you add a switch to my hallway?
+I don't know how to do that part
+My son loves helping with the electrical
+Can you just show him how it works?
+The roof's got some missing tiles
+Can you tell me how to fix that?
+I'm not sure if I should do it myself
+Can you give me some advice on that?
+My wife says I should just get a pro
+Can you recommend someone?
+Can we get some more space in the coop for new chickens please?
+He's so excited to feed the dog every morning.
+I love watching our cat sleep in the sunbeams.
+Did we need to vaccinate the goats this season again?
+She's the one who does all the cleaning up after pets.
+Can you set a reminder to give the chickens treats?
+Our dog loves going on walks with him.
+Can you show me how to care for our cat?
+He's been wanting a new ball for the dog.
+The chickens need more water every day please.
+My wife says we should get more fencing for the yard.
+Can you send me info on chicken health issues?
+He's learning about responsible pet ownership in school.
+Can you remind me when the cat's vet appointment is?
+We should get a dog bed for him.
+Can we schedule a visit for our cow's check-up?
+She's really good at making sure the pets are healthy.
+I just got back from hunting with my son and we had a great time.
+Does anyone know what kind of rifle would be best for small game hunting?
+My wife loves fishing more than I do, I'm the hunter.
+What's the best type of bait for trout fishing?
+My son wants a new gun for his 16th birthday.
+Does anyone have a good recipe for deer stew?
+I went out fishing with my friend last weekend.
+My wife caught a huge fish yesterday, it was 20 inches long.
+How do I calibrate my rifle for accuracy?
+My son is learning how to hunt with me this season.
+Can you show me how to tie a good knot for fishing?
+I love the feel of being out in the woods with my son.
+My wife says I'm the best hunter in the family.
+How much does a good fishing rod weigh?
+What's the best way to store a rifle in a gun safe?
+My son can't wait to go on a fishing trip with me.
+How do I fix my laptop when it gets slow?
+Can you update my phone's operating system to latest version?
+Can you show me how to use a code editor like Visual Studio?
+Is there any free antivirus software you recomend?
+My son is trying to learn coding on his own.
+What is the best way to make a backup of my computer?
+Can you send me a link to a good password manager?
+How do I delete a duplicate file on my phone?
+My wife is having trouble with her email password reset.
+Can you explain the difference between HTTP and HTTPS?
+What is the best browser for a home computer?
+Can you show me how to use a spreadsheet program like Excel?
+How do I make my phone's camera better?
+Can you provide me with a simple coding tutorial for beginners?
+Can you connect my smart home devices to my network?
+How do I optimize my computer's performance?
+Can you show me how to use a code editor like Sublime Text?
+Can you help me find a good online course on web development?
+Can you send me a reminder to update my phone's software?
+Can you show me how to use a project management tool like Trello?
+I have a mild cold, whats the best meds to take.
+need to loose some weight, any diet tips?
+feeling quite sore on my back, should i take painkillers?
+my son is playing too much, how much screen time is too much?
+can you help me set a reminder for dinner tonight?
+my wife is always on my case about eating more veggies.
+do you have any tips for managing allergies?
+I'm having trouble sleeping, any suggestions for a bedtime routine?
+what's the deal with gluten, is it really that bad?
+my back hurts when I lift things, is that normal?
+my son is always bugging me for tech updates.
+can you help me set up a new tablet for my son?
+my wife and I have different diets, how can we compromise?
+I'm feeling pretty sluggish, any tips for a morning boost?
+can you set up a daily routine for me to follow?
+do you have any favorite foods that are good for my wife?
+I need to get my back in shape, any workout tips?
+can you help me set reminders for when my wife needs to take meds?
+need more firewood for the weekend camping trip
+where can i get a cheaper generator?
+wife want to know when we can have heat
+what's the best type of firewood for wood stove
+how much space do we need for the camper?
+son asking when we can go camping
+he loves the woods and the critters
+can i charge my phone outside the camper?
+is it safe to use a portable heater?
+do we need to get a special permit?
+how much does a portable heater cost?
+can you turn on the tv on sunday
+what's the best way to store firewood
+can you remind me to pick up firewood
+wife wants me to check the generator
+son is helping me with the camping setup
+what's the generator's battery life like
+can you make a list of firewood brands
+can you set a reminder for saturday's firewood pickup
+work is killing me, cant get anything done today
+my boss is breathing down my neck
+why wont my coffee maker work today
+can u turn off the fan in my room
+he always wakes me up at 6am
+my wife loves it when i make her breakfast
+my son is so annoying when im on call
+can u play some relaxing music for me
+i need help with this math problem
+shes always so quiet when i need someone to talk to
+why is the weather so hot today
+can u play some cricket match highlights for me
+i just had the worst day ever
+my neighbor is being really loud tonight
+can u change my thermostat settings
+hes always making a mess in the house
+i wish u had a more intuitive interface
+can u remind me when my taxes are due
+my wife says i need to organize my life
+Can you help me with my history homework tonight?
+I need info on the American Revolution.
+What's the diff between ww1 and ww2?
+Can you play a movie about ww2 with subtitles?
+My son is stuck on his math homework too.
+Can you make me a to-do list for tomorrow?
+Who is the main guy in that war movie?
+My wife wants to know about the water treatment process.
+Can you find a documentary on the history of medicine?
+What's the difference between a hospital and a clinic?
+Can you help me find a reliable source on war crimes?
+I need a summary of the book "All the Light We Cannot See".
+Can you play some soothing music for my son?
+Can you explain the concept of anesthesia in simple terms?
+My wife wants to know about the benefits of a healthy diet.
+Can you help me with my English homework too?
+Can you play a movie about a war hero?
+Can you find a book on the history of medicine for me?
+Can you help me make a budget for my son's college fund?
+Can you make a reminder for me to call my mom?
+Learn first aid basics for family members like my wife and son
+What are some basic wound cleaning techniques?
+Should I take a first aid course online?
+Can you send me some free first aid books?
+How do I treat a sprained ankle?
+What's the best way to stop bleeding?
+How do I check a person's pulse?
+Should I have a first aid kit ready
+What's the importance of CPR training?
+How do I treat a burn
+Can you show me a video on treating a wound
+Can I take a first aid course in person
+What's the difference between a splint and a sling?
+How do I know if someone's choking
+Can I use hydrogen peroxide to clean wounds
+What are some common household hazards for kids
+How do I create a family emergency plan
+What's the best way to prepare for a power outage
+Can you remind me whats my sons birthday on?
+I need to check whats in his toy box
+Doesnt he have to do his homework tonight?
+Can you set reminder for his science project?
+How can I remind my wife of our kids dinner tonight?
+Can you set a reminder for my sons football practice?
+Can you give me a list of toys my son has?
+Can we set a budget for my son's birthday party?
+How much does he love playing with Legos?
+Can you check whats in the fridge for dinner?
+Can my son help with cleaning his room tonight?
+Can you play some kids songs with me?
+Can you remind my wife of our kids dentist appointment?
+Can you make a to do list for my wife?
+Can you give me a list of things I need to do tomorrow?
+Can you remind me when my sons school is closed tomorrow?
+Can you play some videos of puppies with me?
+Can my son have a video call with his grandma tonight?
+Just got a paper cut, my son will be mad at me.
+Why is the internet always so slow today?
+I spilled coffee on my shirt this morning.
+Did you turn on the dishwasher?
+Why cant my wife understand my jokes?
+I just tripped on my own feet again.
+Can you tell me the weather for today?
+My son's favorite toy is missing.
+My phone's battery died on me.
+Can I turn off the air con now?
+I dropped my keys down the drain.
+Can you play some music for me?
+Why is the WiFi not working?
+My wife made me dinner again.
+Can you show me the recipe?
+I just got a nasty headache.
+Can you remind me of my appt?
+My son drew a picture on my wall.
+Can I get a weather update?
+did i leave my keys again?
+she wants us to get tacos
+he has a huge test friday
+are we overbooks on wednesday?
+i hope mom calls sooner
+dont forget the grocery list she wrote
+its that time he acts up at school
+did you check the thermostat setting yet?
+wanna order pizza later tonight
+she says she missed her friend from work
+just remembered i left the lights on
+he needs a new bike for winter
+is it too early to start dinner prep?
+dont worry about anything right now
+i hope she feels better soon
+what time does he leave tomorrow morning?
+did i text him already or forgot?
+what recipes do i need for tonight?
+help me cook something quick please.
+i think the soup is ruined today.
+my wife said make pasta over there.
+don't forget to boil the water now.
+son wants chocolate cake can we bake it?
+she put salt in all my dishes wrong.
+he says broccoli is gross but maybe okay.
+how do i fix this burnt pan again?
+need a vegetarian dinner idea plz.
+my phone keeps interrupting while cooking silly.
+is there a simple bread recipe for us?
+forgot what day it is today actually.
+son spilled milk everywhere now panic please help.
+she says the chicken is done so eat.
+can't find butter where in the fridge is it.
+help me clean up this mess with sauce.
+what ingredients do i need for soup tonight.
+can u help weed out the back?
+my wife likes those flowers blooming.
+son spilled milk on the patio.
+he needs the fence fixed please.
+did i miss a trash day?
+she said the hedge looks tall.
+help me water the veggies ok?
+looks like its raining hard today.
+forgot to put out the recycling bin.
+can u make the swing seat squeaky?
+he is planting tomatoes again this week.
+my wife says grass needs mowing more.
+did i move that bird feeder wrong?
+son said he hates all that dirt.
+help me push that heavy lawnmower.
+she wants those pumpkins on the porch.
+maybe u can clean the garage gate?
+can you check why my wife hates driving that truck anymore?
+hey, did he fix the tractor or did i just imagine it?
+where is the manual for this weird thing in my garage?
+my son says the engine makes a sound like a baby crying
+i think she forgot to add oil but i'm not sure though
+can we try starting up again now that everyone looks away?
+why does my husband keep touching the wrong panel every time?
+the dashboard light is blinking but nobody knows why exactly
+maybe she spilled something on the fuel pump last night huh?
+i don't know how to operate this thing without crying today
+did i accidentally disconnect the battery when my kid was bored?
+can you tell me where the spark plugs are in the back?
+my wife says we should just replace everything but it's too costly
+he tried restarting but nothing happened so i am freaking out slightly
+i hope the oil filter isn't clogged because that is scary
+can you find instructions for fixing a leak on the side window?
+fix the toilet leaks again please?
+hmm why isnt the drain draining now?
+my son dropped a hammer in pipe
+can you fix this leaky roof patch
+i cant find my wife keys near socket
+he tried turning on tap water wont turn
+dang forgot to mention i broke wire
+can you help my wife change faucet color
+roof looks bad after yesterday storm rain
+my son almost fell while hammering wire
+why is the light flickering so much?
+she said the radiator pipes are freezing
+i need someone to fix this roof hole
+hey cant figure out where the power goes
+he dropped a wrench into the basement
+hey did you see my dog barking at the chicken coop?
+my cat ate something from the pig pen again so annoying!
+where is she hen and why isn't laying eggs right now?
+i forgot to feed my chickens again oops sorry bot help me
+why does the goose look like it wants to jump out of the pond?
+can you tell her cow about how the baby girl is growing up?
+he sheep are running away from that loud noise in the barn!
+did he just give me milk for my wife or did she do it?
+my dog thinks all those pigs are his best friends silly him
+why can't my cat fit through the small gap in the fence again?
+is that duck swimming too close to my daughter playing in the lake?
+he told me today that we need more food for the livestock herd
+my wife says the chickens are making so much noise all morning on purpose?
+oh no did the baby goats eat the garden vegetables by mistake?
+can you check if she cat is hunting mice near the new puppy spot?
+hey why is he farmer feeding those cows when they look so hungry today?
+i hope my dog doesn't try to befriend any of those farm animals again please?
+why do they say hunting is so hard for a beginner?
+did i lock the gun safe good before dad came over?
+can we teach leo how to fish in our backyard pond?
+she always says i shoot too close when we go out.
+what's the best bait for catfish right now near here?
+hunting season starts soon better start thinking about permits maybe.
+mom says she wants a bear but am i crazy enough?
+did you see that new rifle model she bought for me?
+my son thinks guns are cool can we watch some movies?
+why does the angler need those weird big nets again?
+i forgot to check the range before i let him off.
+she keeps complaining about noise from my shotgun at night.
+is it legal to take that trout in this new park yet?
+my dad says only the strongest get the meat back home.
+can we practice shooting indoors with these blanks he likes?
+why do people say you should never trust a stranger hunter?
+did you leave the cap on the ammo box good lord no?
+she wants to try fishing for bass next weekend instead of me?
+hey computer why does my phone keep dying
+i forgot how to code again mom says its silly
+does google know my wife is looking at my screen
+my son asks why he can't play games forever
+did she already save that file we talked about
+the wifi keeps cutting off and i am so tired
+can you help me fix her hair tie or something
+i think my computer understands more than she thinks it does
+why did he leave the laptop on charger overnight
+does anyone know how to code a real app this year
+my phone vibration is too loud but she prefers quiet
+did she already delete that photo of us in japan
+can you make his drawing into a video automatically please
+i think i finally cracked her password guess what it was
+the screen is blurry when we watch movies together
+he tried to code a robot today but made it walk backwards
+guys im feeling kinda chilly again
+my back hurts so bad tonight
+did we really skip lunch today?
+im going to bed early for real
+he seems tired but wont sleep
+she asked where the vitamins are
+maybe we should eat something light
+my son coughs when he runs
+just need a warm bath right now
+is it okay to skip work today
+she took my medication this time
+i think ill watch a movie first
+he really did not want to move
+need help with that new laptop
+sleeping is hard without caffeine
+did you hear from her again?
+my wife wants us to go out
+ill try to feel better tomorrow
+hey u make sure the fire doesnt spread too much please
+i forgot where i left my camping gear last night
+can you check if the generator is charging properly for me?
+moms cooking outside needs more help with that stove thingy
+my son said he wants to start a bonfire soon u know
+she left her keys inside the truck by accident this morning
+u think your batteries are strong enough for winter nights?
+i need instructions on how to build a shelter quickly
+where can i find some dry wood near the campsite easily?
+he asked if we should turn up the heating right away
+can u read me the weather forecast for tomorrow morning pls
+i think my tent pole broke during last nights wind storm
+does it know how to clean a dirty gas burner quickly?
+shes asking about the best apps for finding new hikers nearby
+u remind me again why i bought this useless generator thing
+my wife says the heating is cold today its freezing out here
+he wants to roast marshmallows but there is no fire wood left
+can u tell me if the car battery might fail soon tomorrow?
+why is the weather killing me today??
+my back hurts so much it kills me
+can u turn on a fan? its killing me
+wife says my work is killing her now too
+my kid keeps asking why it killing us all
+she says the heat is killing me inside
+he works at that job that kills souls
+its raining outside like god is dying slow
+neighbors are loud and it feels like death
+why is this screen so hot killing me??
+cant find my keys they seem to be dead
+she says the coffee smell is killing us all
+he works 14 hours a day and its fatal
+why does this laptop get so warm killing me??
+its so quiet my brain feels like it died
+wife says our arguments feel like death for me
+can u play some music to stop it killing me?
+hey where is my math homework?
+mommy did history on the tv again
+can you show me about ww2 movies
+my son's test is tomorrow how do i fix that?
+did she get the right medicine for her pain?
+i need to write an essay about crime
+wondering if he likes war movies or not
+wife wants help with chemistry please
+just wondering what happened in france history lesson
+can we watch some spy movies tonight
+my daughter has a hard time studying
+what is the capital of spain for homework?
+did i type that right on the screen
+wtf why does this math problem make no sense
+mom asked me to read about germ warfare
+can you suggest a cool crime movie please
+he's always forgeting his history facts so annoying
+hey i want to learn basic first aid
+my wife says we need disaster prep stuff
+does anyone know where i can find kits?
+he keeps saying the news looks scary lately
+i'm not in danger but just thinking about it
+can you teach me how to tie a knot?
+she asked if we should buy emergency water now
+nothing is wrong with us today just curious
+my son is 10 so keep it simple okay?
+typos sorry i don't read the screen well
+what's the best way to hide important papers?
+i'll make a list later no rush at all
+can you remind me again how to stop bleeding?
+my husband thinks we need a radiation suit lol
+just checking in case something weird happens soon
+she wants to know about fire safety tips today
+hey where are my kids school books?
+did i leave toys in the living room again?
+mommy can you help me with son's drawing?
+he finished his homework finally thanks for asking!
+why did wife leave birthday cake on counter?
+she said she forgot but didn't really mean it right?
+oh no he spilled juice on new shirt today!
+can you start washing that before he goes back to school?
+i think she broke my favorite mug while playing with son.
+help me find all those broken toys under the sofa.
+did i text mom about his first day of kindergarten yet?
+she asked about son lunch and i haven't replied.
+um can you play music for birthday party tonight?
+please remind us to feed him dinner before bedtime.
+omg i cut my finger again lol
+my cup broke and now water everywhere
+is that weird for me or someone else?
+help me fix this leak near the sofa
+did my son spill milk on the rug?
+hey mom is that sound coming from the kitchen
+i think i dropped my wife's keys again
+someone left their phone in my car please tell them to get it
+my shoes are stuck together can they unstick pls
+oh no she knocked over her plant today
+can you turn on a bit brighter light for me
+my cat ate something weird pls scan the bag
+is this thing broken or did i just break it myself
+sorry im being annoying about these tiny problems

@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.17.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.18.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -58,7 +58,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 | Qdrant (in Nomad) | Library search index, `nomad_knowledge_base`, about 3.6 million passages | `127.0.0.1:6333` |
 | Kiwix (in Nomad) | The library server. Ember searches the books that Qdrant has not indexed through it | `127.0.0.1:8090` |
 | Ollama 0.40.14 (in Nomad) | Runs the AI models | `127.0.0.1:11434` |
-| Models | `qwen3.5-9b-4k` (default, can use tools), `qwen3.5-9b-8k` (bigger memory, slower on full turns; section 14), `llama3.2-4k`, `llama3.2-1b-4k`, `nomic-embed-text:v1.5` (search). "4k" models are the base models with a smaller memory window so they fit the 4 GB T1000 card. | |
+| Models | `qwen3.5:4b` (default since 0.18: more than twice as fast), `qwen3.5-9b-4k` (slower, plans code jobs), `qwen3.5-9b-8k` (bigger memory, slower on full turns; section 14), `llama3.2-4k`, `llama3.2-1b-4k`, `nomic-embed-text:v1.5` (search). "4k" models are the base models with a smaller memory window so they fit the 4 GB T1000 card. | |
 | nomad-search | Library search command, also used by Goose | `nomad-search "question"` |
 | Goose 1.59.1 | Terminal AI agent, asks before every action | `goose`, `goose-lw "task"` |
 | Open Interpreter 0.4.3 | Code agent, asks before running code | `ai-interp` |
@@ -190,7 +190,7 @@ Ember never installs anything on other computers by itself. Their tools come fro
 
 ## 6. Running commands safely
 
-When Command running is on, plain chat can use the local P1 and any enabled saved SSH computer. Ask in ordinary words (“check disk usage on the P1”, “log into Mint and check its logs”). The host pill shows Auto or the pinned computer. Tick **Commands** only if you want the old target dropdown. The model must support tools; the default `qwen3.5-9b-4k` does.
+When Command running is on, plain chat can use the local P1 and any enabled saved SSH computer. Ask in ordinary words (“check disk usage on the P1”, “log into Mint and check its logs”). The host pill shows Auto or the pinned computer. Tick **Commands** only if you want the old target dropdown. The model must support tools; the default `qwen3.5:4b` does.
 
 - **Safe commands** (read-only, like `ls`, `cat`, `journalctl`, `systemctl status`) run straight away.
 - **Risky commands** show a card with the host, the exact command, and the reason, then wait for **Approve**, **Edit / Run edited**, or **Deny**. Risky includes:
@@ -348,7 +348,7 @@ Set these once. An admin can set them in **Code → Project folder and models**.
 |---|---|---|
 | Folder of projects | A folder whose immediate subfolders are git checkouts, for example `/home/matt/repos` | `EMBER_REPOS_ROOT` |
 | Git remote | The remote name that pushes to the Mint CI server, where Jenkins builds. Usually `origin` | `EMBER_GIT_REMOTE` |
-| Planner model | The model that writes the plan. Default is the chat model, `qwen3.5-9b-4k` | `EMBER_PLANNER_MODEL` |
+| Planner model | The model that writes the plan. `qwen3.5-9b-4k` in the shipped settings; the default chat model when it is not set | `EMBER_PLANNER_MODEL` |
 | Worker model | The small model that fills in each step. Default `llama3.2-4k`. Pick `qwen2.5-coder:7b` from the list if it is installed | `EMBER_WORKER_MODEL` |
 
 How to use it:
@@ -810,3 +810,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.15.4 | A new question is no longer pulled back to the chat's first subject, and Ember's own notes are cut from replies. Llama models: file requests no longer get lost in the edit tool, Ember asks for the text and prepares the file for approval itself, and code is shown in the chat unless a place to save it is named. Disk answers skip drives that exist only in memory. New checks under a reply: made-up books and links, eating after days without food, and a misread question. |
 | 0.16.0 | Ember searches the whole Nomad library: books missing from the Qdrant index through Kiwix, and 117 PDF books through its own index. Checked field cards for 12 emergencies and shop cards for five workshop jobs appear before the model writes. More and longer passages reach the model, ranked by the job asked about. The model picker has a second line saying what each model is good for. |
 | 0.17.0 | The Survival button covers medicine, water, food, shelter, repair, making things and dealing with people. A refusal is asked once more, then the library answers. Real dangers are named once. Checked cards for birth, a dislocated shoulder and threatening people. The first question of a chat no longer gets computer rules just for saying "it". |
+| 0.18.0 | A new home screen: one question box, six lanes and a small Emergency button. The button leads to checked steps in two to four taps, with timers, and comes back by itself when a message sounds like trouble. Checked cards for choking, stroke, heart attack, seizure, poisoning, overdose, electric shock, head injury, fire, gas, carbon monoxide, trouble breathing and someone who won't wake. Despair gets the 988 line and a kind talk. A copy of the emergency steps can be saved to a phone. The closest library passage shows while the model works. A lane puts its own books first and hides none, and Ember works out the lane of a typed question by itself. Under each answer a line says what was read, and changed files fold into one line that opens to every change. **Raw** sends a chat straight to the model with nothing of Ember's in between. `qwen3.5:4b` is the default model. |

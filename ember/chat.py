@@ -49,7 +49,9 @@ class Turn:
     vision: bool = False
     lead: str = ""  # what Ember says itself before the model starts (a field card)
     card_seen: str = ""  # shown earlier in this chat
-    lane: str = ""  # the home screen lane the user picked; "" searches everything
+    support: bool = False  # a talk about suicide: no library, no commands, no second try at a refusal
+    lane: str = ""  # the home screen lane the user picked
+    guess: str = ""  # or else the one the question looks like
 
 
 def history(conn: sqlite3.Connection, conversation_id: int) -> list[dict[str, Any]]:
@@ -112,14 +114,14 @@ def kb_query_for(db_path: Any, turn: Turn) -> str | None:
 
 
 def _retrieve(
-    kb: KnowledgeBase | None, question: str | None, lane: str = ""
+    kb: KnowledgeBase | None, question: str | None, lane: str = "", guess: str = ""
 ) -> tuple[list[dict[str, Any]], str | None, str]:
     """Return (hits, context, error). Errors degrade to a model-only answer."""
     if kb is None or not question:
         return [], None, ""
     try:
-        if lane and isinstance(kb, NomadKB):  # the other libraries are already about one thing
-            hits = kb.search(question, DEFAULT_TOP_K, lane)
+        if (lane or guess) and isinstance(kb, NomadKB):  # the other libraries are already about one thing
+            hits = kb.search(question, DEFAULT_TOP_K, lane, guess)
         else:
             hits = kb.search(question, DEFAULT_TOP_K)
     except (RuntimeError, ValueError) as exc:
@@ -168,6 +170,8 @@ def _safety_check(
     db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]], messages: list[dict[str, Any]]
 ) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
+    if turn.support:
+        return
     with connect(db_path) as conn:
         asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
     wide = turn.survival and not survival.against_people(asked)
@@ -189,8 +193,9 @@ def _prepare_turn(
     query = kb_query_for(db_path, turn) if kb is not None else None
     if kb is not None and query:
         events.append(_event("status", text=f"Searching {kb.label}…"))
-    hits, context, kb_error = _retrieve(kb, query, turn.lane)
-    context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
+    hits, context, kb_error = _retrieve(kb, query, turn.lane, turn.guess)
+    context = (fieldcare.support_context() if turn.support
+               else fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen))
     if kb_error:
         events.append(_event("notice", text=kb_error))
     if kb is not None:

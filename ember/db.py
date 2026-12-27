@@ -403,6 +403,10 @@ ADDED_COLUMNS = (
     ("conversations", "deleted_at", "INTEGER NOT NULL DEFAULT 0"),
     ("conversations", "lane", "TEXT NOT NULL DEFAULT ''"),
     ("conversations", "sos_hidden", "INTEGER NOT NULL DEFAULT 1"),
+    ("conversations", "raw", "INTEGER NOT NULL DEFAULT 0"),
+    ("messages", "raw", "INTEGER NOT NULL DEFAULT 0"),  # went straight to the model, or came straight back
+    ("messages", "lane", "TEXT NOT NULL DEFAULT ''"),  # whose books came first for this question
+    ("messages", "guess", "TEXT NOT NULL DEFAULT ''"),  # the same, when Ember worked the lane out itself
 )
 
 

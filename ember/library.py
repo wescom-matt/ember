@@ -145,8 +145,12 @@ def merge(question: str, first: list[dict[str, Any]], more: list[dict[str, Any]]
     most = overlap(terms, " ".join(terms)) or 1.0
     for item in (*first, *more):
         item["text"] = tidy(str(item.get("text") or ""))
-    ranked = sorted([*first, *more], key=lambda i: _other_situation(question, i) - (
-        float(i.get("score") or 0.0) + WORD_WEIGHT * overlap(terms, f"{i.get('title')} {i.get('text')}") / most))
+
+    def worth(item: dict[str, Any]) -> float:
+        shared = overlap(terms, f"{item.get('title')} {item.get('text')}") / most
+        return float(item.get("score") or 0.0) + float(item.get("lift") or 0.0) + WORD_WEIGHT * shared
+
+    ranked = sorted([*first, *more], key=lambda i: _other_situation(question, i) - worth(i))
     seen: dict[str, int] = {}
     out = []
     for item in ranked:

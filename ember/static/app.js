@@ -5,6 +5,7 @@
   var MD = window.EmberMD;
   var RENDER_MS = 120;
   var MAX_STREAM_EVENTS = 200000;
+  var PEEK_CHARS = 420;
   var SEND_GAP_MS = 400;
   var TOAST_MS = 8000;
   var BUSY_POLL_MS = 800;
@@ -319,11 +320,12 @@
     var box = $("messages");
     box.textContent = "";
     $("empty").classList.toggle("hidden", d.messages.length > 0);
-    var actions = d.actions || [], offers = d.offers || [], asked = 0;
+    var actions = d.actions || [], offers = d.offers || [], asked = 0, how = null;
     d.messages.forEach(function (m) {
       if (m.role === "user") {
         addUser(m.content, m.images, d.conversation.id);
         asked = m.id;
+        how = m;
         var mine = actions.filter(function (x) { return x.after_message_id === m.id; });
         if (mine.length) {
           var holder = el("div", "msg assistant");
@@ -332,7 +334,7 @@
         }
       } else {
         var a = addAssistant();
-        finishAssistant(a, m.content, m.thinking, m.sources, m.model);
+        finishAssistant(a, m.content, m.thinking, m.sources, m.model, how);
         offers = offers.filter(function (o) {  // each under the reply to the message it came from
           if (o.message_id !== asked) return true;
           window.EmberRecords.place(a.extra, o);
@@ -345,6 +347,7 @@
       offers.forEach(function (o) { window.EmberRecords.place(rest, o); });
       box.appendChild(rest);
     }
+    window.EmberWork.foldAll(box);
   }
 
   function showBusyReply() {
@@ -507,7 +510,7 @@
       var d = await api("GET", "/api/conversations/" + id);
       var mine = d.messages.filter(function (m) { return m.role === "user"; });
       if (mine.length !== rows.length) throw new Error("This chat changed. Open it again, then try once more.");
-      if ($("invest-toggle").checked) await saveInvest();
+      if ($("invest-toggle").checked && !window.EmberHome.raw()) await saveInvest();
       if (done) done();
       while (row.nextSibling) row.nextSibling.remove();
       row.remove();
@@ -612,27 +615,28 @@
     a.thoughts.lastChild.textContent = text;
   }
 
-  function renderSources(a, sources) {
-    if (!sources || !sources.length) return;
-    var d = el("details", "sources");
-    d.appendChild(el("summary", "", "Sources (" + sources.length + ")"));
-    sources.forEach(function (s) {
-      var c = el("div", "src");
-      c.dataset.rank = String(s.rank);
-      c.appendChild(el("div", "h", "[" + s.rank + "] " + s.title));
-      c.appendChild(el("div", "m", s.source + (s.section && s.section !== s.title ? " · " + s.section : "") + " · score " + Number(s.score).toFixed(3)));
-      c.appendChild(el("div", "x", s.text));
-      d.appendChild(c);
-    });
-    a.extra.appendChild(d);
+  /* The best passage at once, while the model is still reading: something to go on, and to check the answer against. */
+  function peek(a) {
+    var top = a.sources[0];
+    if (!top || a.text || a.row.querySelector(".peek")) return;
+    var box = el("div", "peek"), text = String(top.text || ""), title = String(top.title || "");
+    if (title && text.indexOf(title) === 0) text = text.slice(title.length).replace(/^\s*\d*\s+/, "");
+    var cut = text.slice(0, PEEK_CHARS);
+    if (text.length > PEEK_CHARS) cut = cut.slice(0, Math.max(cut.lastIndexOf(". ") + 1, PEEK_CHARS / 2)) + " …";
+    box.appendChild(el("div", "muted small-text", "Closest match in the library. The answer follows."));
+    box.appendChild(el("div", "h", top.title));
+    box.appendChild(el("div", "x", cut));
+    box.appendChild(el("div", "muted small-text", "From " + top.source));
+    a.row.insertBefore(box, a.status);
   }
 
-  function finishAssistant(a, text, thinking, sources, model) {
+  /* how: { lane, guess, raw }, as the question was sent. */
+  function finishAssistant(a, text, thinking, sources, model, how) {
     stopThink(a);
     a.status.remove();
     setThinking(a, thinking);
     a.body.innerHTML = MD.render(text, { highlight: true });
-    renderSources(a, sources);
+    window.EmberWork.answer(a.extra, text, sources, how);
     var foot = el("div", "msg-foot");
     var copy = el("button", "", "Copy"); copy.type = "button";
     copy.addEventListener("click", function () { copyText(text, copy); });
@@ -682,7 +686,7 @@
     if (ev.type === "status") setStatus(a, ev.text, ev.busy);
     else if (ev.type === "token") { a.text += ev.t; stopThink(a); setStatus(a, ""); phase("Writing"); }
     else if (ev.type === "think") { a.think += ev.t; if (!a.thinkTimer) startThink(a); }
-    else if (ev.type === "sources") a.sources = ev.sources || [];
+    else if (ev.type === "sources") { a.sources = ev.sources || []; peek(a); }
     else if (ev.type === "notice") notice(ev.text, a.extra);
     else if (ev.type === "error") errorNotice(a.extra, ev.message, a.question);
     else if (ev.type === "redact_user") {
@@ -735,8 +739,9 @@
   }
 
   function streamReply(id, text, replaceFrom) {
-    var investOn = $("invest-toggle").checked;
-    var canRun = !investOn && !!state.caps.exec;
+    var raw = window.EmberHome.raw();
+    var investOn = !raw && $("invest-toggle").checked;
+    var canRun = !raw && !investOn && !!state.caps.exec;
     var commandsOn = canRun && $("exec-toggle").checked && !!$("target-select").value;
     var pin = $("host-pill").value || state.hostPin || "auto";
     var pics = (replaceFrom ? [] : state.pendingImages || []).slice(0, MAX_ATTACH).map(function (p) {
@@ -747,7 +752,7 @@
       exec: commandsOn, investigate: investOn, host_pin: pin,
       target_id: commandsOn ? Number($("target-select").value) : (pin !== "auto" && pin !== "0" ? Number(pin) : null),
       project: $("project-select").value, small_steps: canRun && $("steps-toggle").checked,
-      survival: $("survival-toggle").checked, lane: window.EmberHome.lane(), images: pics, replace_from: replaceFrom || null
+      survival: $("survival-toggle").checked, lane: window.EmberHome.lane(), raw: raw, images: pics, replace_from: replaceFrom || null
     }, true);
   }
 
@@ -778,7 +783,8 @@
   function endReply(a, model) {
     if (a.paused && !a.text) { a.status.remove(); a.body.remove(); }
     else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
-    else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model);
+    else finishAssistant(a, a.text || (a.think ? "" : "_(no reply)_"), a.think, a.sources, model, a.how);
+    window.EmberWork.foldAll($("messages"));
     state.abort = null;
     state.sending = false;
     setSending(false);
@@ -793,6 +799,7 @@
     var a = addAssistant();
     a.status.textContent = "Starting…";
     a.question = payload.images && payload.images.length ? "" : payload.content;
+    a.how = { lane: payload.lane, raw: payload.raw };
     state.abort = new AbortController();
     setSending(true);
     var model = $("model-select").value;
@@ -807,7 +814,7 @@
         throw apiError(d, res.status);
       }
       var home = res.headers.get("X-Ember-Home");
-      if (home) window.EmberHome.heard(JSON.parse(home));
+      if (home) { a.how.guess = JSON.parse(home).guess; window.EmberHome.heard(JSON.parse(home)); }
       await readStream(res, a);
     } catch (e) {
       if (e.status === 409) { alreadyBusy(a, e.message, payload, addedUser); return; }
@@ -848,7 +855,7 @@
     var sentFrom = draftKey(state.current);
     try {
       var id = await ensureChat();
-      if ($("invest-toggle").checked) await saveInvest();
+      if ($("invest-toggle").checked && !window.EmberHome.raw()) await saveInvest();
       input.value = ""; autosize(); clearDraft(sentFrom);
       $("empty").classList.add("hidden");
       window.EmberHome.started();
@@ -1256,6 +1263,7 @@
         else if (a.paused) { a.status.remove(); a.body.innerHTML = MD.render(a.text, { highlight: true }); }
         else finishAssistant(a, a.text || "_(no reply)_", a.think, a.sources, $("model-select").value);
       }
+      window.EmberWork.foldAll($("messages"));
       state.abort = null;
       state.sending = false;
       setSending(false);
@@ -1282,6 +1290,7 @@
   function actionCard(x) {
     var card = el("div", "act" + (x.risk === "risky" ? " risky" : ""));
     card.dataset.id = String(x.id);
+    card.action = x;
     var head = el("div", "act-head");
     head.appendChild(el("span", "act-target", x.target));
     head.appendChild(el("span", "act-cmd", x.command));
@@ -1292,12 +1301,7 @@
     if (x.diff) {
       var dd = el("details", "diff"); dd.open = x.status === "pending";
       dd.appendChild(el("summary", "", "Changes"));
-      var pre = el("pre", "diff");
-      x.diff.split("\n").forEach(function (line) {
-        var cls = line.charAt(0) === "+" && line.slice(0, 3) !== "+++" ? "d-add" : (line.charAt(0) === "-" && line.slice(0, 3) !== "---" ? "d-del" : "");
-        pre.appendChild(el("span", cls, line + "\n"));
-      });
-      dd.appendChild(pre); card.appendChild(dd);
+      dd.appendChild(window.EmberWork.diff(x.diff)); card.appendChild(dd);
     }
     if (x.risk === "risky" && x.risk_reasons && x.risk_reasons.length) card.appendChild(el("div", "act-risk", "Needs your OK: " + x.risk_reasons.join(", ")));
     if (x.status === "pending" && x.kind === "investigate") {

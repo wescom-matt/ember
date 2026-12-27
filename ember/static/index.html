@@ -172,9 +172,10 @@
           <label id="invest-wrap" class="toggle" title="Look at this computer or another one. Ember asks before every command."><input id="invest-toggle" type="checkbox"><span>Investigate</span></label>
           <select id="project-select" title="Project: loads its notes and relevant code"></select>
           <label class="toggle" title="Plan the task as tiny steps, each with a fresh small context (needs Commands)"><input id="steps-toggle" type="checkbox"><span>Small steps</span></label>
+          <label class="toggle" title="Raw: what you type goes straight to the model, and its answer comes straight back. No cards, no book search, no lanes, no safety checks. Off again in the next new chat."><input id="raw-toggle" type="checkbox"><span>Raw</span></label>
       </div>
       <div id="lane-note" class="lane-note hidden"></div>
-      <div id="lanes" class="lanes" role="group" aria-label="Narrow the search">
+      <div id="lanes" class="lanes" role="group" aria-label="Which books come first">
         <button type="button" class="lane" data-lane="food" aria-pressed="false">Food and water</button>
         <button type="button" class="lane" data-lane="health" aria-pressed="false">Health</button>
         <button type="button" class="lane" data-lane="shelter" aria-pressed="false">Shelter and power</button>
@@ -410,8 +411,16 @@
 </dialog>
 
 <dialog id="help-dlg" class="dlg">
-  <div class="dlg-head"><h3>What's new in 0.16</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <div class="dlg-head"><h3>What's new in 0.18</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
   <ul class="help-list">
+    <li><strong>Emergency button.</strong> Tap it, answer two to four questions, and get checked steps one at a time, with timers. It comes back by itself when a message sounds like trouble, and stays until you tap its ×.</li>
+    <li><strong>Steps on your phone.</strong> In the Emergency window, <em>Save these steps to this phone</em> keeps a copy that opens with no signal and with Ember switched off.</li>
+    <li><strong>More checked cards.</strong> Choking, stroke, heart attack, seizure, poison, overdose, electric shock, head injury, fire, gas, carbon monoxide, and someone who won't wake up. Also cleaning a wound, and canning tomatoes, green beans and peaches.</li>
+    <li><strong>If you are struggling.</strong> Tell Ember. It gives you the 988 crisis line first, and it keeps listening.</li>
+    <li><strong>Six lanes.</strong> Pick one under the question box to put its books first. Pick none and Ember works out the lane from your question. No book is ever hidden.</li>
+    <li><strong>Something to read right away.</strong> The closest match in the library shows while the answer is being written.</li>
+    <li><strong>What Ember did.</strong> Under each answer, one line says what it read. Tap it for the passages. When Ember changes files or runs commands, a line such as <em>Edited 3 files +20 −9</em> opens to every change.</li>
+    <li><strong>Raw.</strong> If Ember keeps reading your question wrong, tick <em>Raw</em> under the question box. What you type goes straight to the model, with no cards, books, lanes or safety checks, until you untick it or start a new chat.</li>
     <li><strong>The whole Nomad library.</strong> Ember now searches every readable English book on the Nomad, not just the indexed third: all of Wikipedia, the textbooks, the farming and trade books, and the PDF packs on medicine, water and survival.</li>
     <li><strong>Field cards.</strong> Ask about an emergency, such as bleeding, burns, snakebite or unsafe water, and checked steps appear at once, before the model writes. A few workshop jobs have one too.</li>
     <li><strong>Which model?</strong> The model list has a second line saying what each one is good for.</li>
@@ -437,10 +446,11 @@
 
 <dialog id="sos-dlg" class="dlg sos-dlg" aria-label="Emergency steps">
   <div class="dlg-head"><h3>Emergency</h3><button id="sos-close" type="button" class="btn ghost small">Close</button></div>
-  <p id="sos-call" class="sos-call">Call 911 now if any phone or radio can reach help.</p>
+  <a id="sos-call" class="sos-call" href="tel:911">Call 911 now if any phone or radio can reach help.</a>
   <div id="sos-running" class="sos-running" role="status"></div>
   <div id="sos-body" class="sos-body"></div>
   <div class="sos-foot"><button id="sos-back" type="button" class="btn">Back</button><button id="sos-again" type="button" class="btn ghost">Start over</button></div>
+  <p class="muted small-text sos-save"><a href="/api/emergency/page" download="ember-emergency-steps.html">Save these steps to this phone</a> so they open with no signal and with Ember switched off.</p>
 </dialog>
 
 <div id="toast" class="toast hidden" role="status"></div>
@@ -449,6 +459,7 @@
 <script src="/static/vendor/highlight.min.js"></script>
 <script src="/static/markdown.js"></script>
 <script src="/static/small.js"></script>
+<script src="/static/work.js"></script>
 <script src="/static/home.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/account.js"></script>

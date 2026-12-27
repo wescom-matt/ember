@@ -4,33 +4,54 @@
   var $ = function (id) { return document.getElementById(id); };
   var MAX_BACK = 100;
   var TICK_MS = 500;
+  var RING_EVERY_MS = 2500;
+  var MAX_RINGS = 120;  // five minutes
+  var KEPT = "ember-emergency";
   var ASK = "Ask Ember anything…";
   var NAMES = { food: "Food and water", health: "Health", shelter: "Shelter and power",
     repair: "Repair and tools", coding: "Coding and tech", lookup: "Look it up" };
-  var state = { lane: "", hidden: false, flow: null, trail: [], timers: {}, clock: 0 };
+  var RAW_KEEPS = ["think-toggle", "raw-toggle"];  // the only two that still do something in raw mode
+  var state = { lane: "", raw: false, hidden: false, flow: null, trail: [], timers: {}, clock: 0, audio: null, awake: null };
 
   function ui() { return window.EmberUI; }
 
   /* ---------- the button and the lanes ---------- */
   function paint(guess) {
-    $("sos-bar").classList.toggle("hidden", state.hidden);
+    $("sos-bar").classList.toggle("hidden", state.hidden || state.raw);
+    paintRaw();
     document.querySelectorAll("#lanes [data-lane]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.lane === state.lane));
     });
     var home = document.querySelector(".main").classList.contains("home");
     var note = $("lane-note");
     note.textContent = "";
-    if (state.lane && !home) {
-      note.appendChild(ui().el("span", "", "Searching: " + NAMES[state.lane]));
-      var off = ui().el("button", "lane-off", "Search everything"); off.type = "button";
+    if (state.raw) {
+      note.appendChild(ui().el("span", "raw-on", "Raw model, no Ember checks"));
+      var back = ui().el("button", "lane-off", "Turn Ember back on"); back.type = "button";
+      back.addEventListener("click", function () { setRaw(false); });
+      note.appendChild(back);
+    } else if (state.lane && !home) {
+      note.appendChild(ui().el("span", "", NAMES[state.lane] + " books first"));
+      var off = ui().el("button", "lane-off", "Turn lane off"); off.type = "button"; off.title = "Treat every book the same";
       off.addEventListener("click", function () { setLane(""); });
       note.appendChild(off);
     } else if (guess && NAMES[guess]) {
-      note.appendChild(ui().el("span", "", "Looks like: " + NAMES[guess] + " (searched everything)"));
+      note.appendChild(ui().el("span", "", "Looks like " + NAMES[guess].toLowerCase() + ", so those books come first"));
     }
     note.classList.toggle("hidden", !note.firstChild);
-    $("input").placeholder = state.lane ? "Ask about " + NAMES[state.lane].toLowerCase() + "…" : ASK;
+    $("input").placeholder = state.raw ? "Ask the model directly…" : state.lane ? "Ask about " + NAMES[state.lane].toLowerCase() + "…" : ASK;
   }
+
+  /* Raw: Ember is out of the way, so everything of Ember's is out of reach. */
+  function paintRaw() {
+    $("composer").classList.toggle("raw", state.raw);
+    $("raw-toggle").checked = state.raw;
+    document.querySelectorAll("#composer-opts input, #composer-opts select, #lanes button").forEach(function (c) {
+      if (RAW_KEEPS.indexOf(c.id) < 0) c.disabled = state.raw;
+    });
+  }
+
+  function setRaw(on) { state.raw = on; paint(); $("input").focus(); }
 
   function patch(body) {
     var id = ui().currentChat();
@@ -53,16 +74,17 @@
 
   function setHome(on) { document.querySelector(".main").classList.toggle("home", on); paint(); }
 
-  function reset() { state.lane = ""; state.hidden = false; setHome(true); }
+  function reset() { state.lane = ""; state.raw = false; state.hidden = false; setHome(true); }
 
   /* A saved chat: what it was left with. */
   function load(conv, count) {
     state.lane = NAMES[conv.lane] ? conv.lane : "";
+    state.raw = !!conv.raw;
     state.hidden = count > 0 && !!conv.sos_hidden;
     setHome(count === 0);
   }
 
-  /* The server has read the message: an urgent one brings the button back, any other puts it away. */
+  /* The server has read the message. Once one sounds urgent, the button stays until its X is tapped. */
   function heard(ev) {
     state.hidden = !ev.sos;
     state.lane = NAMES[ev.lane] ? ev.lane : "";
@@ -90,10 +112,24 @@
 
   function drawQuestion(box, node) {
     box.appendChild(ui().el("h2", "sos-ask", node.ask));
-    var row = ui().el("div", "sos-answers");
-    row.appendChild(button("Yes", "btn sos-yes", function () { go(node.yes); }));
-    row.appendChild(button("No", "btn sos-no", function () { go(node.no); }));
+    var row = ui().el("div", node.choices.length > 3 ? "sos-answers sos-grid" : "sos-answers sos-few");
+    node.choices.forEach(function (c) {
+      row.appendChild(button(c.label, "btn", function () { go(c.to); }));
+    });
     box.appendChild(row);
+  }
+
+  /* For someone in despair: the whole card at once, and one tap to a person. */
+  function drawGentle(box, card) {
+    var row = ui().el("div", "sos-answers");
+    [["Call 988", "tel:988"], ["Text 988", "sms:988"]].forEach(function (l) {
+      var a = ui().el("a", "btn primary", l[0]); a.href = l[1];
+      row.appendChild(a);
+    });
+    box.appendChild(row);
+    var body = ui().el("div", "body sos-gentle");
+    body.innerHTML = window.EmberMD.render(card.steps.join("\n\n"), {});
+    box.appendChild(body);
   }
 
   function drawCard(box, at, card) {
@@ -106,7 +142,7 @@
     (card.timers[String(at.step)] || []).forEach(function (t, i) {
       box.appendChild(timerRow(card.title + "|" + at.step + "|" + i, t));
     });
-    if (last) box.appendChild(ui().el("p", "muted small-text", "From " + card.source + ". " + card.note));
+    if (last) box.appendChild(ui().el("p", "muted small-text", ("From " + card.source + ". " + card.note).trim()));
     card.branches.forEach(function (more) {
       box.appendChild(button(more.label, "btn wide sos-branch", function () { showBranch(box, more); }));
     });
@@ -137,6 +173,7 @@
     $("sos-call").textContent = state.flow.call;
     var node = state.flow.nodes[at.key];
     if (node.ask) drawQuestion(box, node);
+    else if (node.card && node.card.gentle) drawGentle(box, node.card);
     else if (node.card) drawCard(box, at, node.card);
     else box.appendChild(ui().el("h2", "sos-ask", node.end));
     $("sos-back").disabled = state.trail.length < 2;
@@ -164,23 +201,63 @@
     row.appendChild(shown);
     row.appendChild(button(state.timers[id] ? "Reset" : "Start", "btn small", function () {
       if (state.timers[id]) delete state.timers[id];
-      else state.timers[id] = { label: spec.label, seconds: spec.seconds, kind: spec.kind, start: Date.now(), rang: false };
-      if (!state.clock) state.clock = setInterval(paintTimers, TICK_MS);
+      else startTimer(id, spec);
       draw();
     }));
     return row;
   }
 
+  function startTimer(id, spec) {
+    state.timers[id] = { label: spec.label, seconds: spec.seconds, kind: spec.kind, start: Date.now(), rings: 0, rangAt: 0 };
+    if (!state.clock) state.clock = setInterval(paintTimers, TICK_MS);
+    readySound();
+    stayAwake();
+  }
+
+  /* Phones only allow sound that a tap has started, so the speaker is opened when a timer starts. */
+  function readySound() {
+    try {
+      if (!state.audio) state.audio = new window.AudioContext();
+      if (state.audio.state === "suspended") state.audio.resume().catch(function (e) { console.warn(e); });
+    } catch (e) { console.warn(e); }
+  }
+
+  /* A locked phone stops its timers, so the screen stays on while one runs. */
+  function stayAwake() {
+    if (state.awake || !navigator.wakeLock || !state.clock || document.hidden) return;
+    navigator.wakeLock.request("screen").then(function (lock) {
+      state.awake = lock;
+      lock.addEventListener("release", function () { state.awake = null; });
+      if (!state.clock) lock.release();
+    }).catch(function (e) { console.warn(e); });
+  }
+
   function ring() {
     if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+    if (!state.audio) return;
     try {
-      var audio = new window.AudioContext(), tone = audio.createOscillator();
+      var tone = state.audio.createOscillator();
       tone.frequency.value = 880;
-      tone.connect(audio.destination);
+      tone.connect(state.audio.destination);
       tone.start();
-      tone.stop(audio.currentTime + 0.6);
-      tone.onended = function () { audio.close(); };
+      tone.stop(state.audio.currentTime + 0.6);
     } catch (e) { console.warn(e); }
+  }
+
+  /* Rings until someone taps it, for up to five minutes. */
+  function ringIfDue(t, done) {
+    if (!done || t.rings >= MAX_RINGS || Date.now() - t.rangAt < RING_EVERY_MS) return;
+    t.rings += 1;
+    t.rangAt = Date.now();
+    ring();
+  }
+
+  function chip(t, now) {
+    var ringing = now.done && t.rings < MAX_RINGS;
+    var b = button(t.label + " · " + now.text + (ringing ? " · tap to silence" : ""), "sos-chip" + (now.done ? " done" : ""),
+      function () { t.rings = MAX_RINGS; paintTimers(); });
+    b.disabled = !ringing;
+    return b;
   }
 
   function paintTimers() {
@@ -188,16 +265,31 @@
     strip.textContent = "";
     ids.forEach(function (id) {
       var t = state.timers[id], now = reading(t);
-      if (now.done && !t.rang) { t.rang = true; ring(); }
-      strip.appendChild(ui().el("span", "sos-chip" + (now.done ? " done" : ""), t.label + " · " + now.text));
+      ringIfDue(t, now.done);
+      strip.appendChild(chip(t, now));
       var shown = document.querySelector('[data-timer="' + id + '"]');
       if (shown) { shown.textContent = now.text; shown.classList.toggle("done", now.done); }
     });
-    if (!ids.length && state.clock) { clearInterval(state.clock); state.clock = 0; }
+    if (ids.length) return;
+    clearInterval(state.clock);
+    state.clock = 0;
+    if (state.awake) state.awake.release();
+  }
+
+  /* The steps are kept on this device, so a page that is open still has them when the server is gone. */
+  function kept() {
+    try { return JSON.parse(localStorage.getItem(KEPT)); } catch (e) { console.warn(e); return null; }
   }
 
   function fetchFlow() {
-    return ui().api("GET", "/api/emergency").then(function (d) { state.flow = d; }, function (e) { console.warn(e); });
+    return ui().api("GET", "/api/emergency").then(function (d) {
+      state.flow = d;
+      try { localStorage.setItem(KEPT, JSON.stringify(d)); } catch (e) { console.warn(e); }
+    }, function (e) {
+      console.warn(e);
+      var old = kept();
+      if (!state.flow && old && old.nodes && old.nodes[old.start]) state.flow = old;
+    });
   }
 
   /* Opens where it was left, so that closing it by accident loses nothing. */
@@ -211,9 +303,11 @@
   function wire() {
     $("sos-open").addEventListener("click", open);
     $("sos-x").addEventListener("click", dismiss);
+    $("raw-toggle").addEventListener("change", function () { setRaw(this.checked); });
     $("sos-back").addEventListener("click", back);
     $("sos-again").addEventListener("click", function () { if (state.flow) startOver(); });
     $("sos-close").addEventListener("click", function () { $("sos-dlg").close(); });
+    document.addEventListener("visibilitychange", stayAwake);
     document.querySelectorAll("#lanes [data-lane]").forEach(function (b) {
       b.addEventListener("click", function () { pickLane(b.dataset.lane); });
     });
@@ -221,5 +315,5 @@
 
   wire();
   window.EmberHome = { reset: reset, load: load, heard: heard, prefetch: fetchFlow, open: open,
-    lane: function () { return state.lane; }, started: function () { setHome(false); } };
+    lane: function () { return state.lane; }, raw: function () { return state.raw; }, started: function () { setHome(false); } };
 })();

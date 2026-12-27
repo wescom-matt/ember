@@ -87,40 +87,50 @@ class NomadKB:
         self._books_at = time.monotonic()
         return self._books
 
-    def search(self, query: str, top_k: int, lane: str = "") -> list[dict[str, Any]]:
-        clean = " ".join(query.split())[:MAX_QUERY_CHARS]
-        if not clean:
-            return []
-        k = max(1, min(int(top_k), MAX_TOP_K))
+    def _nearest(self, vector: list[float], limit: int, books: list[str]) -> list[dict[str, Any]]:
+        """The closest passages in the index, or in some of its books."""
         must: list[dict[str, Any]] = [{"key": "active", "match": {"value": True}}]
-        if lane:
-            books = [b for b in self._indexed() if lanes.book_allowed(lane, b.rsplit("/", 1)[-1])]
-            if books:
-                must.append({"key": "source", "match": {"any": books}})
-        vector = self._embed(clean)
-        payload = {
-            "vector": vector,
-            "limit": _fetch_limit(k),
-            "with_payload": True,
-            "with_vector": False,
-            "filter": {"must": must},
-        }
+        if books:
+            must.append({"key": "source", "match": {"any": books}})
+        payload = {"vector": vector, "limit": limit, "with_payload": True, "with_vector": False,
+                   "filter": {"must": must}}
         url = f"{self._qdrant}/collections/{NOMAD_COLLECTION}/points/search"
         result = call_json(url, payload, KB_TIMEOUT_SEC).get("result")
         if not isinstance(result, list):
             raise RuntimeError("Qdrant search returned no result list")
-        snippets = [_snippet(h) for h in result[:MAX_CANDIDATES] if isinstance(h, dict)]
-        hits = _keep_hits(clean, snippets)
+        return [_snippet(h) for h in result[:MAX_CANDIDATES] if isinstance(h, dict)]
+
+    def search(self, query: str, top_k: int, lane: str = "", guess: str = "") -> list[dict[str, Any]]:
+        """The best passages. The books of the lane that was picked, or that the question looks like, come first when
+        it is close. No book is ever left out: the best page about potatoes may be in a book about farm buildings."""
+        clean = " ".join(query.split())[:MAX_QUERY_CHARS]
+        if not clean:
+            return []
+        k = max(1, min(int(top_k), MAX_TOP_K))
+        vector = self._embed(clean)
+        found = self._nearest(vector, _fetch_limit(k), [])
+        if lane:
+            books = [b for b in self._indexed() if lanes.book_allowed(lane, b.rsplit("/", 1)[-1])]
+            found += self._nearest(vector, _fetch_limit(k), books) if books else []
+        hits = _keep_hits(clean, _lift(found, lane, guess))
         if self._library is not None:
-            hits = merge(clean, hits, _in_lane(lane, self._library.search(clean, vector)))
-            direct = _in_lane(lane, self._library.direct(clean))  # first, so a small window holds the right article
-            found = {h["path"] for h in direct}
-            hits = direct + [h for h in hits if h.get("path") not in found]
-        return _dedupe(hits, k)
+            hits = merge(clean, hits, _lift(self._library.search(clean, vector), lane, guess))
+            direct = [h for h in self._library.direct(clean) if lanes.book_allowed(lane, _book(h))]
+            paths = {h["path"] for h in direct}  # first, so a small window holds the right article
+            hits = direct + [h for h in hits if h.get("path") not in paths]
+        return [{key: v for key, v in h.items() if key not in ("lift", "file")} for h in _dedupe(hits, k)]
 
 
-def _in_lane(lane: str, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [h for h in hits if lanes.book_allowed(lane, f"{h.get('path', '')} {h.get('source', '')}")]
+def _book(item: dict[str, Any]) -> str:
+    return f"{item.get('file', '')} {item.get('path', '')} {item.get('source', '')}"
+
+
+def _lift(items: list[dict[str, Any]], lane: str, guess: str) -> list[dict[str, Any]]:
+    """Best first, with a head start for the books of a lane. The score that is shown stays the plain one."""
+    head = lanes.PICKED if lane else lanes.GUESSED
+    for item in items:
+        item["lift"] = head if (lane or guess) and lanes.book_allowed(lane or guess, _book(item)) else 0.0
+    return sorted(items, key=lambda i: -(float(i.get("score") or 0.0) + i["lift"]))
 
 
 def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -128,7 +138,7 @@ def _keep_hits(query: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     kept: list[dict[str, Any]] = []
     words = _content_words(query)
     vague = len(words) <= 2
-    for item in items[:MAX_CANDIDATES]:
+    for item in items[:2 * MAX_CANDIDATES]:
         if _low_signal(item):
             continue
         score = float(item.get("score") or 0.0)
@@ -244,6 +254,7 @@ def _snippet(hit: dict[str, Any]) -> dict[str, Any]:
         "section": _text(payload.get("section_title"))[:200],
         "source": source[:200],
         "path": _text(payload.get("article_path"))[:300],
+        "file": source_path.rstrip("/").rsplit("/", 1)[-1][:300],
         "text": text,
     }
 

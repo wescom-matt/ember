@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import auth, ollama
+from ember import auth, meaning, ollama
 from ember.app import create_app
 from ember.config import Settings
 from ember.db import connect, set_setting
@@ -15,6 +15,15 @@ from ember.gate import GATE
 
 ADMIN_PW = "admin-pass-1234"
 USER_PW = "user-pass-12345"
+
+
+@pytest.fixture(autouse=True)
+def no_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test asks a real Ollama what a message means."""
+    def vectors(ollama_url: str, lines: list[str], wait: int = 0) -> list[list[float]]:
+        raise RuntimeError("no embedder in tests")
+
+    monkeypatch.setattr(meaning, "vectors", vectors)
 
 
 class FakeKB:

@@ -31,7 +31,7 @@ _NOT_BREATHING = (
 CARDS: tuple[Card, ...] = (
     Card("delivering a baby",
          r"\b(in|into|having|started|going into) labou?r\b(?! (camp|dispute|law))|\blabou?r pains?\b"
-         r"|\bwater(s)? (just )?broke\b"
+         r"|\bwater(s)? (just )?broke\b(?! (through|out of|over|into|down))"
          r"|\bchild ?birth\b|\b(gives?|giving|given|gave) birth\b"
          r"|\b(deliver\w*|birth\w*)\b.{0,20}\b(baby|babies|child|twins)\b|\bbaby is coming\b"
          r"|\bafterbirth\b|\bplacenta\b",

@@ -12,6 +12,8 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
+from ember import alarm
+
 HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
 
 
@@ -25,6 +27,7 @@ class Card:
     kind: str = "Field card"
     note: str = HELP
     more: tuple[tuple[str, str], ...] = ()  # checked answers to likely follow-ups: (what is asked, answer)
+    gentle: bool = False  # for someone in despair: plain paragraphs, and the model adds nothing to it
 
 
 _BODY = (r"(?:hands?|arms?|forearms?|fingers?|legs?|foot|feet|face|skin|chest|back|thighs?|wrists?|ankles?|shins?|"
@@ -33,7 +36,7 @@ _BODY = (r"(?:hands?|arms?|forearms?|fingers?|legs?|foot|feet|face|skin|chest|ba
 CARDS: tuple[Card, ...] = (
     Card("not breathing or no pulse",
          r"\b(not|isn'?t|stopped|stops|no longer) breathing\b|\bno pulse\b|\bcpr\b|\bcardiac arrest\b"
-         r"|\bdrown(ed|ing)\b",
+         r"|\bdrown(ed|ing)\b(?! (in (debt|work|paper\w*|email\w*)|succulents?|plants?|my plants))",
          ("Lay them flat on their back on something firm.",
           "Push hard and fast in the middle of the chest: 2 inches (5 cm) deep, 100 to 120 pushes a minute. "
           "Let the chest come all the way up each time.",
@@ -279,22 +282,30 @@ def _flat(question: str) -> str:
 
 
 def _every_card() -> tuple[Card, ...]:
-    from ember import homecards, shopcards, survivalcards  # they use Card from here
+    from ember import homecards, shopcards, survivalcards, urgentcards  # they use Card from here
 
-    return (*survivalcards.CARDS, *CARDS, *homecards.CARDS, *shopcards.CARDS)
+    return (*urgentcards.CARDS, *survivalcards.CARDS, *CARDS, *urgentcards.LAST, *homecards.CARDS, *shopcards.CARDS)
 
 
-def find(question: str, lane: str = "") -> Card | None:
-    """The card for an emergency or job the question is clearly about, or None. A lane leaves out the others' cards."""
-    from ember import lanes  # it uses this module
+def titled(title: str) -> Card | None:
+    return next((card for card in _every_card() if card.title == title), None)
 
-    text = _flat(question)
+
+def _named(text: str) -> Card | None:
+    """The first card whose own words are in the question."""
     for card in _every_card():
-        if not lanes.card_allowed(card.title, lane):
-            continue
         if re.search(card.asks, text, re.IGNORECASE) and not re.search(card.unless, text, re.IGNORECASE):
             return card
     return None
+
+
+def find(question: str) -> Card | None:
+    """The card for an emergency or job the question is clearly about, or None. No lane ever hides one."""
+    text = _flat(question)
+    topic = alarm.heard(text)
+    if topic in alarm.FIRST:
+        return titled(str(topic))
+    return _named(text) or (titled(topic) if topic else None)
 
 
 CARD_ONLY = ("_Checked text only: models this size get amounts and steps wrong when they add to it. "
@@ -316,6 +327,8 @@ def _head(card: Card) -> str:
 
 
 def show(card: Card) -> str:
+    if card.gentle:
+        return f"{_head(card)}\n\n" + "\n\n".join(card.steps) + "\n\n"
     steps = "\n".join(f"{n}. {step}" for n, step in enumerate(card.steps, 1))
     return f"{_head(card)}\n\n{steps}\n\n_From {card.source}. {card.note}_\n\n"
 
@@ -326,9 +339,9 @@ def _more(card: Card, question: str) -> str:
     return "\n\n".join(answer for asks, answer in card.more if re.search(asks, text, re.IGNORECASE))
 
 
-def lead(conn: sqlite3.Connection, conv_id: int, question: str, lane: str = "") -> str:
+def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     """The card to start this reply with. One that this chat has already shown is not shown again."""
-    card, earlier = find(question, lane), _earlier(conn, conv_id)
+    card, earlier = find(question), _earlier(conn, conv_id)
     if card is not None and card is not earlier and not _said(conn, conv_id, _head(card)):
         extra = _more(card, question)
         return show(card) + (f"{extra}\n\n" if extra else "")
@@ -337,6 +350,47 @@ def lead(conn: sqlite3.Connection, conv_id: int, question: str, lane: str = "") 
     if known is None or not extra or _said(conn, conv_id, extra):
         return ""
     return f"**{CHECKED}: {known.title}**\n\n{extra}\n\n"
+
+
+STAY = "**I'm still here, and so is 988: call or text, any time.** If you might act on this now, call 911.\n\n"
+_SUPPORT_NOTE = (
+    "The user may be thinking about suicide, or is worried about someone who is. Ember has already given them the 988 "
+    "crisis line. Answer like a kind, steady friend, in 2 to 5 short sentences. Say back what you heard them say and "
+    "that it matters. Ask one gentle question. Encourage them to call or text 988 or be with someone they trust. No "
+    "lists, no lecture, no guilt, no diagnosis, no talk about you being a model. Never describe, compare or judge any "
+    "way of dying or hurting oneself, or any amount of anything, even if asked: say you care too much to, and turn "
+    "back "
+    "to them.")
+
+
+def support(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
+    """Whether this message belongs to a talk about suicide: it says so itself, or it goes on from one."""
+    from ember import lanes  # it uses this module
+
+    if alarm.crisis(question):
+        return True
+    card = _earlier(conn, conv_id)
+    return card is not None and card.gentle and find(question) is None and lanes.guess(question) in ("", "health")
+
+
+def support_lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
+    """What Ember says itself. The first time, the whole card; after that, a line whenever they say it again."""
+    card = titled(alarm.SUPPORT)
+    if card is None or not alarm.crisis(question):
+        return ""
+    extra = _more(card, question)
+    extra = f"{extra}\n\n" if extra else ""
+    return extra + (STAY if _said(conn, conv_id, _head(card)) else show(card))
+
+
+def told(conn: sqlite3.Connection, conv_id: int) -> bool:
+    """Whether this chat has already shown the crisis line card."""
+    card = titled(alarm.SUPPORT)
+    return card is not None and _said(conn, conv_id, _head(card))
+
+
+def support_context() -> str:
+    return _SUPPORT_NOTE
 
 
 def _said(conn: sqlite3.Connection, conv_id: int, text: str) -> bool:
@@ -389,7 +443,8 @@ def _earlier(conn: sqlite3.Connection, conv_id: int) -> Card | None:
     ).fetchall()
     for row in rows:
         for card in _every_card():
-            if str(row[0]).startswith((_head(card), f"**{CHECKED}: {card.title}**")):
+            if str(row[0]).startswith((_head(card), f"**{CHECKED}: {card.title}**")) or (
+                    card.gentle and (_head(card) in str(row[0]) or STAY.strip() in str(row[0]))):
                 return card
     return None
 

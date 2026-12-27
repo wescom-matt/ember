@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from ember import fieldcare, homecards, kb, kiwix, library, wikipedia
+from ember import fieldcare, homecards, kb, kiwix, library, urgentcards, wikipedia
 from ember.kiwix import Kiwix
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,10 +115,12 @@ def _numbers(text: str) -> set[str]:
 
 def test_every_number_on_a_new_card_is_in_a_quoted_line() -> None:
     sources = json.loads((ROOT / "docs" / "card-sources.json").read_text(encoding="utf-8"))
-    assert set(sources) == {card.title for card in homecards.CARDS}
-    for card in homecards.CARDS:
+    cards = (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS)
+    assert set(sources) == {card.title for card in cards}
+    for card in cards:
         quoted = _numbers(" ".join(row["quote"] for row in sources[card.title]))
-        assert _numbers(" ".join(card.steps)) - quoted == set(), card.title
+        spoken = " ".join(card.steps).replace("911", "").replace("9-1-1", "")  # the number to call, not an amount
+        assert _numbers(spoken) - quoted == set(), card.title
         assert len(fieldcare.show(card)) < 3_200
 
 
