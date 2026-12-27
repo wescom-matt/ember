@@ -63,6 +63,10 @@ def test_lanes_pick_books() -> None:
     assert lanes.book_allowed("food", "usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715.pdf-1.pdf")
     assert not lanes.book_allowed("coding", "cooking.stackexchange.com_en_all_2026-10.zim")
     assert lanes.book_allowed("", "anything at all")
+    for lane, book in (("shelter", "Trojan_Battery_Users_Guide.pdf"), ("health", "libretexts.org_en_med_2025-01.zim"),
+                       ("health", "drug-reference.md"), ("coding", "CHIRP_Cable_Guide.pdf"),
+                       ("food", "shrimp-creole__1_.pdf")):
+        assert lanes.book_allowed(lane, book), book
 
 
 def test_the_index_is_searched_in_the_lane_only(monkeypatch: pytest.MonkeyPatch) -> None:
