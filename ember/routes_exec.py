@@ -196,7 +196,7 @@ def _exec_stream(
 ) -> Iterator[bytes]:
     if host is not None:
         yield _event("host", **host)
-    ctx.survival = turn.survival
+    ctx.survival, ctx.lead = turn.survival, turn.lead
     if turn.lead:  # before the library search: in an emergency, seconds count
         ctx.text = turn.lead
         yield _event("token", t=turn.lead)

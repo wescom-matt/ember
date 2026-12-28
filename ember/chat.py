@@ -176,7 +176,8 @@ def _safety_check(
         asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
     wide = turn.survival and not survival.against_people(asked)
     text = fieldcare.instead_of_refusal(asked, survival.last_try("".join(reply)), hits, wide)
-    text += safety.check(asked, "".join(reply)) + safety.made_up_sources("".join(reply), hits)
+    own = "".join(reply).removeprefix(turn.lead)  # a card that lists bleach and ammonia is not advice to mix them
+    text += safety.check(asked, own) + safety.made_up_sources("".join(reply), hits)
     text += calc.left_out("".join(reply), messages) + figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))

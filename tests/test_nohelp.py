@@ -7,9 +7,12 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from ember import alarm, emergency, fieldcare, nohelp
 from ember.prompts import PLAIN_PROMPT
+
+from .conftest import ADMIN_PW, login
 
 ROOT = Path(__file__).resolve().parent.parent
 _HELP = re.compile(r"\b(?:911|988|1-800-222-1222|doctor|medic|hospital|ambulance)\b", re.IGNORECASE)
@@ -97,3 +100,13 @@ def test_despair_gets_a_person_when_the_line_is_dead() -> None:
     text = fieldcare.show(card)
     assert "If 988 doesn't answer, go to a person" in text and text.rstrip().endswith("What is happening right now?")
     assert "nobody answers" in fieldcare.STAY
+
+
+@pytest.mark.parametrize("commands", [False, True])
+def test_the_poison_list_does_not_set_off_the_mixing_warning(client: TestClient, commands: bool) -> None:
+    login(client, "matt", ADMIN_PW)
+    conv = client.post("/api/conversations", json={"model": "", "kb": "nomad"}).json()["id"]
+    ask = {"content": "my son ate wild mushrooms", "model": "qwen3.5-9b-4k", "kb": "nomad", "exec": commands}
+    assert client.post(f"/api/conversations/{conv}/messages", json=ask).status_code == 200
+    saved = client.get(f"/api/conversations/{conv}").json()["messages"][-1]["content"]
+    assert alarm.POISON in saved and "bleach, lye" in saved and "Never mix" not in saved
