@@ -10,28 +10,22 @@ from __future__ import annotations
 from ember import alarm
 
 HEAD = "If nobody can come"
-BOOKS = "MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere "
-"Medicine"
+BOOKS = ("MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, "
+         "Survival and Austere Medicine, and Wikibooks First Aid")
 
-_CHARCOAL = ("stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to "
-             "12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. "
-             "Charcoal "
-             "from a fire or a grill is not the same and does little.")
 _PNEUMONIA = ("Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a "
               "day for 3 days. Not if ever allergic to penicillin.")
 
 STEPS: dict[str, tuple[str, ...]] = {
     alarm.POISON: (
-        "**Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if "
-        "they cannot swallow well, are throwing up, having a seizure, or getting sleepy.",
+        "**Nothing by mouth, and no charcoal.** The one exception is the next line. Nothing at all if they cannot "
+        "swallow well, are throwing up, having a seizure, or getting sleepy.",
         "**Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, "
         "battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or "
         "rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It "
         "thins the poison. **Not on this list, or you are not sure: no water and no milk.**",
-        "**Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you "
-        f"have it. Follow the bottle, or {_CHARCOAL}",
-        "**Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone "
-        "who is drowsy. It does not work on bleach.",
+        "**Why no charcoal:** it does not work on bleach, and must not be used for acid, lye, gasoline or kerosene. If "
+        f"you are certain it was only pills or medicine, use the card \"{alarm.OVERDOSE}\".",
         "**On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air "
         "right away.",
         "**Gasoline, kerosene, lamp oil or paint thinner:** the danger is the lungs. Watch for at least 6 hours for "
@@ -41,8 +35,13 @@ STEPS: dict[str, tuple[str, ...]] = {
         "**Slow breathing or none (heroin, fentanyl, strong pain pills):** breathe for them. Head back, nose pinched, "
         "one breath about every 5 seconds, until they breathe alone. It can take an hour or more. No pulse: full CPR. "
         "One dose of naloxone is sometimes not enough: give another if you have it.",
-        "**Pills in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or "
-        f"{_CHARCOAL}",
+        "**Swallowed pills or medicine in the last hour, and wide awake:** give activated charcoal if you have it. "
+        "Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to "
+        "100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time "
+        "only. Charcoal from a fire or a grill is not the same and does little.",
+        "**No charcoal** if they are drowsy or confused, cannot swallow well, are throwing up or having a seizure: "
+        "they can breathe it in. It does not work on iron pills or lithium. A chemical or fuel as well, or you are not "
+        f"sure what it was: no charcoal, and use the card \"{alarm.POISON}\".",
         "**Tylenol (acetaminophen):** feeling fine means nothing yet: signs can take 12 hours or more. The cure is a "
         "medicine called acetylcysteine (NAC), and it works best within 8 hours. If any clinic or medic can be reached "
         "in that time, go now, even a long way.",
@@ -186,6 +185,50 @@ STEPS: dict[str, tuple[str, ...]] = {
         "use "
         "out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring "
         "the danger down. Check on them in the days after, too."),
+    alarm.EYE: (
+        "**A scratch or a speck** should feel better in a day or two. A gray or dull spot on the clear front "
+        "of the eye, "
+        "or a scrape there: antibiotic **eye** ointment inside the lower lid, 4 times a day for 7 days. Do not let the "
+        "tube touch the eye.",
+        "**Blood inside the front of the eye, mild pain, and they can still see:** cover both eyes and keep them "
+        "resting in bed for several days. If the pain gets much worse after a few days, the pressure is rising and "
+        "only an eye doctor can save the sight.",
+        "**The eyeball is cut or something is stuck in it:** nobody can repair this at home, and pulling it out does "
+        "more harm. Keep the cup on. Lay them on their back with the head raised, and keep them still.",
+        "**After acid** the eye often clears. Lye, lime and drain cleaner can scar it for good, so flush for the full "
+        "time."),
+    alarm.BLOOD: (
+        "**A little blood after hard or long vomiting** is often a small tear. In most cases it stops within a few "
+        "hours and heals in a few days. Rest.",
+        "**The throwing up has stopped and they are wide awake:** small sips of water, then Rehydration Drink. Stop if "
+        "it starts again.",
+        "**An ulcer:** omeprazole, 40 mg once a day for 10 to 14 days, helps it heal. It does not stop fast bleeding. "
+        "Small meals, no alcohol, no tobacco. For pain, acetaminophen, never aspirin or ibuprofen.",
+        "**Look at every stool.** Black and sticky like tar means blood.",
+        "**A lot of blood, or shock that gets worse:** nothing at home stops this. Keep them warm, lying "
+        "down and never "
+        "alone. People with bad liver disease can bleed the most."),
+    alarm.SUGAR: (
+        "**Passed out from low sugar, and no glucagon:** put a little glucose gel or crushed glucose tablet "
+        "behind the lips, with "
+        "the head turned to the side. Very little at a time: it must not run into the throat.",
+        "**High sugar:** they need their own insulin, in the usual dose. Do not skip it and do not double it. Drink "
+        "water and other drinks without sugar, at least twelve 8-ounce cups a day. Test every 2 to 4 hours. Below 100 "
+        "or falling fast: drinks with sugar are fine.",
+        "**Throwing up:** nothing for 1 hour, then sips every 10 minutes.",
+        "**Insulin running out:** with type 1 diabetes, nobody lives long without it. Start looking now, before it is "
+        "gone. With type 2, food and exercise may be enough for a while: no sugary drinks or sweets, little "
+        "rice, flour "
+        "and potatoes, plenty of vegetables and beans.",
+        "**Make insulin last:** unopened, keep it at 36 to 46°F. Never use it after it froze. Once open, it "
+        "is good for "
+        "28 days at 59 to 86°F, out of the sun."),
+    alarm.HOME: (
+        "**No police and no hotline: your safety is other people.** Tell more than one. Ask now who will take you in, "
+        "day or night, and pick a second place in case the first one fails.",
+        "Go to where other people are, not to a place where you would be alone.",
+        "**If someone comes to your door:** take them in, and do not send them back or tell anyone where they are. Let "
+        "them decide what comes next."),
 }
 
 

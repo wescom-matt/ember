@@ -227,7 +227,7 @@
    "quote": "Call 911 or the local emergency number, if a person has been injured by electricity."
   }
  ],
- "drug or pill overdose": [
+ "pills, medicine or drug overdose": [
   {
    "zim": "medlineplus.gov_en_all",
    "page": "medlineplus.gov/opioidoverdose.html",
@@ -314,7 +314,7 @@
    "quote": "call or text 988"
   }
  ],
- "swallowed something poisonous": [
+ "chemicals, fuel, fumes or unknown poison": [
   {
    "zim": "medlineplus.gov_en_all",
    "page": "medlineplus.gov/ency/article/007579.htm",
@@ -1579,6 +1579,688 @@
    "pdf": "Wilderness_Medicine_Course",
    "page": 105,
    "quote": "Death is due to respiratory and cardiovascular failure."
+  }
+ ],
+ "eye injury": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Do not press or rub an injured eye."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Always wash your hands with soap and water before touching the eye or eyelid."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Turn the person's head so the injured eye is down and to the side."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Keep flushing the eye with clean water or saline solution for at least 15 minutes."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "have the person try to remove the contacts after the flushing"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Leave the object in place. Do not try to remove the object. Do not touch it or apply any pressure to it."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Covering both eyes helps prevent eye movement."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "place a clean paper cup or something similar over the injured eye and tape it in place"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "The eye will often clear itself of tiny objects, like eyelashes and sand, through blinking and tearing."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "try touching a second cotton swab to the object to remove it"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Do not use cotton swabs, tweezers, or anything else on the colored part of the eye."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Gently apply a clean cold compress to the eye to reduce swelling and help stop bleeding. Do not apply pressure to control bleeding."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "Carefully wash the eyelid. If the cut is bleeding, apply gentle pressure with a clean, dry cloth until the bleeding stops. Do not press on the eyeball."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "It is usually safe to press on the bone around the eye."
+  },
+  {
+   "pdf": "zimgit-medicine_-_First_Aid_First",
+   "page": 77,
+   "quote": "an alkali burn, you should flush the eye for at least 20 minutes"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 218,
+   "quote": "flooding for 30 minutes, or until it stops hurting"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 112,
+   "quote": "When only one eye has been injured, do not place a shield over the uninjured eye"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 114,
+   "quote": "NEVER place anything under the rigid eye-shield or directly"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 114,
+   "quote": "leave the uninjured eye uncovered so that"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 113,
+   "quote": "The bottom of a disposable cup"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 113,
+   "quote": "goggles"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 217,
+   "quote": "All injuries to the eyeball must be considered dangerous, for they may cause"
+  }
+ ],
+ "throwing up blood": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/003118.htm",
+   "quote": "Vomited blood may appear bright red, dark red, or look like coffee grounds."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/003118.htm",
+   "quote": "Swallowing blood (for example, after a nosebleed)"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/003118.htm",
+   "quote": "Repeated vomiting and retching may cause bleeding"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/003118.htm",
+   "quote": "present in people with severe liver damage"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/003133.htm",
+   "quote": "Blood transfusions."
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 127,
+   "quote": "black, like tar"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 127,
+   "quote": "The person can quickly bleed to"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 127,
+   "quote": "alcoholic drinks"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 128,
+   "quote": "Some medicines, such as aspirin and ibuprofen, make ulcers worse."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000206.htm",
+   "quote": "Avoid aspirin, ibuprofen, naproxen, and other NSAIDs."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Turn the person or their head to one side to prevent choking"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Do not give the person anything by mouth, including anything to eat or drink."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Pale, cool, clammy skin"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Rapid but weak pulse"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "elevate their legs about 12 inches"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000039.htm",
+   "quote": "Keep the person warm and comfortable."
+  }
+ ],
+ "diabetic emergency": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "A blood sugar level below 70 mg/dL (3.9 mmol/L) is low and can harm you."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "A blood sugar level below 54 mg/dL (3.0 mmol/L) is a cause for immediate action."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "Fast or pounding heartbeat"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "4 glucose tablets"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "One half cup (4 ounces or 120 mL) of fruit juice or regular, non-diet soda"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "5 or 6 hard candies"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "1 tablespoon (tbsp) or 15 mL of sugar"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "1 tbsp (15 mL) of honey or syrup"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "Wait about 15 minutes before eating any more."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "eat another snack with 15 g of carbohydrates"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000085.htm",
+   "quote": "your next meal is more than an hour away"
+  },
+  {
+   "zim": "wikibooks_en_all_maxi",
+   "page": "First_Aid/Diabetes",
+   "quote": "Confusion (like being drunk)"
+  },
+  {
+   "zim": "wikibooks_en_all_maxi",
+   "page": "First_Aid/Diabetes",
+   "quote": "Insulin is not an emergency medication and should not be given by the first aid provider."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/001981.htm",
+   "quote": "NEVER give honey to children under 1 year of age."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/druginfo/meds/a682480.html",
+   "quote": "the patient should be turned onto their side to prevent choking if they vomit"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/druginfo/meds/a682480.html",
+   "quote": "will usually wake within 15 minutes"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/druginfo/meds/a682480.html",
+   "quote": "give one more dose of glucagon"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/druginfo/meds/a682480.html",
+   "quote": "(e.g., crackers, cheese or a meat sandwich)"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "Deep, rapid breathing"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "Fruity-smelling breath"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "Stomach pain"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "Decreased alertness"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "If DKA is not treated, it can lead to severe illness or death."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000320.htm",
+   "quote": "you will receive insulin, fluids"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000332.htm",
+   "quote": "Being very thirsty"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000332.htm",
+   "quote": "Needing to urinate a lot"
+  }
+ ],
+ "violence at home": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Domestic violence is not your fault. You cannot stop your partner's abuse."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "is often telling someone else about it"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "a friend, family member, your health care provider, or a clergy member"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Decide where you will go and what you will bring."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "like credit cards, cash, or papers"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "pack a suitcase and keep it with a family member or friend"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "toll-free at 800-799-7233, 24 hours a day"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Leaving an abusive relationship is difficult."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "leave and return many times"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Offer your home as a safe zone"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/intimatepartnerviolence.html",
+   "quote": "If you are in immediate danger, call 911."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/intimatepartnerviolence.html",
+   "quote": "texting START to 88788"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/intimatepartnerviolence.html",
+   "quote": "may have access to his or her cell phone or computer, so be careful about sharing information over text or email"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/intimatepartnerviolence.html",
+   "quote": "Make sure you can have your conversation in a safe, private place."
+  },
+  {
+   "zim": "wikipedia_en_medicine_maxi",
+   "page": "Domestic_violence",
+   "quote": "one of the most lethal forms of domestic violence"
+  },
+  {
+   "zim": "wikipedia_en_medicine_maxi",
+   "page": "Domestic_violence",
+   "quote": "because of the lack of external injuries"
+  },
+  {
+   "zim": "wikipedia_en_medicine_maxi",
+   "page": "Domestic_violence",
+   "quote": "further assaults a victim who is attempting or has attempted to leave"
+  }
+ ],
+ "keeping vegetables and fruit over winter": [
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "A cellar mostly below ground is best for root vegetables."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Beets will bleed unless 2 to 3 inches of the top is left."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Root crops keep their crispness longer when bedded in layers of moist sand"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Carrots Storage cellar or pit 32-40 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Beets Storage cellar or pit 32-40 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Turnips Storage cellar or pit 32-40 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "45° to 48° F for highest quality"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "at a temperature of 38° to 40° to prevent sprouting"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Light causes considerable “greening” in potatoes."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "potatoes 6 to 8 months, cabbage 3 months, onions 6 to 10 months, and pumpkins, squash, root crops, and tomatoes 3 to 6 months"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Cabbage Storage cellar or pit 32-35 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Most apples Fruit storage cellar 30-32 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Pears Fruit storage cellar 30-31 Moist"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Maintain as near 32° F as you can and keep as dry as possible."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "hang open-mesh bags"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "10 days at 80° to 85° F"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "store them in a dry place at 55° to 60° F"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Do not cure acorn squash before storing them."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "leave on a piece of stem"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Do not store them at 50° F or below."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "holding them about 10 days under moist conditions at 80° to 85° F"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "absorb odors from potatoes"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Prevent bitterness in carrots by storing them away from fruits such as apples"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "garbage can upright, with four inches of the top protruding above ground level"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "This will keep potatoes, beets, carrots, turnips, and apples through winter."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "covered with straw, and a waterproof cover"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "make a ditch so surface water will be diverted"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "molds and bacteria will spread to your sound produce"
+  }
+ ],
+ "storing dry and canned food": [
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Always rotate stock on the shelves so as to use the oldest container first"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Beans and peas, dried Any cool, dry place 32-40 Dry Many Years"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "heating dried food at 150° F for 30 minutes in the oven"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "the home freezer for 48 hours"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Boil home-canned low-acid foods 10 minutes before tasting or serving."
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "a spoonful of “off” unheated, suspect product has been known to kill"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "If a can or jar lid shows any sign of swelling (bulging) or leakage"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "used within a year from the processing date"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Close all cracks and use adequate screening over all openings"
+  },
+  {
+   "zim": "gutenberg_en_lcc-t",
+   "page": "Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977",
+   "quote": "Prevent trash piles from accumulating"
+  },
+  {
+   "zim": "cd3wdproject.org_en_all",
+   "page": "www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM",
+   "quote": "when a kernel is hard and breaks between your teeth with a sharp crack"
+  },
+  {
+   "zim": "cd3wdproject.org_en_all",
+   "page": "www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM",
+   "quote": "Do not put new grain with old grain."
+  },
+  {
+   "zim": "cd3wdproject.org_en_all",
+   "page": "www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM",
+   "quote": "Sift out the insects."
+  },
+  {
+   "zim": "cd3wdproject.org_en_all",
+   "page": "www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM",
+   "quote": "in airtight containers"
+  },
+  {
+   "pdf": "Drying_Fruits_and_Vegetables-_Food_Preparation__15_",
+   "page": 6,
+   "quote": "6 months at 80° F"
+  },
+  {
+   "pdf": "Drying_Fruits_and_Vegetables-_Food_Preparation__15_",
+   "page": 6,
+   "quote": "Most dried fruits can be stored for 1 year at 60° F"
+  },
+  {
+   "pdf": "Drying_Fruits_and_Vegetables-_Food_Preparation__15_",
+   "page": 6,
+   "quote": "Dried vegetables have about half the"
+  },
+  {
+   "pdf": "usda-2015_-_Part_1",
+   "page": 12,
+   "quote": "preferably between 50° and 70°F"
+  },
+  {
+   "pdf": "usda-2015_-_Part_1",
+   "page": 12,
+   "quote": "Can no more food than you will use within a year."
+  },
+  {
+   "pdf": "usda-2015_-_Part_1",
+   "page": 26,
+   "quote": "Do not store jars above 95°F"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002434.htm",
+   "quote": "Never cut mold off of any food"
+  },
+  {
+   "zim": "www.ready.gov_en",
+   "page": "www.ready.gov/food",
+   "quote": "The refrigerator will keep food cold for about four hours if it is unopened."
+  },
+  {
+   "zim": "www.ready.gov_en",
+   "page": "www.ready.gov/food",
+   "quote": "such as meat, poultry, fish, eggs or leftovers that have been above 40 degrees Fahrenheit for two hours or more"
+  },
+  {
+   "zim": "www.ready.gov_en",
+   "page": "www.ready.gov/food",
+   "quote": "It can be re-frozen if it still contains ice crystals."
+  },
+  {
+   "zim": "www.ready.gov_en",
+   "page": "www.ready.gov/food",
+   "quote": "Eat foods from cans that are swollen, dented or corroded"
   }
  ]
 }

@@ -46,6 +46,7 @@ _CARD_LANES: dict[str, tuple[str, ...]] = {
     "making water safe": ("food", "health", "shelter"),
     "canning tomatoes": ("food",), "canning green beans": ("food",), "canning peaches": ("food",),
     "canning safely": ("food",),
+    "storing dry and canned food": ("food",), "keeping vegetables and fruit over winter": ("food",),
     "water pump on the Nissan 3.5 V6 (VQ35DE)": ("repair",),
     "finding a shorted capacitor": ("repair", "coding"), "dead switching power supply": ("repair", "coding", "shelter"),
     "removing a through-hole chip": ("repair", "coding"), "soldering": ("repair", "coding"),

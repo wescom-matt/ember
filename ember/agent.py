@@ -103,6 +103,7 @@ class AgentCtx:
     degenerate_retried: bool = False
     survival: bool = False
     lead: str = ""  # the checked card this reply starts with
+    card_seen: str = ""  # or the one it goes on from
 
 
 MAX_FILE_CHARS = 64_000
@@ -652,6 +653,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
         asked = followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
     wide = ctx.survival and not survival.against_people(asked)
     text = fieldcare.instead_of_refusal(asked, survival.last_try(ctx.text), ctx.sources, wide)
+    text += fieldcare.against_the_card(ctx.lead, ctx.card_seen, ctx.text)
     text += safety.check(asked, ctx.text.removeprefix(ctx.lead)) + safety.made_up_sources(ctx.text, ctx.sources)
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:

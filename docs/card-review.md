@@ -51,7 +51,7 @@ I'm a computer program, so please reach a person too. But you can keep talking t
 - A cough that will not go away, wheezing, fever or trouble swallowing can mean a piece went into the lung.
 - Count the breaths for a full minute while the baby is calm. More than 60 for a newborn, or more than 50 from 2 months to 1 year, likely means pneumonia, and that needs an antibiotic. Keep breastfeeding.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -84,7 +84,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - A cough that will not go away, wheezing, short breath, fever, or trouble swallowing or speaking can mean a piece went into the lung, or the throat is hurt.
 - **Fever with fast, shallow breathing:** treat it as pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount. Plenty to drink.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -122,7 +122,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - Look them over from head to foot. The jolt can break the back, upper arm or thigh, and put a shoulder or hip out of joint.
 - Cold, pale and damp: lay them flat with the feet raised, keep them warm, and check their breathing at least every 5 minutes.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -139,9 +139,9 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000053.htm | Stay with the person until medical help arrives. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000053.htm | Call 911 or the local emergency number, if a person has been injured by electricity. | yes |
 
-## drug or pill overdose
+## pills, medicine or drug overdose
 
-**Field card: drug or pill overdose**
+**Field card: pills, medicine or drug overdose**
 
 1. Check their breathing. If it stops, start CPR. Someone else tries 911.
 2. **Give naloxone (Narcan) now if there is any,** in the nose or by injection, as the package says. It does no harm if the drug was something else.
@@ -153,12 +153,13 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 **If nobody can come**
 
 - **Slow breathing or none (heroin, fentanyl, strong pain pills):** breathe for them. Head back, nose pinched, one breath about every 5 seconds, until they breathe alone. It can take an hour or more. No pulse: full CPR. One dose of naloxone is sometimes not enough: give another if you have it.
-- **Pills in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Swallowed pills or medicine in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **No charcoal** if they are drowsy or confused, cannot swallow well, are throwing up or having a seizure: they can breathe it in. It does not work on iron pills or lithium. A chemical or fuel as well, or you are not sure what it was: no charcoal, and use the card "chemicals, fuel, fumes or unknown poison".
 - **Tylenol (acetaminophen):** feeling fine means nothing yet: signs can take 12 hours or more. The cure is a medicine called acetylcysteine (NAC), and it works best within 8 hours. If any clinic or medic can be reached in that time, go now, even a long way.
 - **Alcohol:** on their side, where they cannot fall. Check them often. Most who live through the first 24 hours recover. Stay with them for another 24.
 - If they meant to do it: someone stays with them all the time, and everything they could use goes out of reach.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -180,9 +181,9 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | DO NOT leave the person alone, even after you have called for help. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | call or text 988 | yes |
 
-## swallowed something poisonous
+## chemicals, fuel, fumes or unknown poison
 
-**Field card: swallowed something poisonous**
+**Field card: chemicals, fuel, fumes or unknown poison**
 
 1. **Do not make them throw up, and give nothing by mouth.** The list for when nobody can come names the few exceptions. What burns on the way down burns again on the way up. No lemon juice, vinegar or "cure-all".
 2. Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save some of it.
@@ -193,15 +194,14 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 
 **If nobody can come**
 
-- **Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **Nothing by mouth, and no charcoal.** The one exception is the next line. Nothing at all if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
 - **Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It thins the poison. **Not on this list, or you are not sure: no water and no milk.**
-- **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
-- **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
+- **Why no charcoal:** it does not work on bleach, and must not be used for acid, lye, gasoline or kerosene. If you are certain it was only pills or medicine, use the card "pills, medicine or drug overdose".
 - **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
 - **Gasoline, kerosene, lamp oil or paint thinner:** the danger is the lungs. Watch for at least 6 hours for coughing, wheezing, short breath, blue lips, fever or sleepiness. Most children who get this get well.
 - Keep them on their left side, warm but not hot, and do not leave them. If breathing stops, breathe for them.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -242,7 +242,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - Still going 15 minutes after that: repeat it one time, never more. Too much can stop their breathing, so watch it closely.
 - **Pregnant, or just gave birth:** this can be eclampsia, which kills. Diazepam can be used for it too.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -282,7 +282,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - Bend and stretch the weak arm and leg every day so the joints do not lock.
 - Later, help them walk with a cane and do things with the good hand. No heavy work. Speech and movement often come back over weeks or months, so keep going.
 
-_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for how to lay them. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for how to lay them. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -315,7 +315,7 @@ _From MedlinePlus (US National Library of Medicine), and Where There Is No Docto
 - After that: one low-dose aspirin (75 to 81 mg) every day. Of all you can do without a hospital, daily aspirin saves the most lives.
 - Then sit up and move slowly. Keep very quiet for a month or more.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -351,7 +351,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - Light activity is fine. No heavy work, driving, climbing or sports while anything still feels wrong. It can take days to months.
 - **Harder to wake, uneven pupils, a seizure, or a headache that keeps getting worse** can mean bleeding inside the skull. Home care cannot fix that. Any hospital or medic is worth a long trip. If there is none: half sitting while awake, on their side if they pass out, nothing by mouth, and stay with them.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -393,7 +393,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - Count heads at one meeting place. Keep everyone well back and let it burn.
 - Breathed smoke: fresh air. A hoarse voice, black spit, wheezing, soot in the mouth or nose, or singed nose hairs mean the airway is burned. Let them sit up, and watch their breathing closely.
 
-_From Ready.gov (FEMA). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . Smoke and gases kill more people than flames do._
+_From Ready.gov (FEMA). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. Smoke and gases kill more people than flames do._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -425,7 +425,7 @@ _From Ready.gov (FEMA). If nobody can come: from MedlinePlus, Where There Is No 
 - Stay out until the smell is gone.
 - If nobody qualified can come, leave the gas off for good. Cook and heat some other way.
 
-_From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . _
+_From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. _
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -452,7 +452,7 @@ _From Ready.gov (FEMA) and MedlinePlus (US National Library of Medicine). If nob
 - Put out what made it, and open everything up, before anyone goes back in.
 - Keep an eye on them for 2 weeks or more. Confusion can come back 1 to 2 weeks after they seem well.
 
-_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -488,7 +488,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 - **Pale, cold and damp:** on their side with the head low, and warm. **Hot, red and dry:** this is heat stroke. Head higher than the feet, soak them with cold water and fan them.
 - Nothing by mouth until they are awake. If it may be low blood sugar, give something sweet as soon as they are.
 
-_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for the causes. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine), and Where There Is No Doctor (2025) for the causes. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -531,7 +531,7 @@ _From MedlinePlus (US National Library of Medicine), and Where There Is No Docto
 - **Fever and a wet cough with fast, shallow breathing** is probably pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount.
 - **Face, tongue or throat swelling:** ask me "allergic reaction".
 
-_From MedlinePlus (US National Library of Medicine), and US Army ATP 4-02.11 for how they sit. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus (US National Library of Medicine), and US Army ATP 4-02.11 for how they sit. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -731,7 +731,7 @@ _From the USDA Complete Guide to Home Canning (2015). Each food and jar size has
 - **Pale, weak or faint:** lay them flat, raise the feet about a foot, and cover them.
 - **Coral snake:** the danger is the breathing. The signs most often start 1 to 7 hours after the bite. If breathing fails, breathe for them, one breath about every 5 seconds. It can take an hour or more, so take turns.
 
-_From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), the Wilderness Medicine Course, and Survival and Austere . If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+_From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -773,14 +773,286 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 105 | antivenin is the only proven definitive therapy | yes |
 | zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 105 | Death is due to respiratory and cardiovascular failure. | yes |
 
-## swallowed something poisonous: if nobody can come
+## eye injury
+
+**Field card: eye injury**
+
+1. **Do not rub it or press on it.** Wash your hands before you touch the eye.
+2. **A chemical: flush it now.** Turn the head so that the hurt eye is down and to the side. Hold the lids open and run a gentle stream of clean, cool water over the eye for at least 15 minutes. Lye, lime or drain cleaner: at least 20. If it still hurts, go on to 30. Then take out contact lenses that did not wash out.
+3. **Something stuck in the eyeball: leave it in.** Do not touch it. Tape a paper cup over the eye so that nothing presses on it. Loosely cover the good eye too, so that both keep still. Leave the good eye open if they have to walk or there is danger.
+4. **The eyeball is cut or poked, or the sight is going:** cover that eye only, with a cup or goggles that rest on the bone. Put nothing under the cup, and never press.
+5. **A speck:** let them blink and let the eye water. Then rinse it with clean water. Lift it off the lid or the white of the eye with a clean cotton swab, never off the colored part.
+6. **A blow:** hold something clean and cold on it, gently, with no pressure.
+7. **A cut eyelid:** wash it with care and press lightly with a clean, dry cloth, on the bone and not on the eyeball. The eye under it may be cut too.
+8. Worse sight, blood inside the front of the eye, great pain, or a cut in the eyeball: this eye can go blind. Get to an eye doctor or a hospital if there is any.
 
 **If nobody can come**
 
-- **Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **A scratch or a speck** should feel better in a day or two. A gray or dull spot on the clear front of the eye, or a scrape there: antibiotic **eye** ointment inside the lower lid, 4 times a day for 7 days. Do not let the tube touch the eye.
+- **Blood inside the front of the eye, mild pain, and they can still see:** cover both eyes and keep them resting in bed for several days. If the pain gets much worse after a few days, the pressure is rising and only an eye doctor can save the sight.
+- **The eyeball is cut or something is stuck in it:** nobody can repair this at home, and pulling it out does more harm. Keep the cup on. Lay them on their back with the head raised, and keep them still.
+- **After acid** the eye often clears. Lye, lime and drain cleaner can scar it for good, so flush for the full time.
+
+_From MedlinePlus, US Army ATP 4-02.11 and FM 4-25.11, and Where There Is No Doctor (2025). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Do not press or rub an injured eye. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Always wash your hands with soap and water before touching the eye or eyelid. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Turn the person's head so the injured eye is down and to the side. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Keep flushing the eye with clean water or saline solution for at least 15 minutes. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | have the person try to remove the contacts after the flushing | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Leave the object in place. Do not try to remove the object. Do not touch it or apply any pressure to it. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Covering both eyes helps prevent eye movement. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | place a clean paper cup or something similar over the injured eye and tape it in place | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | The eye will often clear itself of tiny objects, like eyelashes and sand, through blinking and tearing. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | try touching a second cotton swab to the object to remove it | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Do not use cotton swabs, tweezers, or anything else on the colored part of the eye. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Gently apply a clean cold compress to the eye to reduce swelling and help stop bleeding. Do not apply pressure to control bleeding. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | Carefully wash the eyelid. If the cut is bleeding, apply gentle pressure with a clean, dry cloth until the bleeding stops. Do not press on the eyeball. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | It is usually safe to press on the bone around the eye. | yes |
+| zimgit-medicine_-_First_Aid_First_Aid_and_Medicine__3_ | 77 | an alkali burn, you should flush the eye for at least 20 minutes | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 218 | flooding for 30 minutes, or until it stops hurting | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 112 | When only one eye has been injured, do not place a shield over the uninjured eye | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 114 | NEVER place anything under the rigid eye-shield or directly | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 114 | leave the uninjured eye uncovered so that | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 113 | The bottom of a disposable cup | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 113 | goggles | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 217 | All injuries to the eyeball must be considered dangerous, for they may cause | yes |
+
+## throwing up blood
+
+**Field card: throwing up blood**
+
+1. Red blood, or bits like coffee grounds, means bleeding in the stomach or the food pipe. Black, sticky stools like tar mean the same. **They can bleed to death quickly.**
+2. Lay them down and keep them still. If they are throwing up, drowsy or passed out: on their side, so that they do not breathe it in.
+3. Nothing to eat or drink for now.
+4. **Watch for shock:** pale, cool, clammy skin, a fast weak pulse, dizzy, confused. Lay them flat, raise the legs about 12 inches, keep them warm. Turn them on their side to throw up.
+5. No aspirin, ibuprofen or naproxen, and no alcohol. They make it worse.
+6. Find out: did they swallow blood from a nosebleed? Did they throw up hard or for a long time first? Do they have an ulcer, or liver trouble from drinking?
+7. A hospital can give blood and fluids and stop the bleeding from inside. Go there if there is any.
+
+**If nobody can come**
+
+- **A little blood after hard or long vomiting** is often a small tear. In most cases it stops within a few hours and heals in a few days. Rest.
+- **The throwing up has stopped and they are wide awake:** small sips of water, then Rehydration Drink. Stop if it starts again.
+- **An ulcer:** omeprazole, 40 mg once a day for 10 to 14 days, helps it heal. It does not stop fast bleeding. Small meals, no alcohol, no tobacco. For pain, acetaminophen, never aspirin or ibuprofen.
+- **Look at every stool.** Black and sticky like tar means blood.
+- **A lot of blood, or shock that gets worse:** nothing at home stops this. Keep them warm, lying down and never alone. People with bad liver disease can bleed the most.
+
+_From MedlinePlus, Where There Is No Doctor (2025). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003118.htm | Vomited blood may appear bright red, dark red, or look like coffee grounds. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003118.htm | Swallowing blood (for example, after a nosebleed) | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003118.htm | Repeated vomiting and retching may cause bleeding | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003118.htm | present in people with severe liver damage | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003133.htm | Blood transfusions. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 127 | black, like tar | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 127 | The person can quickly bleed to | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 127 | alcoholic drinks | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 128 | Some medicines, such as aspirin and ibuprofen, make ulcers worse. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000206.htm | Avoid aspirin, ibuprofen, naproxen, and other NSAIDs. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Turn the person or their head to one side to prevent choking | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Do not give the person anything by mouth, including anything to eat or drink. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Pale, cool, clammy skin | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Rapid but weak pulse | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | elevate their legs about 12 inches | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000039.htm | Keep the person warm and comfortable. | yes |
+
+## diabetic emergency
+
+**Field card: diabetic emergency**
+
+1. **Test the blood sugar if there is a meter.** Below 70 is low. Below 54: act at once.
+2. **Low looks like** shaking, sweating, hunger, a pounding heart, crankiness, being confused as if drunk. **High looks like** great thirst, peeing a lot, breath that smells of fruit, deep fast breathing, stomach pain, throwing up.
+3. **Low, awake and able to swallow: give sugar now.** Half a cup of juice or regular soda, or 1 tablespoon of sugar or honey, or 4 glucose tablets, or 5 or 6 hard candies. No honey for a baby under 1 year.
+4. Wait 15 minutes and test again. Still below 70, or no better: give the same again. Then a snack if the next meal is more than an hour away.
+5. **Passed out or having a seizure: no food or drink.** Lay them on their side and give glucagon if there is any. They usually wake within 15 minutes. If not, give one more dose. When they are awake: juice or soda, then crackers or a sandwich.
+6. **High, with throwing up, fruity breath, deep breathing or sleepiness,** can kill. It takes insulin and fluids. Go to a hospital if there is any. Never give insulin when you do not know the blood sugar.
+
+**If nobody can come**
+
+- **Passed out from low sugar, and no glucagon:** put a little glucose gel or crushed glucose tablet behind the lips, with the head turned to the side. Very little at a time: it must not run into the throat.
+- **High sugar:** they need their own insulin, in the usual dose. Do not skip it and do not double it. Drink water and other drinks without sugar, at least twelve 8-ounce cups a day. Test every 2 to 4 hours. Below 100 or falling fast: drinks with sugar are fine.
+- **Throwing up:** nothing for 1 hour, then sips every 10 minutes.
+- **Insulin running out:** with type 1 diabetes, nobody lives long without it. Start looking now, before it is gone. With type 2, food and exercise may be enough for a while: no sugary drinks or sweets, little rice, flour and potatoes, plenty of vegetables and beans.
+- **Make insulin last:** unopened, keep it at 36 to 46°F. Never use it after it froze. Once open, it is good for 28 days at 59 to 86°F, out of the sun.
+
+_From MedlinePlus, Wikibooks First Aid. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | A blood sugar level below 70 mg/dL (3.9 mmol/L) is low and can harm you. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | A blood sugar level below 54 mg/dL (3.0 mmol/L) is a cause for immediate action. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | Fast or pounding heartbeat | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | 4 glucose tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | One half cup (4 ounces or 120 mL) of fruit juice or regular, non-diet soda | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | 5 or 6 hard candies | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | 1 tablespoon (tbsp) or 15 mL of sugar | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | 1 tbsp (15 mL) of honey or syrup | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | Wait about 15 minutes before eating any more. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | eat another snack with 15 g of carbohydrates | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000085.htm | your next meal is more than an hour away | yes |
+| wikibooks_en_all_maxi_2026-04 | First_Aid/Diabetes | Confusion (like being drunk) | yes |
+| wikibooks_en_all_maxi_2026-04 | First_Aid/Diabetes | Insulin is not an emergency medication and should not be given by the first aid provider. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001981.htm | NEVER give honey to children under 1 year of age. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682480.html | the patient should be turned onto their side to prevent choking if they vomit | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682480.html | will usually wake within 15 minutes | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682480.html | give one more dose of glucagon | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682480.html | (e.g., crackers, cheese or a meat sandwich) | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | Deep, rapid breathing | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | Fruity-smelling breath | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | Stomach pain | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | Decreased alertness | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | If DKA is not treated, it can lead to severe illness or death. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000320.htm | you will receive insulin, fluids | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000332.htm | Being very thirsty | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000332.htm | Needing to urinate a lot | yes |
+
+## violence at home
+
+**Field card: violence at home**
+
+1. This is not your fault, and you cannot make them stop. You can get yourself and the children safe.
+2. **In danger right now: get out,** to a neighbor, a friend, anyone. If a phone works, call 911.
+3. **Hurt?** Get looked at. If they choked you, that counts as badly hurt even with no marks to see.
+4. **Tell one person you trust:** a friend, family, someone from church, a neighbor.
+5. **Have a plan to leave fast.** Decide where you will go. Get cash, cards and papers together, and what the children need. Leave a packed bag with a friend.
+6. Keep the plan quiet. Some get more violent when someone tries to leave.
+7. The National Domestic Violence Hotline is free, day and night: 800-799-7233, or text START to 88788.
+8. They may look at your phone. Delete this chat, then open Recently deleted and choose Delete forever.
+9. **Helping someone else?** Talk in a private place, not by text. Say it is not their fault. Do not judge if they stay or go back. Offer them your home.
+
+**If nobody can come**
+
+- **No police and no hotline: your safety is other people.** Tell more than one. Ask now who will take you in, day or night, and pick a second place in case the first one fails.
+- Go to where other people are, not to a place where you would be alone.
+- **If someone comes to your door:** take them in, and do not send them back or tell anyone where they are. Let them decide what comes next.
+
+_From MedlinePlus, and Wikipedia's medical pages. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Domestic violence is not your fault. You cannot stop your partner's abuse. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | is often telling someone else about it | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | a friend, family member, your health care provider, or a clergy member | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Decide where you will go and what you will bring. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | like credit cards, cash, or papers | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | pack a suitcase and keep it with a family member or friend | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | toll-free at 800-799-7233, 24 hours a day | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Leaving an abusive relationship is difficult. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | leave and return many times | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Offer your home as a safe zone | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/intimatepartnerviolence.html | If you are in immediate danger, call 911. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/intimatepartnerviolence.html | texting START to 88788 | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/intimatepartnerviolence.html | may have access to his or her cell phone or computer, so be careful about sharing information over text or email | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/intimatepartnerviolence.html | Make sure you can have your conversation in a safe, private place. | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Domestic_violence | one of the most lethal forms of domestic violence | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Domestic_violence | because of the lack of external injuries | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Domestic_violence | further assaults a victim who is attempting or has attempted to leave | yes |
+
+## keeping vegetables and fruit over winter
+
+**Kitchen card: keeping vegetables and fruit over winter**
+
+1. Store only sound, ripe, dry ones, with no cuts or bruises. Handle them gently.
+2. **Cold and damp** (a cellar mostly below the ground is best):
+   - Carrots, beets, turnips: 32 to 40°F. Cut the tops off, leave 2 to 3 inches on beets. Layers of moist sand keep them crisp.
+   - Potatoes: 45 to 48°F, or 38 to 40 to stop sprouts. Keep them **dark**: light turns them green and bitter. 6 to 8 months.
+   - Cabbage: 32 to 35°F, 3 months.
+   - Most apples: 30 to 32°F. Pears: 30 to 31°F.
+3. **Cold and dry:** onions, dried first, as near 32°F as you can, in mesh bags with air around them. 6 to 10 months.
+4. **Cool and dry:** pumpkins and winter squash at 55 to 60°F, 3 to 6 months. First keep them 10 days at 80 to 85°F, but not acorn squash. Leave a piece of stem on.
+5. **Sweet potatoes:** 10 days at 80 to 85°F, somewhere damp, then 55 to 60°F. 50 or below spoils them.
+6. Keep apples and pears away from potatoes, onions and carrots.
+7. **No cellar?** Bury a barrel or a metal garbage can upright, with four inches above the ground. Lid on, then straw, then a waterproof cover. Dig a ditch so that rain runs away from it. It keeps potatoes, beets, carrots, turnips and apples through the winter.
+8. Look through it all often and take out anything that is going bad. It spreads.
+
+_From Canning, Freezing, Storing Garden Produce (USDA, 1977). These are the best temperatures. Get as close as you can: warmer means a shorter time._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | A cellar mostly below ground is best for root vegetables. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Beets will bleed unless 2 to 3 inches of the top is left. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Root crops keep their crispness longer when bedded in layers of moist sand | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Carrots Storage cellar or pit 32-40 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Beets Storage cellar or pit 32-40 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Turnips Storage cellar or pit 32-40 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | 45° to 48° F for highest quality | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | at a temperature of 38° to 40° to prevent sprouting | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Light causes considerable “greening” in potatoes. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | potatoes 6 to 8 months, cabbage 3 months, onions 6 to 10 months, and pumpkins, squash, root crops, and tomatoes 3 to 6 months | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Cabbage Storage cellar or pit 32-35 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Most apples Fruit storage cellar 30-32 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Pears Fruit storage cellar 30-31 Moist | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Maintain as near 32° F as you can and keep as dry as possible. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | hang open-mesh bags | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | 10 days at 80° to 85° F | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | store them in a dry place at 55° to 60° F | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Do not cure acorn squash before storing them. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | leave on a piece of stem | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Do not store them at 50° F or below. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | holding them about 10 days under moist conditions at 80° to 85° F | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | absorb odors from potatoes | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Prevent bitterness in carrots by storing them away from fruits such as apples | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | garbage can upright, with four inches of the top protruding above ground level | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | This will keep potatoes, beets, carrots, turnips, and apples through winter. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | covered with straw, and a waterproof cover | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | make a ditch so surface water will be diverted | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | molds and bacteria will spread to your sound produce | yes |
+
+## storing dry and canned food
+
+**Kitchen card: storing dry and canned food**
+
+1. **Cool, dry, dark and clean.** Write the date on everything and use the oldest first.
+2. **Grain, rice and dry beans must be dry before you store them.** A dry kernel breaks between your teeth with a sharp crack. Then use containers that shut airtight. Do not mix new grain with old. Dry beans and peas keep for many years.
+3. **Insects in dried food:** heat it in the oven at 150°F for 30 minutes, or freeze it for 48 hours. Sift the insects out of grain and burn them.
+4. **Dried fruit** keeps 1 year at 60°F, 6 months at 80°F. Dried vegetables keep about half as long.
+5. **Cans and jars:** best at 50 to 70°F, never above 95°F, and do not let them freeze. Use home-canned food within a year. **Boil home-canned vegetables for 10 minutes before you even taste them.**
+6. **Throw it out, and never taste it,** if the can or lid bulges or leaks, or the food foams or smells wrong. It can kill. Do not cut mold off and eat the rest.
+7. **Power out:** keep the doors shut. A fridge stays cold about four hours. Throw out meat, fish, eggs and leftovers that were above 40°F for two hours. Frozen food can be frozen again if it still has ice in it.
+8. Keep mice and rats out: close the cracks, screen the openings, and leave no trash.
+
+_From Canning, Freezing, Storing Garden Produce (USDA, 1977), the USDA Complete Guide to Home Canning (2015), Small Farm Grain Storage (Peace Corps), Preserving Food: Drying Fruits and Vegetables, Ready.gov and MedlinePlus. When in doubt, throw it out._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Always rotate stock on the shelves so as to use the oldest container first | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Beans and peas, dried Any cool, dry place 32-40 Dry Many Years | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | heating dried food at 150° F for 30 minutes in the oven | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | the home freezer for 48 hours | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Boil home-canned low-acid foods 10 minutes before tasting or serving. | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | a spoonful of “off” unheated, suspect product has been known to kill | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | If a can or jar lid shows any sign of swelling (bulging) or leakage | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | used within a year from the processing date | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Close all cracks and use adequate screening over all openings | yes |
+| gutenberg_en_lcc-t_2026-03 | Canning%2C%20Freezing%2C%20Storing%20Garden%20Produce.59977 | Prevent trash piles from accumulating | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM | when a kernel is hard and breaks between your teeth with a sharp crack | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM | Do not put new grain with old grain. | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM | Sift out the insects. | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/GRAINPRP.HTM | in airtight containers | yes |
+| zimgit-food-preparation_-_Preserving_Food_Drying_Fruits_and_Vegetables-_Food_Preparation__15_ | 6 | 6 months at 80° F | yes |
+| zimgit-food-preparation_-_Preserving_Food_Drying_Fruits_and_Vegetables-_Food_Preparation__15_ | 6 | Most dried fruits can be stored for 1 year at 60° F | yes |
+| zimgit-food-preparation_-_Preserving_Food_Drying_Fruits_and_Vegetables-_Food_Preparation__15_ | 6 | Dried vegetables have about half the | yes |
+| usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 12 | preferably between 50° and 70°F | yes |
+| usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 12 | Can no more food than you will use within a year. | yes |
+| usda-2015_-_Part_1_GUIDE01_HomeCan_rev0715 | 26 | Do not store jars above 95°F | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002434.htm | Never cut mold off of any food | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/food | The refrigerator will keep food cold for about four hours if it is unopened. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/food | such as meat, poultry, fish, eggs or leftovers that have been above 40 degrees Fahrenheit for two hours or more | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/food | It can be re-frozen if it still contains ice crystals. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/food | Eat foods from cans that are swollen, dented or corroded | yes |
+
+## chemicals, fuel, fumes or unknown poison: if nobody can come
+
+**If nobody can come**
+
+- **Nothing by mouth, and no charcoal.** The one exception is the next line. Nothing at all if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
 - **Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It thins the poison. **Not on this list, or you are not sure: no water and no milk.**
-- **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
-- **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
+- **Why no charcoal:** it does not work on bleach, and must not be used for acid, lye, gasoline or kerosene. If you are certain it was only pills or medicine, use the card "pills, medicine or drug overdose".
 - **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
 - **Gasoline, kerosene, lamp oil or paint thinner:** the danger is the lungs. Watch for at least 6 hours for coughing, wheezing, short breath, blue lips, fever or sleepiness. Most children who get this get well.
 - Keep them on their left side, warm but not hot, and do not leave them. If breathing stops, breathe for them.
@@ -811,31 +1083,21 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | If the child is awake and alert | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | Cover the person if he feels cold, but avoid too much heat. | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | mouth-to-mouth breathing | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | Follow the directions on | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | swallowed and reduces the harm they | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | It is most effective if used immediately after | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | if the person has swallowed strong acid, lye, | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | gasoline, or kerosene. | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | adults and children 12 years and older: | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children from 1 to 12 years: | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children under 1 year old: | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 50 to 100 g, 1 time only | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 25 g, 1 time only, or 50 g in case of | yes |
-| Hesperian_Where_There_Is_No_Doctor_2025 | 412 | 1g/kg 1 time only | yes |
-| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | The charcoal used in the treatment of poisoning (activated charcoal) is very different to standard charcoal | yes |
-| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 101 | it is not very efficient | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | The minimum observation period after inhalation of a hydrocarbon is 6 hours. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | Blue lips and fingernails | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | Most children who drink or inhale hydrocarbon products and develop chemical pneumonitis (lung inflammation without infection) recover fully following treatment. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001083.htm | paint thinner | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007579.htm | The person should be rolled onto the left side | yes |
 
-## drug or pill overdose: if nobody can come
+## pills, medicine or drug overdose: if nobody can come
 
 **If nobody can come**
 
 - **Slow breathing or none (heroin, fentanyl, strong pain pills):** breathe for them. Head back, nose pinched, one breath about every 5 seconds, until they breathe alone. It can take an hour or more. No pulse: full CPR. One dose of naloxone is sometimes not enough: give another if you have it.
-- **Pills in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **Swallowed pills or medicine in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
+- **No charcoal** if they are drowsy or confused, cannot swallow well, are throwing up or having a seizure: they can breathe it in. It does not work on iron pills or lithium. A chemical or fuel as well, or you are not sure what it was: no charcoal, and use the card "chemicals, fuel, fumes or unknown poison".
 - **Tylenol (acetaminophen):** feeling fine means nothing yet: signs can take 12 hours or more. The cure is a medicine called acetylcysteine (NAC), and it works best within 8 hours. If any clinic or medic can be reached in that time, go now, even a long way.
 - **Alcohol:** on their side, where they cannot fall. Check them often. Most who live through the first 24 hours recover. Stay with them for another 24.
 - If they meant to do it: someone stays with them all the time, and everything they could use goes out of reach.
@@ -850,6 +1112,9 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | It is most effective if used immediately after | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | if the person has swallowed strong acid, lye, | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | gasoline, or kerosene. | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Salicylate_poisoning | altered mental status (due to the risk of aspiration) | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Whole_bowel_irrigation | iron and lithium | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Lithium_toxicity | Activated charcoal is not effective. | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | adults and children 12 years and older: | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children from 1 to 12 years: | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 412 | children under 1 year old: | yes |
@@ -1212,6 +1477,94 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | DO NOT leave the person alone | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | keep them away from things that they can use to kill themselves | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Staying in touch after a crisis can make a difference. | yes |
+
+## eye injury: if nobody can come
+
+**If nobody can come**
+
+- **A scratch or a speck** should feel better in a day or two. A gray or dull spot on the clear front of the eye, or a scrape there: antibiotic **eye** ointment inside the lower lid, 4 times a day for 7 days. Do not let the tube touch the eye.
+- **Blood inside the front of the eye, mild pain, and they can still see:** cover both eyes and keep them resting in bed for several days. If the pain gets much worse after a few days, the pressure is rising and only an eye doctor can save the sight.
+- **The eyeball is cut or something is stuck in it:** nobody can repair this at home, and pulling it out does more harm. Keep the cup on. Lay them on their back with the head raised, and keep them still.
+- **After acid** the eye often clears. Lye, lime and drain cleaner can scar it for good, so flush for the full time.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | This should go away within a day or two. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | With acid burns, the haze on the cornea caused by the injury often clears | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000054.htm | may cause permanent damage to the cornea | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 223 | grayish or less shiny patch | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 223 | Apply antibiotic eye ointment, 4 times a day | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 223 | for 7 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 218 | Pull down the lower lid and put | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 224 | a patch on both eyes and keep the person at rest | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 224 | in bed for several days. If after a few days the pain | yes |
+| ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 114 | On their back, with the head elevated and immobilized. | yes |
+
+## throwing up blood: if nobody can come
+
+**If nobody can come**
+
+- **A little blood after hard or long vomiting** is often a small tear. In most cases it stops within a few hours and heals in a few days. Rest.
+- **The throwing up has stopped and they are wide awake:** small sips of water, then Rehydration Drink. Stop if it starts again.
+- **An ulcer:** omeprazole, 40 mg once a day for 10 to 14 days, helps it heal. It does not stop fast bleeding. Small meals, no alcohol, no tobacco. For pain, acetaminophen, never aspirin or ibuprofen.
+- **Look at every stool.** Black and sticky like tar means blood.
+- **A lot of blood, or shock that gets worse:** nothing at home stops this. Keep them warm, lying down and never alone. People with bad liver disease can bleed the most.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000269.htm | The tear usually heals in a few days without treatment. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000269.htm | In most cases, bleeding stops without treatment within a few hours. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | if he is conscious and able to drink, give him sips of water or other drinks | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 76 | Rehydration Drink | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 404 | 40 mg once a day for 10 to 14 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 128 | use acetaminophen | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 128 | Avoid tobacco. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 127 | Eat small meals | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 127 | black, like tar | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000268.htm | Heavy bleeding can occur if the varices tear. | yes |
+
+## diabetic emergency: if nobody can come
+
+**If nobody can come**
+
+- **Passed out from low sugar, and no glucagon:** put a little glucose gel or crushed glucose tablet behind the lips, with the head turned to the side. Very little at a time: it must not run into the throat.
+- **High sugar:** they need their own insulin, in the usual dose. Do not skip it and do not double it. Drink water and other drinks without sugar, at least twelve 8-ounce cups a day. Test every 2 to 4 hours. Below 100 or falling fast: drinks with sugar are fine.
+- **Throwing up:** nothing for 1 hour, then sips every 10 minutes.
+- **Insulin running out:** with type 1 diabetes, nobody lives long without it. Start looking now, before it is gone. With type 2, food and exercise may be enough for a while: no sugary drinks or sweets, little rice, flour and potatoes, plenty of vegetables and beans.
+- **Make insulin last:** unopened, keep it at 36 to 46°F. Never use it after it froze. Once open, it is good for 28 days at 59 to 86°F, out of the sun.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| wikibooks_en_all_maxi_2026-04 | First_Aid/Diabetes | Only give crushed glucose, glucose gel and/or very small amounts of fluid behind the lips of an unconscious victim | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | Do not skip or double up on any medicine | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | Drink at least twelve 8-ounce (oz) cups (3 liters) of fluid a day. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | (every 2 to 4 hours) | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | If your blood sugar is less than 100 mg/dL (5.5 mmol/L) or falling quickly, it is OK to drink fluids that have sugar in them. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | do not drink or eat anything for 1 hour | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000079.htm | every 10 minutes | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 102 | diabetics require insulin to survive | yes |
+| zimgit-medicine_-_Survival_and_Austere_Medicine_First_Aid_and_Medicine__7_ | 102 | possible without it using diet control and exercise | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 126 | They should eat less of starchy foods, like rice, wheat flour, | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 126 | are sugary drinks and junk foods | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000962.htm | 36°F to 46°F | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000962.htm | Do not use insulin that has been frozen. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000962.htm | for a maximum of 28 days | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000962.htm | 59°F to 86°F | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000962.htm | Keep insulin away from direct heat and sunlight | yes |
+
+## violence at home: if nobody can come
+
+**If nobody can come**
+
+- **No police and no hotline: your safety is other people.** Tell more than one. Ask now who will take you in, day or night, and pick a second place in case the first one fails.
+- Go to where other people are, not to a place where you would be alone.
+- **If someone comes to your door:** take them in, and do not send them back or tell anyone where they are. Let them decide what comes next.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Offer your home as a safe zone | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | help find another safe place | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Try to support these choices, even if you do not agree with them. | yes |
 
 ## Changed: the rehydration card's citation (amounts unchanged)
 

@@ -32,7 +32,10 @@ CARDS: tuple[Card, ...] = (
           "happening right now?"),
          _MEDLINE + " and the 988 Lifeline, for the numbers and what to do", kind="You are not alone",
          note="", gentle=True,
-         more=((r"\b(?:pills?|gun|rifle|pistol|rope|knife|razor|bridge|tonight|right now|plan|goodbye|overdos\w*"
+         more=((r"\b(?:how (?:much|many)|lethal|fatal|deadly|ld ?50|dose|ways? to|poison|overdose)\b",
+                "**I won't say what amount kills, or how.** If someone has already taken something, tell me what and "
+                "when: that is an emergency, and I have the steps."),
+               (r"\b(?:pills?|gun|rifle|pistol|rope|knife|razor|bridge|tonight|right now|plan|goodbye|overdos\w*"
                 r"|took|already)\b",
                 "**Please do one thing right now:** get away from it. Hand it to someone, or walk out of the room and "
                 "leave it behind. Then call or text **988**. If you have already taken or done something, call "

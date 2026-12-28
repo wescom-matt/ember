@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from ember import alarm, nohelp
+from ember import alarm, nohelp, risk
 
 HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
 
@@ -295,9 +295,10 @@ def _flat(question: str) -> str:
 
 
 def _every_card() -> tuple[Card, ...]:
-    from ember import homecards, shopcards, survivalcards, urgentcards  # they use Card from here
+    from ember import carecards, homecards, shopcards, survivalcards, urgentcards  # they use Card from here
 
-    return (*urgentcards.CARDS, *survivalcards.CARDS, *CARDS, *urgentcards.LAST, *homecards.CARDS, *shopcards.CARDS)
+    return (*urgentcards.CARDS, *carecards.HEALTH, *survivalcards.CARDS, *CARDS, *urgentcards.LAST, *homecards.CARDS,
+            *carecards.FOOD, *shopcards.CARDS)
 
 
 def titled(title: str) -> Card | None:
@@ -317,8 +318,18 @@ def find(question: str) -> Card | None:
     text = _flat(question)
     topic = alarm.heard(text)
     if topic in alarm.FIRST:
-        return titled(str(topic))
-    return _named(text) or (titled(topic) if topic else None)
+        return _right_poison(titled(str(topic)), text)
+    return _right_poison(_named(text) or (titled(topic) if topic else None), text)
+
+
+def _right_poison(card: Card | None, text: str) -> Card | None:
+    """Of the two poisoning cards, the one with charcoal only for pills or medicine and nothing else."""
+    said = alarm.flat(text)
+    if card is not None and card.title == alarm.POISON and risk.only_pills(said):
+        return titled(alarm.OVERDOSE)
+    if card is not None and card.title == alarm.OVERDOSE and risk.chemical(said):
+        return titled(alarm.POISON)
+    return card
 
 
 CARD_ONLY = ("_Checked text only: models this size get amounts and steps wrong when they add to it. "
@@ -362,12 +373,25 @@ def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     card, earlier = find(question), _earlier(conn, conv_id)
     if card is not None and card is not earlier and not _said(conn, conv_id, _head(card)):
         extra = _more(card, question)
-        return show(card) + (f"{extra}\n\n" if extra else "")
+        text = show(card) + (f"{extra}\n\n" if extra else "")
+        if card.title == alarm.POISON:
+            text = text.replace(f"{_head(card)}\n\n", f"{_head(card)}\n\n{risk.sort_line(alarm.flat(question))}\n\n", 1)
+        return text + UNCHECKED if poisoning(text) else text
     known = card or earlier
     extra = _more(known, question) if known else ""
     if known is None or not extra or _said(conn, conv_id, extra):
         return ""
     return f"**{CHECKED}: {known.title}**\n\n{extra}\n\n"
+
+
+def poisoning(card_text: str) -> bool:
+    """Whether this is the poisoning or the overdose card: there a model may only add within risk.LIMITS."""
+    return any(f": {title}**" in card_text[:200] for title in (alarm.POISON, alarm.OVERDOSE))
+
+
+def against_the_card(lead: str, earlier: str, reply: str) -> str:
+    """A correction under a reply about a poisoning, when the model's own part breaks the limits."""
+    return risk.warning(reply.rpartition(UNCHECKED)[2]) if poisoning(lead) or poisoning(earlier) else ""
 
 
 STAY = ("**I'm still here. Try 988, call or text, any time.** If nobody answers, or you might act on this now, "
@@ -487,6 +511,10 @@ def _not_medical(card_text: str) -> bool:
 
 def guidance(question: str, card_text: str, context: str | None, earlier: str = "") -> str | None:
     """The passages, with how to use them when someone is hurt or ill."""
+    if poisoning(card_text) or poisoning(earlier) and card_text in ("", UNCHECKED):
+        shown = (card_text if poisoning(card_text) else earlier).removesuffix(UNCHECKED).strip()
+        note = f"{risk.LIMITS}\n\nThis chat has shown this checked card:\n{shown}"  # a long card is cut at the end
+        return "\n\n".join(part for part in (note, context) if part)
     if earlier and card_text in ("", UNCHECKED):
         note = f"{_FOLLOW_UP}\n{earlier.strip()}\n\n{'' if _not_medical(earlier) else _RULES}".strip()
         return "\n\n".join(part for part in (context, note) if part)

@@ -66,9 +66,16 @@ def test_poisoning_is_nothing_by_mouth_with_a_named_list_of_exceptions() -> None
     card = fieldcare.titled(alarm.POISON)
     assert card is not None and "nothing by mouth" in card.steps[0]
     first, second, *rest = nohelp.steps(alarm.POISON)
-    assert first.startswith("**Nothing by mouth,** unless") and "not even charcoal" in first
+    assert first.startswith("**Nothing by mouth, and no charcoal.**") and "no charcoal" in first
     assert "only for these" in second and "wide awake and swallow well" in second and "no water and no milk" in second
     assert not any("water or milk" in step for step in (*card.steps, *rest))
+
+
+def test_charcoal_is_given_on_the_pills_card_and_nowhere_else() -> None:
+    giving = [title for title, steps in nohelp.STEPS.items() if any("give activated charcoal" in s for s in steps)]
+    assert giving == [alarm.OVERDOSE]
+    pills = " ".join(nohelp.steps(alarm.OVERDOSE))
+    assert "**No charcoal** if they are drowsy" in pills and "iron pills or lithium" in pills
 
 
 def test_only_a_coral_snake_bite_goes_below_the_heart() -> None:

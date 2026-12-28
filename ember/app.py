@@ -534,7 +534,7 @@ def _support_turn(settings: Settings, turn: Turn, fresh: bool) -> Any:
 
 def _card_alone(db_path: Any, turn: Turn, text: str = "") -> Any:
     """The checked card without the model, which would only muddle it."""
-    text = text or f"{turn.lead}{fieldcare.CARD_ONLY}"
+    text = text or f"{turn.lead.removesuffix(fieldcare.UNCHECKED)}{fieldcare.CARD_ONLY}"
     with connect(db_path) as conn:
         conn.execute(
             "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "

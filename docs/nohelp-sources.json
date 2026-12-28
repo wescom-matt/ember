@@ -1,5 +1,5 @@
 {
- "swallowed something poisonous": [
+ "chemicals, fuel, fumes or unknown poison": [
   {
    "zim": "medlineplus.gov_en_all",
    "page": "medlineplus.gov/ency/article/002487.htm",
@@ -123,67 +123,12 @@
   {
    "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
    "page": 412,
-   "quote": "Follow the directions on"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "swallowed and reduces the harm they"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "It is most effective if used immediately after"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
    "quote": "if the person has swallowed strong acid, lye,"
   },
   {
    "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
    "page": 412,
    "quote": "gasoline, or kerosene."
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "adults and children 12 years and older:"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "children from 1 to 12 years:"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "children under 1 year old:"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "50 to 100 g, 1 time only"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "25 g, 1 time only, or 50 g in case of"
-  },
-  {
-   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
-   "page": 412,
-   "quote": "1g/kg 1 time only"
-  },
-  {
-   "pdf": "Survival_and_Austere_Medicine",
-   "page": 101,
-   "quote": "The charcoal used in the treatment of poisoning (activated charcoal) is very different to standard charcoal"
-  },
-  {
-   "pdf": "Survival_and_Austere_Medicine",
-   "page": 101,
-   "quote": "it is not very efficient"
   },
   {
    "zim": "medlineplus.gov_en_all",
@@ -211,7 +156,7 @@
    "quote": "The person should be rolled onto the left side"
   }
  ],
- "drug or pill overdose": [
+ "pills, medicine or drug overdose": [
   {
    "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
    "page": 79,
@@ -251,6 +196,21 @@
    "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
    "page": 412,
    "quote": "gasoline, or kerosene."
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Salicylate_poisoning",
+   "quote": "altered mental status (due to the risk of aspiration)"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Whole_bowel_irrigation",
+   "quote": "iron and lithium"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Lithium_toxicity",
+   "quote": "Activated charcoal is not effective."
   },
   {
    "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
@@ -1052,6 +1012,209 @@
    "zim": "medlineplus.gov_en_all",
    "page": "medlineplus.gov/suicide.html",
    "quote": "Staying in touch after a crisis can make a difference."
+  }
+ ],
+ "eye injury": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "This should go away within a day or two."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "With acid burns, the haze on the cornea caused by the injury often clears"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000054.htm",
+   "quote": "may cause permanent damage to the cornea"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 223,
+   "quote": "grayish or less shiny patch"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 223,
+   "quote": "Apply antibiotic eye ointment, 4 times a day"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 223,
+   "quote": "for 7 days"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 218,
+   "quote": "Pull down the lower lid and put"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 224,
+   "quote": "a patch on both eyes and keep the person at rest"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 224,
+   "quote": "in bed for several days. If after a few days the pain"
+  },
+  {
+   "pdf": "ATP_4-02.11",
+   "page": 114,
+   "quote": "On their back, with the head elevated and immobilized."
+  }
+ ],
+ "throwing up blood": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000269.htm",
+   "quote": "The tear usually heals in a few days without treatment."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000269.htm",
+   "quote": "In most cases, bleeding stops without treatment within a few hours."
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 76,
+   "quote": "if he is conscious and able to drink, give him sips of water or other drinks"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 76,
+   "quote": "Rehydration Drink"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 404,
+   "quote": "40 mg once a day for 10 to 14 days"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 128,
+   "quote": "use acetaminophen"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 128,
+   "quote": "Avoid tobacco."
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 127,
+   "quote": "Eat small meals"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 127,
+   "quote": "black, like tar"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/000268.htm",
+   "quote": "Heavy bleeding can occur if the varices tear."
+  }
+ ],
+ "diabetic emergency": [
+  {
+   "zim": "wikibooks_en_all_maxi",
+   "page": "First_Aid/Diabetes",
+   "quote": "Only give crushed glucose, glucose gel and/or very small amounts of fluid behind the lips of an unconscious victim"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "Do not skip or double up on any medicine"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "Drink at least twelve 8-ounce (oz) cups (3 liters) of fluid a day."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "(every 2 to 4 hours)"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "If your blood sugar is less than 100 mg/dL (5.5 mmol/L) or falling quickly, it is OK to drink fluids that have sugar in them."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "do not drink or eat anything for 1 hour"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000079.htm",
+   "quote": "every 10 minutes"
+  },
+  {
+   "pdf": "Survival_and_Austere_Medicine",
+   "page": 102,
+   "quote": "diabetics require insulin to survive"
+  },
+  {
+   "pdf": "Survival_and_Austere_Medicine",
+   "page": 102,
+   "quote": "possible without it using diet control and exercise"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 126,
+   "quote": "They should eat less of starchy foods, like rice, wheat flour,"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 126,
+   "quote": "are sugary drinks and junk foods"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000962.htm",
+   "quote": "36°F to 46°F"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000962.htm",
+   "quote": "Do not use insulin that has been frozen."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000962.htm",
+   "quote": "for a maximum of 28 days"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000962.htm",
+   "quote": "59°F to 86°F"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000962.htm",
+   "quote": "Keep insulin away from direct heat and sunlight"
+  }
+ ],
+ "violence at home": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Offer your home as a safe zone"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "help find another safe place"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/patientinstructions/000816.htm",
+   "quote": "Try to support these choices, even if you do not agree with them."
   }
  ]
 }

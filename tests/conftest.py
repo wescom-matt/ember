@@ -53,7 +53,7 @@ class FakeKB:
 def settings(tmp_path: Path) -> Settings:
     return Settings(
         data_dir=tmp_path,
-        ollama_url="http://127.0.0.1:11434",
+        ollama_url="http://127.0.0.1:9",  # nothing listens here: a test must never reach the real one
         qdrant_url="http://127.0.0.1:6333",
         default_model="qwen3.5-9b-4k",
         host="127.0.0.1",

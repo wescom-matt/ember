@@ -16,14 +16,16 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from ember import risk
+
 MAX_CHARS = 2_000
 
 SUPPORT = "talk to someone now"
 CHOKING = "choking"
 CHOKING_BABY = "choking: baby under 1 year"
 OUT = "breathing but won't wake"
-POISON = "swallowed something poisonous"
-OVERDOSE = "drug or pill overdose"
+POISON = "chemicals, fuel, fumes or unknown poison"  # no charcoal: also for when nobody knows what it was
+OVERDOSE = "pills, medicine or drug overdose"
 STROKE = "stroke"
 HEART = "heart attack"
 SEIZURE = "seizure"
@@ -43,6 +45,10 @@ ALLERGY = "severe allergic reaction"
 BIRTH = "delivering a baby"
 ARMED = "armed or threatening people at your place"
 BONE = "broken bone"
+EYE = "eye injury"
+BLOOD = "throwing up blood"
+SUGAR = "diabetic emergency"
+HOME = "violence at home"
 NO_CARD = ""  # urgent, but Ember has no checked card for it
 
 # Who. "it" is left out on purpose: machines stop responding too.
@@ -66,9 +72,11 @@ _RULES: tuple[tuple[str, str], ...] = (
               rf"|\bpregnant and bleeding\b|\bstuck in {_MY} eye\b|\bcold and clammy\b"
               r"|\b(?:is|hes|shes|keeps|wont stop) (?:hitting|beating|choking|strangling|hurting) (?:me|us|her|him"
               r"|my)\b"),
+    (SUGAR, r"\b(?:took|taken|gave|given|injected|had)\b.{0,20}\b(?:too much|double|extra|twice)\b.{0,20}\binsulin\b"),
     (CHOKING_BABY, r"\b(?:baby|babys|newborn|infant|month old)\b.{0,25}\bcho(?:c)?k(?:ing|es|ed)\b"
                    r"|\bcho(?:c)?king (?:baby|infant)\b|\b(?:baby|infant)\b.{0,40}\bcant breath"),
     (CHOKING, rf"\b{_WHO}\b.{{0,15}}\bcho(?:c)?k(?:ing|es|ed)\b(?! (?:me|him|her|us)\b)"
+              rf"|\b{_WHO}\b.{{0,10}}\bswallowed\b.{{0,30}}\bcan(?:t|not) breathe\b"
               r"|\bcho(?:c)?king (?:on|to death)\b|\bstuck in (?:my|his|her|their|the) (?:throat|airway|windpipe)\b"),
     (SHOCK, r"\belectrocuted\b|\bstruck by lightning\b"
             rf"|\b{_WHO} (?:just )?(?:got|was|were|been|is getting) (?:badly )?(?:shocked|zapped)\b"
@@ -87,10 +95,15 @@ _RULES: tuple[tuple[str, str], ...] = (
                r"|tablets?"
                r"|meds?|medicines?|tylenol|acetaminophen|ibuprofen|aspirin|advil|xanax|oxy\w*|benadryl)\b"
                rf"|\b{_WHO}\b.{{0,15}}\b(?:took|taken|smoked|shot up|on)\b.{{0,10}}\b(?:fentanyl|heroin)\b"),
+    (OVERDOSE, r"\b(?:baby|toddler|kid|child|son|daughter|he|she|boy|girl|grandson|granddaughter)\b.{0,15}\b(?:ate"
+               r"|eaten|swallowed|drank|got into)\b.{0,25}\b(?:pills?|tablets?|medicines?|meds?|medications?|tylenol"
+               r"|ibuprofen|advil|aspirin|benadryl|cough syrup|vitamins|gummies)\b"),
     (POISON, r"\b(?:swallowed|drank|drunk|drinking|ate|eaten|eating|got into|ingested|licked)\b.{0,25}\b(?:bleach"
              r"|antifreeze|poison\w*|clean(?:er|ing \w+)|detergent|laundry pods?|gas(?:oline)?|kerosene|diesel|lye|acid"
+             r"|drano|clorox|drain opener|ammonia|rubbing alcohol|lamp oil|sanitizer"
              r"|pesticides?|weed ?killer|roundup|chemicals?|paint thinner|turpentine|batter(?:y|ies)|magnets?"
              r"|(?:wild |some |strange |red |unknown )(?:\w+ )?(?:berries|mushrooms?|plants?)|pills)\b"
+             rf"|\b{_WHO}\b.{{0,12}}\b(?:swallowed|drank|ate) something\b.{{0,20}}\b(?:dont|not sure|no idea)\b"
              rf"|\b{_WHO}\b.{{0,10}}\b(?:been |got |is |was )poisoned\b|\bcall(?:ing)? (?:the )?poison control\b"
              rf"|\bpoison control number\b"
              rf"|\b{_WHO}\b.{{0,12}}\b(?:swallowed|ate) (?:a |an |some |something|the |wires?|rat )(?:poison|poisonous"
@@ -318,6 +331,10 @@ _THINGS = re.compile(
     r"|fish|tank|aquarium|plants?|trees?|succulents?|lawn|movie|film|novel|song|game|lyrics|recipe|dough|cake)\b")
 _FOR_THINGS = frozenset((CHOKING, OUT, BREATH, BLEEDING, FIRE, SEIZURE, BURN, CPR, HEAT, SHOCK))
 
+# Worse than fumes: these get their own card.
+_NO_AIR = re.compile(rf"\b(?:{_NOT} breathing|stopped breathing|cant breathe|unconscious|passed out|wont wake"
+                     r"|carbon monoxide|smoke)\b")
+
 # These cards come up ahead of any other card whose words also fit.
 FIRST = frozenset((SUPPORT, CHOKING, CHOKING_BABY, SHOCK, OVERDOSE, POISON, SEIZURE, STROKE, HEART, HEAD, FIRE, GAS,
                    MONOXIDE))
@@ -410,10 +427,10 @@ def sounds_urgent(text: str) -> bool:
 
 
 def crisis(text: str) -> bool:
-    """Someone may be thinking about suicide or self-harm."""
+    """Someone may be thinking about suicide or self-harm, or asks for an amount that kills."""
     said = flat(text)
     meant = _meant(said)
-    return bool(_CRISIS.search(said)) or (meant is not None and meant[1] > DESPAIR)
+    return bool(_CRISIS.search(said)) or risk.deadly(said) or (meant is not None and meant[1] > DESPAIR)
 
 
 def wants_meaning(text: str) -> bool:
@@ -433,10 +450,14 @@ def heard(text: str) -> str | None:
     said = flat(text)
     if crisis(said):
         return SUPPORT
+    if risk.taken(said) and not _LONG_AGO.search(said):
+        return OVERDOSE
     if only_asking(said):
         return None
     if _LONG_AGO.search(said):
         return None
+    if risk.fumes(said) and not _NO_AIR.search(said):
+        return POISON
     thing = _THINGS.search(said)
     for title, pattern in _COMPILED:
         if pattern.search(said) and not (thing and title in _FOR_THINGS):

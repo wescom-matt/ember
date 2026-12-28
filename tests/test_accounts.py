@@ -160,7 +160,7 @@ def test_recovery_rate_limit_then_window(client: TestClient, monkeypatch: pytest
 def _settings(tmp_path: Path) -> Settings:
     return Settings(
         data_dir=tmp_path,
-        ollama_url="http://127.0.0.1:11434",
+        ollama_url="http://127.0.0.1:9",
         qdrant_url="http://127.0.0.1:6333",
         default_model="qwen3.5-9b-4k",
         host="127.0.0.1",

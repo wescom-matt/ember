@@ -131,7 +131,7 @@ def test_an_emergency_brings_up_its_card(said: str, title: str) -> None:
 
 
 @pytest.mark.parametrize("said", [
-    "he's coughing up blood", "my husband is hitting me", "got something stuck in my eye",
+    "he's coughing up blood",
 ])
 def test_an_emergency_without_a_card_does_not_get_the_wrong_one(said: str) -> None:
     assert lanes.urgent(said) and fieldcare.find(said) is None
@@ -152,7 +152,7 @@ def test_every_card_has_a_lane_or_is_urgent() -> None:
         alarm.SUPPORT, alarm.CHOKING, alarm.CHOKING_BABY, alarm.OUT, alarm.POISON, alarm.OVERDOSE, alarm.STROKE,
         alarm.HEART, alarm.SEIZURE, alarm.SHOCK, alarm.HEAD, alarm.FIRE, alarm.GAS, alarm.MONOXIDE, alarm.BREATH,
         alarm.CPR, alarm.BLEEDING, alarm.SNAKE, alarm.HEAT, alarm.COLD, alarm.BURN, alarm.ALLERGY, alarm.BIRTH,
-        alarm.ARMED}
+        alarm.ARMED, alarm.EYE, alarm.BLOOD, alarm.SUGAR, alarm.HOME}
 
 
 def test_lanes_pick_books() -> None:
@@ -229,7 +229,7 @@ def test_the_button_goes_and_comes_back(client: TestClient, kb: FakeKB) -> None:
         return dict(client.get(f"/api/conversations/{conv}").json()["conversation"])
 
     first = _send(client, conv, "how long do carrots keep")
-    assert (first["sos"], first["guess"]) == (False, "")
+    assert (first["sos"], first["guess"]) == (False, "food")
     assert stored()["sos_hidden"] == 1
     assert _send(client, conv, "he is bleeding badly", "health")["sos"] is True
     assert _send(client, conv, "ok what next", "health")["sos"] is True  # it stays until the X
