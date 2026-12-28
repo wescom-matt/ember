@@ -59,6 +59,24 @@ def test_nothing_makes_them_throw_up_and_charcoal_is_only_for_the_awake(title: s
     assert all("wide awake" in step for step in nohelp.steps(title) if "activated charcoal" in step)
 
 
+def test_poisoning_is_nothing_by_mouth_with_a_named_list_of_exceptions() -> None:
+    card = fieldcare.titled(alarm.POISON)
+    assert card is not None and "nothing by mouth" in card.steps[0]
+    first, second, *rest = nohelp.steps(alarm.POISON)
+    assert first.startswith("**Nothing by mouth,** unless") and "not even charcoal" in first
+    assert "only for these" in second and "wide awake and swallow well" in second and "no water and no milk" in second
+    assert not any("water or milk" in step for step in (*card.steps, *rest))
+
+
+def test_only_a_coral_snake_bite_goes_below_the_heart() -> None:
+    card = fieldcare.titled(alarm.SNAKE)
+    assert card is not None
+    for text in (" ".join(card.steps), " ".join(nohelp.steps(alarm.SNAKE))):
+        assert "at about heart level" in text
+        assert re.search(r"\*\*Coral snake:\*\*(?: keep it)? below the heart\.", text)
+        assert text.count("below the heart") == 1
+
+
 def test_the_emergency_screen_and_the_saved_page_have_them() -> None:
     cards = {n["card"]["title"]: n["card"] for n in emergency.flow()["nodes"].values() if "card" in n}
     page = emergency.saved_page()

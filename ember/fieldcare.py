@@ -101,7 +101,8 @@ CARDS: tuple[Card, ...] = (
          ("**Get out of its reach,** a few steps back, and stay calm. Do not try to catch it or kill it. Even a dead "
           "snake can bite.",
           "Take off rings, watches, and tight clothes and shoes now, before the swelling starts.",
-          "Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down.",
+          "Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down. **Coral "
+          "snake:** keep it below the heart.",
           "Wash the bite gently with soap and water. Do not soak it. Cover it with a clean, dry dressing, not tight.",
           "Mark the edge of the swelling with a pen and write the time beside it. Mark it again every 15 to 30 "
           "minutes.",

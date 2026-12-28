@@ -97,8 +97,9 @@ CARDS: tuple[Card, ...] = (
           "If they meant to do it, do not leave them alone. Try 988, the crisis line, by call or text."),
          _MEDLINE, unless=r"\b(?:plants?|fertili[sz]er|nitrogen|server|vaccine)\b"),
     Card(alarm.POISON, _ABOUT + r"\b(?:swallowed|poisoned|poisoning)\b(?! ivy)",
-         ("**Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, "
-          "vinegar or \"cure-all\".",
+         ("**Do not make them throw up, and give nothing by mouth.** The list for when nobody can come names the few "
+          "exceptions. What burns on the way down burns again on the way up. No lemon juice, vinegar or "
+          "\"cure-all\".",
           "Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save "
           "some of it.",
           "Lay them on their left side. If they throw up, wrap a cloth round your fingers and clear the mouth. "

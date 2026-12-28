@@ -22,10 +22,12 @@ _PNEUMONIA = ("Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, 
 
 STEPS: dict[str, tuple[str, ...]] = {
     alarm.POISON: (
-        "**Nothing by mouth, not even charcoal,** if they cannot swallow well, are throwing up, having a seizure, or "
-        "getting sleepy.",
-        "**Bleach, lye, drain opener or something else that burns, and they are wide awake and swallow well:** give "
-        "water or milk right away, in sips, about 1 glass every 15 minutes. It thins the poison.",
+        "**Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if "
+        "they cannot swallow well, are throwing up, having a seizure, or getting sleepy.",
+        "**Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, "
+        "battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or "
+        "rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It "
+        "thins the poison. **Not on this list, or you are not sure: no water and no milk.**",
         "**Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you "
         f"have it. Follow the bottle, or {_CHARCOAL}",
         "**Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone "
@@ -126,8 +128,8 @@ STEPS: dict[str, tuple[str, ...]] = {
         "higher than the head, loosen tight clothes, and cover them.",
         "Awake and able to drink: give sips of water. Passed out: on their side, nothing by mouth."),
     alarm.SNAKE: (
-        "**No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. Leave "
-        "room for swelling.",
+        "**No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. "
+        "**Coral snake:** below the heart. Leave room for swelling.",
         "**Rattlesnake, copperhead or cottonmouth:** if there is hardly any swelling after 30 minutes, there was most "
         "likely little or no venom. A coral snake or a Mojave rattlesnake can fool you: the bite can look fine at "
         "first.",

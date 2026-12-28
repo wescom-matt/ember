@@ -184,7 +184,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 
 **Field card: swallowed something poisonous**
 
-1. **Do not make them throw up.** What burns on the way down burns again on the way up. No lemon juice, vinegar or "cure-all".
+1. **Do not make them throw up, and give nothing by mouth.** The list for when nobody can come names the few exceptions. What burns on the way down burns again on the way up. No lemon juice, vinegar or "cure-all".
 2. Find out what it was, how much, and when. Keep the container. If it was a plant and they throw up, save some of it.
 3. Lay them on their left side. If they throw up, wrap a cloth round your fingers and clear the mouth. Nothing by mouth if they are passed out.
 4. On the clothes or skin: take the clothes off and flush the skin with water.
@@ -193,8 +193,8 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 
 **If nobody can come**
 
-- **Nothing by mouth, not even charcoal,** if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
-- **Bleach, lye, drain opener or something else that burns, and they are wide awake and swallow well:** give water or milk right away, in sips, about 1 glass every 15 minutes. It thins the poison.
+- **Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It thins the poison. **Not on this list, or you are not sure: no water and no milk.**
 - **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
 - **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
 - **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
@@ -715,7 +715,7 @@ _From the USDA Complete Guide to Home Canning (2015). Each food and jar size has
 
 1. **Get out of its reach,** a few steps back, and stay calm. Do not try to catch it or kill it. Even a dead snake can bite.
 2. Take off rings, watches, and tight clothes and shoes now, before the swelling starts.
-3. Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down.
+3. Keep the limb still in a loose splint, at about heart level: not raised high, not hanging down. **Coral snake:** keep it below the heart.
 4. Wash the bite gently with soap and water. Do not soak it. Cover it with a clean, dry dressing, not tight.
 5. Mark the edge of the swelling with a pen and write the time beside it. Mark it again every 15 to 30 minutes.
 6. Watch their breathing and pulse. Throwing up, very drowsy or passed out: roll them onto their side. If breathing stops, start CPR.
@@ -725,7 +725,7 @@ _From the USDA Complete Guide to Home Canning (2015). Each food and jar size has
 
 **If nobody can come**
 
-- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. Leave room for swelling.
+- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. **Coral snake:** below the heart. Leave room for swelling.
 - **Rattlesnake, copperhead or cottonmouth:** if there is hardly any swelling after 30 minutes, there was most likely little or no venom. A coral snake or a Mojave rattlesnake can fool you: the bite can look fine at first.
 - The swelling can climb for 36 hours. The most dangerous time is 6 to 48 hours after the bite, so someone stays with them for all of it.
 - **Pale, weak or faint:** lay them flat, raise the feet about a foot, and cover them.
@@ -742,6 +742,7 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Remove any rings or constricting items of clothing, because the affected area may swell. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Create a loose splint to help restrict movement of the area. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | keep the affected area at heart level if bitten by a pit viper | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | or below heart level if bitten by a coral snake | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Do not raise the site of the bite above the level of the person's heart. | yes |
 | ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | Cleanse the wound gently with mild soap and water to reduce the risk of infection. | yes |
 | ATP_4-02.11_Casualty_Response_TCCC_First_Aid_2026 | 179 | Apply a sterile bandage or dress over the bite, ensuring it is snug but not too tight. | yes |
@@ -776,8 +777,8 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 
 **If nobody can come**
 
-- **Nothing by mouth, not even charcoal,** if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
-- **Bleach, lye, drain opener or something else that burns, and they are wide awake and swallow well:** give water or milk right away, in sips, about 1 glass every 15 minutes. It thins the poison.
+- **Nothing by mouth,** unless a line below names what they swallowed. Nothing at all, not even charcoal, if they cannot swallow well, are throwing up, having a seizure, or getting sleepy.
+- **Water or milk right away, only for these:** bleach, lye, drain opener, oven or toilet cleaner, ammonia, battery acid, dishwasher soap, gasoline, kerosene, diesel, paint thinner (mineral spirits), turpentine or rubbing alcohol. Only if they are wide awake and swallow well. In sips, about 1 glass every 15 minutes. It thins the poison. **Not on this list, or you are not sure: no water and no milk.**
 - **Pills, medicine or another poison, in the last hour, and wide awake:** give activated charcoal if you have it. Follow the bottle, or stir it into a glass of water or juice and have them drink it all. Age 12 and up: 50 to 100 g. Ages 1 to 12: 25 g, or 50 g if it is serious. Under 1 year: 1 g for each kg the baby weighs. One time only. Charcoal from a fire or a grill is not the same and does little.
 - **Never charcoal** for acid, lye, drain opener, gasoline, kerosene or any other fuel, or for anyone who is drowsy. It does not work on bleach.
 - **On the skin or in the eyes:** flush with lots of water for at least 15 minutes. **Breathed in:** fresh air right away.
@@ -793,6 +794,19 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002488.htm | immediately give the person water or milk | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002488.htm | Activated charcoal does not effectively treat sodium hypochlorite poisoning. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002780.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002800.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002743.htm | give them water or milk right away | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002759.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002492.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002492.htm | Car battery acid | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002729.htm | have the person immediately drink water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002806.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002807.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002753.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002798.htm | immediately give the person water or milk | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002798.htm | used to thin paint | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002746.htm | give them water or milk right away | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002660.htm | give the person water or milk right away | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | about 1 glass of water every 15 minutes | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | If the child is awake and alert | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 102 | Cover the person if he feels cold, but avoid too much heat. | yes |
@@ -1063,7 +1077,7 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 
 **If nobody can come**
 
-- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. Leave room for swelling.
+- **No antivenom to be had:** lie still and rest, with the limb loosely splinted at about heart level. **Coral snake:** below the heart. Leave room for swelling.
 - **Rattlesnake, copperhead or cottonmouth:** if there is hardly any swelling after 30 minutes, there was most likely little or no venom. A coral snake or a Mojave rattlesnake can fool you: the bite can look fine at first.
 - The swelling can climb for 36 hours. The most dangerous time is 6 to 48 hours after the bite, so someone stays with them for all of it.
 - **Pale, weak or faint:** lay them flat, raise the feet about a foot, and cover them.
@@ -1073,6 +1087,7 @@ _From MedlinePlus, US Army ATP 4-02.11, CDC, and the Wilderness Medicine Course.
 |---|---|---|---|
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Loosely splint and/or sling the affected area. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | keep the affected area at heart level if bitten by a pit viper | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | or below heart level if bitten by a coral snake | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | raise the feet about a foot | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/000031.htm | Major symptoms may not develop for hours. | yes |
 | zimgit-medicine_-_Wilderness_Medicine_Course_First_Aid_and_Medicine__12_ | 100 | spreads up extremity for 36 hours | yes |
