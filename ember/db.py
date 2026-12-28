@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -292,6 +292,29 @@ CREATE TABLE IF NOT EXISTS invites (
 );
 """
 
+# Oracle mode: one question each, from the first draft to the answer.
+SCHEMA_V13 = """
+CREATE TABLE IF NOT EXISTS oracle_jobs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    conversation_id INTEGER REFERENCES conversations(id) ON DELETE SET NULL,
+    status TEXT NOT NULL CHECK (status IN ('draft', 'working', 'done', 'stopped', 'failed')),
+    question TEXT NOT NULL,
+    answers TEXT NOT NULL DEFAULT '[]',
+    hits TEXT NOT NULL DEFAULT '[]',
+    off TEXT NOT NULL DEFAULT '[]',
+    built TEXT NOT NULL DEFAULT '',
+    prompt TEXT NOT NULL DEFAULT '',
+    think INTEGER NOT NULL DEFAULT 1,
+    raw INTEGER NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    ended_at INTEGER NOT NULL DEFAULT 0,
+    seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_oracle_user ON oracle_jobs(user_id, id DESC);
+"""
+
 TARGETS_V3_REBUILD = """
 CREATE TABLE targets_v3 (
     id INTEGER PRIMARY KEY,
@@ -357,6 +380,7 @@ def init_db(path: Path) -> None:
         conn.executescript(SCHEMA_V10)
         conn.executescript(SCHEMA_V11)
         conn.executescript(SCHEMA_V12)
+        conn.executescript(SCHEMA_V13)
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
             (str(SCHEMA_VERSION),),

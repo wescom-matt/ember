@@ -129,7 +129,40 @@ def _close_quietly(closer: Callable[[], None] | None) -> None:
         LOG.warning("closing upstream stream failed: %s", exc)
 
 
+class SlotUse:
+    """Whether the call that holds the Ollama slot has had its first word. The Oracle steps aside when it waits long."""
+
+    def __init__(self) -> None:
+        self._mu = threading.Lock()
+        self._taken = 0.0
+        self._spoke = False
+        self._freed = 0.0
+
+    def take(self) -> None:
+        with self._mu:
+            self._taken, self._spoke = time.monotonic(), False
+
+    def speaks(self) -> None:
+        with self._mu:
+            self._spoke = True
+
+    def free(self) -> None:
+        with self._mu:
+            self._taken, self._freed = 0.0, time.monotonic()
+
+    def silent_for(self) -> float:
+        """Seconds the holder has waited for its first word; 0 when it has one or nobody holds the slot."""
+        with self._mu:
+            return time.monotonic() - self._taken if self._taken and not self._spoke else 0.0
+
+    def free_for(self) -> float:
+        """Seconds since the slot was last in use; 0 while it is."""
+        with self._mu:
+            return 0.0 if self._taken else time.monotonic() - self._freed
+
+
 GATE = TurnGate()
+SLOT_USE = SlotUse()
 _SLOT = threading.Lock()
 _TLS = threading.local()
 
@@ -189,8 +222,10 @@ def ollama_slot(cancel: threading.Event | None = None) -> Iterator[None]:
         raise RuntimeError(
             "Ollama is busy with another reply. A long one can take many minutes. Try again when it is done."
         )
+    SLOT_USE.take()
     try:
         check_cancel(event)
         yield
     finally:
+        SLOT_USE.free()
         _SLOT.release()

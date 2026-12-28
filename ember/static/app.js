@@ -10,6 +10,7 @@
   var TOAST_MS = 8000;
   var BUSY_POLL_MS = 800;
   var BUSY_POLL_MAX = 800;
+  var ORACLE_POLL_MS = 4000;
   var MAX_ATTACH = 4;
   var SHORT_CHARS = 16000, LONG_CHARS = 280000, MAX_TEXT_BYTES = 1200000;
   var MAX_EDGE = 1024;
@@ -59,7 +60,7 @@
     currentChat: function () { return state.current; },
     isAdmin: function () { return !!(state.me && state.me.is_admin); },
     showApp: showApp, showLogin: showLogin, loadChats: loadChats, newChat: newChat, copyText: copyText, toast: toast,
-    openSidebar: openSidebar, stop: stopTurn, answering: function () { return !!(state.abort || state.sending); }
+    openChat: openChat, ask: ask, openSidebar: openSidebar, stop: stopTurn, answering: function () { return !!(state.abort || state.sending); }
   };
 
   /* ---------- views ---------- */
@@ -89,6 +90,7 @@
     await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey(), loadMemory()]);
     newChat();
     window.EmberHome.prefetch();
+    window.EmberOracle.check();
   }
 
   async function loadModels() {
@@ -251,9 +253,11 @@
   }
 
   function newChat() {
-    if (state.abort || state.sending) return;
+    if (state.abort || (state.sending && !state.polling)) return;
+    leaveBusy();
     if (window.EmberCode) window.EmberCode.close();
     state.current = null;
+    window.EmberOracle.opened(null);
     $("messages").textContent = "";
     $("empty").classList.remove("hidden");
     $("chat-title").textContent = "New chat";
@@ -282,7 +286,9 @@
     if (state.sending && !state.polling) return;
     if (window.EmberCode) window.EmberCode.close();
     var d = await api("GET", "/api/conversations/" + id);
+    leaveBusy();
     state.current = id;
+    window.EmberOracle.opened(id);
     $("chat-title").textContent = d.conversation.title;
     if (state.models.some(function (m) { return m.name === d.conversation.model; })) $("model-select").value = d.conversation.model;
     showModel();
@@ -359,6 +365,21 @@
     pollBusy(0, a);
   }
 
+  /* Going to another chat while this one is being answered: that answer goes on by itself. */
+  function leaveBusy() {
+    if (!state.polling) return;
+    clearTimeout(state.busyTimer);
+    state.polling = false;
+    state.sending = false;
+    setSending(false);
+  }
+
+  /* The Oracle takes many minutes: show how far it is, and never give up on it. */
+  function showOracle(a, o) {
+    a.status.textContent = "Oracle: " + o.phase.toLowerCase() + ", " + o.left + ". You can leave this chat; the answer is saved.";
+    if (o.text !== a.text) { a.text = o.text; a.body.innerHTML = MD.render(o.text, { highlight: true }); }
+  }
+
   function pollBusy(n, a) {
     clearTimeout(state.busyTimer);
     if (n >= BUSY_POLL_MAX) {
@@ -368,13 +389,16 @@
     state.busyTimer = setTimeout(function () {
       if (!state.current) return;
       api("GET", "/api/conversations/" + state.current).then(function (d) {
-        if (d.conversation.busy) { pollBusy(n + 1, a); return; }
+        if (d.conversation.id !== state.current) return;
+        a.oracle = d.conversation.oracle;
+        if (a.oracle) showOracle(a, a.oracle);
+        if (d.conversation.busy) { pollBusy(a.oracle ? 0 : n + 1, a); return; }
         state.polling = false;
         state.sending = false;
         setSending(false);
         openChat(state.current);
       }, function (e) { notice(e.message); state.polling = false; state.sending = false; setSending(false); });
-    }, BUSY_POLL_MS);
+    }, a.oracle ? ORACLE_POLL_MS : BUSY_POLL_MS);
   }
 
   function dropLastUser() {
@@ -838,6 +862,19 @@
       setSending(false);
       openChat(id).catch(function (e) { console.warn(e); });
     }
+  }
+
+  /* A new chat with this question, right away. Whatever is being answered is stopped first. */
+  async function ask(text) {
+    if (state.abort) await stopTurn();
+    for (var n = 0; n < 50 && (state.abort || (state.sending && !state.polling)); n++) {
+      await new Promise(function (ok) { setTimeout(ok, 100); });
+    }
+    newChat();
+    $("input").value = text;
+    autosize();
+    state.lastSend = 0;
+    await send();
   }
 
   async function send(ev) {

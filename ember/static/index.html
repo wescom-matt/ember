@@ -142,6 +142,7 @@
       </div>
       <div id="messages" class="messages"></div>
     </div>
+    <div id="oracle-bar" class="oracle-bar hidden" role="status"></div>
     <div id="sos-bar" class="sos-bar">
       <span class="sos-pill"><button id="sos-open" type="button">Emergency · someone is hurt or in danger</button><button id="sos-x" type="button" class="sos-x" title="Hide" aria-label="Hide the emergency button">×</button></span>
     </div>
@@ -163,6 +164,7 @@
         </div>
       </div>
       <div id="composer-opts" class="composer-opts">
+          <button id="oracle-btn" type="button" class="oracle-btn" title="For a hard question worth waiting for: the small model helps you write it, then the biggest model takes 10 minutes or more to answer">Oracle mode</button>
           <select id="kb-select" title="Knowledge base"></select>
           <label class="toggle" title="Let thinking models reason first (slower)"><input id="think-toggle" type="checkbox"><span>Think</span></label>
           <label class="toggle survival" title="Survival: no outside help is coming. Direct steps for medicine, water, food, shelter, repair and dealing with people. Real dangers named once."><input id="survival-toggle" type="checkbox"><span>Survival</span></label>
@@ -411,8 +413,9 @@
 </dialog>
 
 <dialog id="help-dlg" class="dlg">
-  <div class="dlg-head"><h3>What's new in 0.18</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <div class="dlg-head"><h3>What's new</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
   <ul class="help-list">
+    <li><strong>Oracle mode.</strong> For a hard question that is worth a long wait. The small model asks what is missing and finds pages in the library, you check the prompt, and the biggest model answers in its own chat while you keep using Ember. If Ember gets in the way, tick <em>Raw</em> there: your exact words go straight to the big model, unchecked.</li>
     <li><strong>Emergency button.</strong> Tap it, answer two to four questions, and get checked steps one at a time, with timers. It comes back by itself when a message sounds like trouble, and stays until you tap its ×.</li>
     <li><strong>Steps on your phone.</strong> In the Emergency window, <em>Save these steps to this phone</em> keeps a copy that opens with no signal and with Ember switched off.</li>
     <li><strong>More checked cards.</strong> Choking, stroke, heart attack, seizure, poison, overdose, electric shock, head injury, fire, gas, carbon monoxide, and someone who won't wake up. Also cleaning a wound, and canning tomatoes, green beans and peaches.</li>
@@ -453,6 +456,12 @@
   <p class="muted small-text sos-save"><a href="/api/emergency/page" download="ember-emergency-steps.html">Save these steps to this phone</a> so they open with no signal and with Ember switched off.</p>
 </dialog>
 
+<dialog id="oracle-dlg" class="dlg oracle-dlg" aria-label="Oracle mode">
+  <div class="dlg-head"><h3>Oracle mode</h3><button type="button" class="btn ghost small" data-close>Close</button></div>
+  <div id="oracle-body"></div>
+  <p id="oracle-msg" class="error" role="alert"></p>
+</dialog>
+
 <div id="toast" class="toast hidden" role="status"></div>
 <div id="sr-status" class="sr-only" role="status"></div>
 <div id="version" class="version"></div>
@@ -461,6 +470,7 @@
 <script src="/static/small.js"></script>
 <script src="/static/work.js"></script>
 <script src="/static/home.js"></script>
+<script src="/static/oracle.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/account.js"></script>
 <script src="/static/workshop.js"></script>

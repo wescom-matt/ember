@@ -9,13 +9,14 @@ from collections.abc import Iterator
 from typing import Any
 
 from ember import budget, config, patience
-from ember.gate import GATE, check_cancel, current_window, ollama_slot
+from ember.gate import GATE, SLOT_USE, check_cancel, current_window, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
 
 LOG = logging.getLogger("ember.ollama")
 CARD_MIN_PARAMS = 10.0  # billions; on the P1 every model up to 9B got a dose or a step wrong when adding to a card
 META_TIMEOUT_SEC = 3
+ASIDE_KEEP_ALIVE = "2m"  # the biggest model fills most of the memory
 SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
 FAIL_TTL_SEC = 6.0
@@ -193,21 +194,46 @@ def stream_chat(
             config.OLLAMA_MAX_STREAM_LINES, limits.turn,
         )
         try:
-            yield from _read_chat(stream)
+            for item in _read_chat(stream):
+                SLOT_USE.speaks()
+                yield item
         finally:
             closer = getattr(stream, "close", None)
             if closer is not None:
                 closer()
 
 
+def stream_aside(
+    base_url: str, model: str, messages: list[dict[str, Any]], think: bool, window: int, max_tokens: int,
+) -> Iterator[tuple[str, Any]]:
+    """Like stream_chat, for one long answer next to the quick ones: it does not take their slot, and it stays on the
+    processor so that they keep the graphics card. Ends with ('done', Ollama's last line); without it, it was cut off.
+    """
+    payload: dict[str, Any] = {
+        "model": model, "messages": messages, "stream": True, "think": think, "keep_alive": ASIDE_KEEP_ALIVE,
+        "options": {"num_ctx": window, "num_predict": max_tokens, "num_gpu": 0},
+    }
+    params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    limits = patience.for_model(params, window)
+    GATE.allow(limits.turn)
+    with patience.watched(lambda: loaded_models(base_url) is not None):
+        stream = stream_ndjson(
+            f"{base_url}/api/chat", payload, limits.silent, config.OLLAMA_MAX_STREAM_LINES, limits.turn)
+        for item in stream:
+            yield from _read_chat(iter([{**item, "done": False}]))  # the caller deals with the end
+            if item.get("done"):
+                yield ("done", item)
+                return
+
+
 def complete(
     base_url: str, model: str, messages: list[dict[str, Any]], max_tokens: int,
-    schema: dict[str, Any] | None = None,
+    schema: dict[str, Any] | None = None, silent: int = 0,
 ) -> str:
     """One non-streaming reply (summaries, plans, code steps). No thinking, no tools.
 
     schema is sent as Ollama's format grammar so the reply is JSON. Callers still
-    validate it; a schema is not trusted by itself.
+    validate it; a schema is not trusted by itself. silent: give up after this many seconds.
     """
     options: dict[str, Any] = {
         "num_predict": max_tokens,
@@ -224,7 +250,8 @@ def complete(
     limits = _patience(base_url, model)
     with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         check_cancel()
-        data = call_json(f"{base_url}/api/chat", payload, limits.silent, limits.turn)
+        data = call_json(f"{base_url}/api/chat", payload, min(silent, limits.silent) if silent else limits.silent,
+                         limits.turn)
     msg = data.get("message")
     text = msg.get("content") if isinstance(msg, dict) else None
     if not isinstance(text, str):

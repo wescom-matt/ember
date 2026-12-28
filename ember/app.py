@@ -53,6 +53,7 @@ from ember.routes_devices import register_device_routes
 from ember.routes_exec import list_actions, register_exec_routes, start_exec_turn
 from ember.routes_invest import register_invest_routes
 from ember.routes_memory import register_memory_routes
+from ember.routes_oracle import progress, register_oracle_routes
 from ember.routes_records import register_record_routes
 from ember.routes_upkeep import register_upkeep_routes
 from ember.textcheck import clean_message, gist
@@ -286,6 +287,7 @@ def get_conversation(conv_id: int, user: User, request: Request) -> dict[str, An
         messages.append(item)
     conv_out = dict(conv)
     conv_out["busy"] = GATE.is_busy(conv_id)
+    conv_out["oracle"] = progress(conv_id)
     return {"conversation": conv_out, "messages": messages, "actions": actions, "offers": waiting}
 
 
@@ -837,6 +839,7 @@ def create_app(settings: Settings, kbs: dict[str, KnowledgeBase] | None = None) 
     register_device_routes(app)
     register_code_routes(app)
     register_emergency_routes(app)
+    register_oracle_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, html=False), name="static")
 
     @app.get("/")
