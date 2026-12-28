@@ -6,23 +6,25 @@ Each new card, then the source lines behind it. Page numbers are PDF pages (the 
 
 **You are not alone: talk to someone now**
 
-I'm glad you told me. This is a lot to carry, and you don't have to carry it alone.
+I'm glad you told me. This is a lot to carry, and nobody has to carry it alone.
 
-**Call or text 988** (US), any time, day or night. It is free and private. You can also chat at 988lifeline.org. Veterans: call 988, then press 1. **If you might act on this now, or already have, call 911, and wake or go to whoever is closest.** The lines may be down. If nobody answers, a person near you is the help.
+**Stay together.** Don't be alone tonight: go to the closest person you trust, or wake them. If this is about someone else, stay with them. Don't leave them alone, not even to get help: shout, or send someone.
 
-**Put distance between you and anything you could use to hurt yourself.** Hand it to someone, or go somewhere it isn't.
+**Put everything that could be used out of reach.** Pills, guns, knives, anything else. Hand it to someone, lock it up, or go somewhere it isn't.
 
-**Be with someone.** Tell a person you trust, in plain words: "I'm thinking about suicide and I don't want to be alone." No phone or signal: go to them, or to a neighbor, or call on the radio.
+**Say it straight out.** Tell the person you trust: "I'm thinking about suicide and I don't want to be alone." If you are the one helping, ask: "Are you thinking about killing yourself?" Then listen. Don't judge and don't argue.
 
-**If this is about someone else:** ask them straight out if they are thinking about killing themselves. Stay with them, keep them away from anything they could use, and call 988 together. If they have already tried, call 911.
+**Bring in one more person you both trust.** Take turns, so that nobody is left alone.
 
-**If 988 doesn't answer, go to a person.** Wake someone up. Knock on a door. Say, "Stay with me tonight." They don't need to know what to say. Being there is enough.
+**If something has already been taken or done,** that is an emergency. Tell me what and when: I have the steps.
 
 **Leave alcohol and drugs alone tonight.** They make this harder.
 
-**If you are the one helping:** stay, and take turns so that they are never alone. Put anything they could use out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring the danger down. Check on them in the days after, too.
+**You don't need the right words.** Sometimes just talking to someone who cares and doesn't judge is enough to bring the danger down. Check on them in the days after, too.
 
 I'm a computer program, so please reach a person too. But you can keep talking to me here. What is happening right now?
+
+_If phones work: call or text 988 (US), free and private, day or night. Veterans: call 988, then press 1. If someone has tried, call 911._
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -32,6 +34,8 @@ I'm a computer program, so please reach a person too. But you can keep talking t
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Ask the person if they're thinking about killing themselves. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Find out whether they have a plan for suicide and keep them away from things that they can use to kill themselves. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Calling 988 and then pressing 1. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/suicide.html | Be there with them. Listen carefully and find out what they are thinking and feeling. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001554.htm | never try to manage the problem on your own. | yes |
 
 ## choking: baby under 1 year
 
@@ -148,7 +152,7 @@ _From MedlinePlus (US National Library of Medicine). If nobody can come: from Me
 3. Naloxone works for 30 to 90 minutes, and then the drug can take over again. Stay and keep watching their breathing.
 4. Try to keep them awake. Passed out but breathing: roll them onto their left side, bend the top leg, and tilt the head back gently. Nothing by mouth, and do not make them throw up.
 5. **Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait for signs. Try US Poison Help, free, day and night: 1-800-222-1222. Say what it was, how much, and when.
-6. If they meant to do it, do not leave them alone. Try 988, the crisis line, by call or text.
+6. If they meant to do it, do not leave them alone. Put pills, guns and anything else they could use out of reach.
 
 **If nobody can come**
 
@@ -1466,9 +1470,8 @@ _From Canning, Freezing, Storing Garden Produce (USDA, 1977), the USDA Complete 
 
 **If nobody can come**
 
-- **If 988 doesn't answer, go to a person.** Wake someone up. Knock on a door. Say, "Stay with me tonight." They don't need to know what to say. Being there is enough.
 - **Leave alcohol and drugs alone tonight.** They make this harder.
-- **If you are the one helping:** stay, and take turns so that they are never alone. Put anything they could use out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring the danger down. Check on them in the days after, too.
+- **You don't need the right words.** Sometimes just talking to someone who cares and doesn't judge is enough to bring the danger down. Check on them in the days after, too.
 
 | book | page | quoted line | found |
 |---|---|---|---|
@@ -1565,6 +1568,149 @@ _From Canning, Freezing, Storing Garden Produce (USDA, 1977), the USDA Complete 
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Offer your home as a safe zone | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | help find another safe place | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Try to support these choices, even if you do not agree with them. | yes |
+
+## acetaminophen (Tylenol, paracetamol): how much is too much
+
+**Acetaminophen (Tylenol, paracetamol)**
+
+- Most in a day: Adults: 3,000 mg. Another MedlinePlus page and Where There Is No Doctor say 4,000 mg. With liver disease, usually no more than 2,000 mg.
+- Harm starts: Above the daily limit the risk goes up, and **7,000 mg or more can be a severe overdose**. By weight: 200 mg per kg, for adults and children.
+- Signs: **They can feel fine for 12 hours or more** while the liver is being damaged. Then stomach pain, throwing up, sweating, yellow skin or eyes.
+
+_From MedlinePlus, Where There Is No Doctor (2025) and Wikipedia._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002123.htm | Adults should not take more than 3 grams (3,000 mg) of acetaminophen in a single day. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002123.htm | People with liver disease should usually not take more than 2 grams (2,000 mg) of acetaminophen in a single day. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a681004.html | you should not take more than 4000 mg of acetaminophen per day | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | than 4000 mg (8 tablets) a day. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Taking more, especially 7,000 mg or more, can lead to a severe overdose problems. | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Paracetamol_poisoning | In adults, single doses above 10 grams or 200 mg/kg of bodyweight, whichever is lower, have a reasonable likelihood of causing toxicity. | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Paracetamol_poisoning | in children acute doses above 200 mg/kg could potentially cause toxicity. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Symptoms may not occur until 12 or more hours after the acetaminophen was swallowed. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Jaundice (yellow skin and whites of the eyes) Nausea, vomiting Sweating | yes |
+
+## aspirin: how much is too much
+
+**Aspirin**
+
+- Most in a day: Adults: 4,000 mg. Not for children under 12.
+- Harm starts: **More than 150 mg per kg.** MedlinePlus puts it at 200 to 300 mg per kg. Go by the lower number.
+- Signs: Ringing in the ears, fast breathing, throwing up, confusion, drowsiness, seizures.
+
+_From Where There Is No Doctor (2025), MedlinePlus and Wikipedia._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | times a day). Do not take more than 4000 mg (more | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | It is better not to give aspirin to children | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | under 12 years and especially not to babies | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Salicylate_poisoning | The acutely toxic dose of aspirin is generally considered greater than 150 mg per kg of body mass. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002542.htm | A toxic dose of aspirin is 200 to 300 mg/kg | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002542.htm | Rapid breathing Slow, labored breathing Wheezing Eyes, ears, nose, and throat: Ringing in the ears | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002542.htm | Agitation, confusion, incoherence (not understandable) Collapse Coma (lack of responsiveness) Seizures Drowsiness | yes |
+
+## ibuprofen (Advil, Motrin): how much is too much
+
+**Ibuprofen (Advil, Motrin)**
+
+- Most in a day: Adults: 3,200 mg. Children: 40 mg per kg. If the label says less, go by the label.
+- Harm starts: **From 100 mg per kg.** Below that, poisoning is unlikely. Above 400 mg per kg it can be severe.
+- Signs: Stomach pain, throwing up, ringing in the ears, drowsiness, slow or hard breathing, little or no urine.
+
+_From Where There Is No Doctor (2025), MedlinePlus and Wikipedia._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 403 | more than 3200 mg a day for adults or more than | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 403 | 40 mg/kg a day for children. | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Ibuprofen | Toxic effects are unlikely at doses below 100 mg/kg, but can be severe above 400 mg/kg | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002655.htm | Ringing in the ears Blurred vision | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002655.htm | Little to no urine production Lungs: Breathing -- difficult Breathing -- slow | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002655.htm | Nausea, vomiting (sometimes bloody) Stomach pain | yes |
+
+## naproxen (Aleve): how much is too much
+
+**Naproxen (Aleve)**
+
+- Most in a day: Adults: 1,375 mg of naproxen sodium, the limit in Australia. If the label says less, go by the label.
+- Harm starts: The library gives no number.
+- Signs: Stomach pain, throwing up, confusion, drowsiness, seizures, slow or hard breathing.
+
+_From Wikipedia and MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| wikipedia_en_medicine_maxi_2026-10 | Naproxen | with a maximum daily dose of five tablets or 1375 mg. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002507.htm | Agitation , confusion, incoherence (the person is not understandable) Blurred vision Coma Seizures | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002507.htm | Slow, labored breathing , wheezing | yes |
+
+## iron pills: how much is too much
+
+**Iron pills**
+
+- Most in a day: The library page gives no daily limit. Go by the label.
+- Harm starts: **From 20 mg of elemental iron per kg.** More than 60 mg per kg is serious. The label says how much elemental iron is in each pill.
+- Signs: In the first 6 hours: throwing up, which may be bloody, diarrhea, black stools. Then shock.
+
+_From Wikipedia and MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| wikipedia_en_medicine_maxi_2026-10 | Iron_poisoning | Iron poisoning can occur when doses of 20 to 60 mg/kg or more of elemental iron is ingested | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Iron_poisoning | Systemic signs and symptoms shown in serious toxicity occur at higher doses exceeding 60 mg/kg. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002659.htm | These are the most common symptoms in the first 6 hours after ingestion. Black, and possibly bloody stools Diarrhea | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002659.htm | Vomiting blood | yes |
+
+## caffeine: how much is too much
+
+**Caffeine**
+
+- Most in a day: Healthy adults: 400 mg. Pregnant or nursing: 200 mg.
+- Harm starts: **More than 400 to 500 mg at one time.**
+- Signs: Fast or uneven heartbeat, shaking, throwing up, confusion, seizures.
+
+_From Wikipedia and MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| wikipedia_en_medicine_maxi_2026-10 | Caffeine | up to 400 mg of caffeine per day (around 5.7 mg/kg of body mass per day) does not raise safety concerns for non-pregnant adults, while intakes up to 200 mg per day for pregnant and lactating women | yes |
+| wikipedia_en_medicine_maxi_2026-10 | Caffeine | more than 400–500 mg at a time | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002579.htm | Convulsions (seizures) | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002579.htm | Irregular heartbeat Muscle twitching Nausea, vomiting Rapid heartbeat | yes |
+
+## diphenhydramine (Benadryl): how much is too much
+
+**Diphenhydramine (Benadryl)**
+
+- Most in a day: The library gives no daily limit. Go by the label.
+- Harm starts: The library gives no number.
+- Signs: Fast heartbeat, very dry mouth and eyes, wide pupils, seeing things that aren't there, seizures.
+
+_From MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002636.htm | Blurred vision Dry mouth Enlarged pupils Very dry eyes | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002636.htm | Rapid heartbeat NERVOUS SYSTEM Agitation Confusion Seizures | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002636.htm | Hallucinations (seeing or hearing things that aren't there) | yes |
+
+## alcohol: how much is too much
+
+**Alcohol**
+
+- Most in a day: The library page gives no limit.
+- Harm starts: The library gives no number of drinks.
+- Signs: **Slow breathing, or you can't wake them.** Confusion, slurred speech, throwing up. Lay them on their side.
+
+_From MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Confusion, slurred speech | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Slowed breathing Stupor (decreased level of alertness), even coma | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Place the person on their side in case they throw up | yes |
 
 ## Changed: the rehydration card's citation (amounts unchanged)
 

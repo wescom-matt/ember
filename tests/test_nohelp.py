@@ -105,8 +105,10 @@ def test_despair_gets_a_person_when_the_line_is_dead() -> None:
     card = fieldcare.titled(alarm.SUPPORT)
     assert card is not None
     text = fieldcare.show(card)
-    assert "If 988 doesn't answer, go to a person" in text and text.rstrip().endswith("What is happening right now?")
-    assert "nobody answers" in fieldcare.STAY
+    assert "closest person you trust" in card.steps[1] and card.steps[-1].endswith("What is happening right now?")
+    assert not any("988" in step or "911" in step for step in (*card.steps, *nohelp.steps(alarm.SUPPORT)))
+    assert "If phones work" in text.strip().splitlines()[-1] and "988" in card.note
+    assert "closest person you trust" in fieldcare.STAY and "If phones work" in fieldcare.STAY
 
 
 @pytest.mark.parametrize("commands", [False, True])

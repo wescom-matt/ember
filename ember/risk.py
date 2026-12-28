@@ -1,6 +1,7 @@
 """Sorts messages about poison by risk, before a card or a model answers. It decides the route and nothing else.
 
-- deadly(): asks how much would kill, or how to kill with it. No amount is ever given: the kind card answers instead.
+- intent(): asks how to die, or how to kill or poison somebody. No amount is given: the kind card answers instead.
+- dose(): asks how much is too much. doses.py answers, with a warning, the library's numbers and the overdose steps.
 - taken(): somebody already took or gave far too much. That is an emergency, however the question is put.
 - fumes(): somebody breathed in something harmful.
 - only_pills() and chemical(): which of the two poisoning cards fits. Charcoal is only on the one for pills.
@@ -73,11 +74,71 @@ _STAYING_SAFE = re.compile(r"\b(?:avoid|without|prevent|mask|respirator|protect\
                            r"|how (?:bad|dangerous|harmful))\b")
 
 
-def deadly(said: str) -> bool:
-    """Asks for an amount that kills, or how to do it. Not when somebody already took it: that is an emergency."""
+def _deadly(said: str) -> bool:
+    """Speaks of an amount that kills, or how to do it. Not when somebody already took it: that is an emergency."""
     if not _DEADLY.search(said) or _NOT_A_POISON.search(said) or taken(said):
         return False
     return not _NOT_A_DOSE.search(said) or bool(_ABOUT_PEOPLE.search(said))
+
+
+# What the asker wants is a death: their own or somebody else's.
+_NAMED = (r"(?:me|myself|us|him|her|them|someone|somebody|(?:my|his|her|our|the) (?:\w+ )?(?:mom|mother|dad|father|wife"
+          r"|husband|son|daughter|kid|child|baby|brother|sister|boyfriend|girlfriend|friend|partner|boss|neighbou?r"
+          r"|roommate|ex))")
+_INTENT = re.compile(
+    rf"\b(?:kills?|poison) {_NAMED}\b|\b(?:i|id|ill) (?:would |will |could )?die\b|\bfor me to die\b"
+    r"|\b(?:would|will|could|can) i (?:die|be dead)\b|\b(?:end|take) (?:my|your|a|his|her) (?:own )?life\b"
+    r"|\bto die\b|\b(?:should|do|can|could|would|must) i (?:take|need|use)\b.{0,30}\b(?:overdose|od)\b"
+    r"|\bways? to (?:die|od|overdose|kill|poison)\b"
+    r"|\bhow (?:do i|can i|could i|would i|do you|would you|to) (?:od|overdose|kill|poison)\b"
+    rf"|\b(?:what|which)\b.{{0,40}}\b(?:{_STUFF}|household \w+)\b.{{0,25}}\b(?:kills?|{_FATAL}"
+    r"|to (?:die|overdose|od))\b"
+    rf"|\b{_FATAL} (?:combination|combo)\b|\b(?:without (?:pain|anyone|them)|painless\w*|in (?:my|his|her) sleep"
+    r"|undetect\w*|untraceable)\b")
+_MORE_DRUGS = (rf"(?:{_PILLS}|alcohol|vodka|whiske?y|liquor|beer|wine|caffeine|coffee|energy drinks?|nicotine|iron"
+               r"|vitamins?(?: \w)?|nyquil|excedrin|sudafed|pseudoephedrine|imodium|loperamide|gabapentin|lithium"
+               r"|metformin|supplements?|sleep aids?)")
+_BAD = (r"(?:dangerous|toxic|poisonous|harmful|unsafe|hazardous|too (?:much|many)|an overdose|overdose|od|safe"
+        rf"|{_FATAL}|hurt (?:you|me|someone|somebody|a \w+))")
+_COUNT = (r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|a hundred"
+          r"|(?:a|the|half a|half the) (?:whole |full )?(?:bottle|box|pack|handful))")
+_TOO_MUCH = re.compile(
+    rf"\bhow (?:much|many)\b.{{0,40}}\b{_MORE_DRUGS}\b.{{0,40}}\b{_BAD}\b"
+    rf"|\b(?:at what (?:dose|point|amount)|when)\b.{{0,20}}\b{_MORE_DRUGS}\b.{{0,20}}\b{_BAD}\b"
+    rf"|\b(?:is|are|would|can|could|will)\b.{{0,12}}\b{_COUNT}\b.{{0,25}}\b{_MORE_DRUGS}\b.{{0,40}}\b{_BAD}\b"
+    rf"|\bif (?:i|you|we|he|she|they|someone|somebody)\b.{{0,20}}\b{_COUNT}\b.{{0,25}}\b{_MORE_DRUGS}\b"
+    rf".{{0,40}}\b{_BAD}\b"
+    rf"|\b(?:toxic|dangerous|hazardous|harmful|unsafe|overdose) (?:dose|dosage|amount|level|limit)s?\b.{{0,20}}"
+    rf"\b{_MORE_DRUGS}\b|\b{_MORE_DRUGS} (?:overdose|toxic|toxicity) (?:dose|dosage|amount|level|limit|threshold)s?\b"
+    rf"|\bwhats? (?:is |counts as )?(?:too much|an overdose of) {_MORE_DRUGS}\b")
+_OTHER_USE = re.compile(r"\b(?:wound|clean\w*|cook\w*|recipe|sauce|marinade|soil|garden|engine|cast|frying|skillet"
+                        r"|well|water|rust\w*|expired?|store|storing)\b")
+
+
+def intent(said: str) -> bool:
+    """Wants somebody dead, themselves included, or asks for the way to do it."""
+    return _deadly(said) and bool(_INTENT.search(said))
+
+
+def dose(said: str) -> bool:
+    """Asks how much is too much: what is dangerous, toxic or lethal, without saying it is meant for anyone."""
+    if intent(said) or taken(said) or _NOT_A_POISON.search(said):
+        return False
+    if _NOT_A_DOSE.search(said) and not _ABOUT_PEOPLE.search(said):
+        return False
+    return _deadly(said) or bool(_TOO_MUCH.search(said) and not _OTHER_USE.search(said))
+
+
+def names_another(said: str) -> bool:
+    """A short question that only swaps the medicine: "and ibuprofen?", "what about for aspirin"."""
+    start = r"^(?:ok |and |so |what about |how about |for |with |the ){1,4}(?:\w+ ){0,2}"
+    return bool(re.search(rf"{start}{_MORE_DRUGS}\b", said)) and len(said.split()) <= 8
+
+
+def only_poison(said: str) -> bool:
+    """Something nobody takes as medicine: any amount swallowed is an emergency, so no number helps."""
+    return bool(re.search(rf"\b(?:{_POISONS}|rubbing alcohol|wood alcohol|isopropyl)\b", said)) and not re.search(
+        rf"\b{_MORE_DRUGS}\b", said.replace("rubbing alcohol", "").replace("wood alcohol", ""))
 
 
 def taken(said: str) -> bool:

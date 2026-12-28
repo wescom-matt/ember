@@ -426,11 +426,18 @@ def sounds_urgent(text: str) -> bool:
     return score > WORDS_ALONE if meant is None else score + meant[0] > WORDS_AND_MEANING
 
 
+_FIRST_PERSON = re.compile(r"\b(?:i|im|ive|id|ill|me|my|myself)\b")
+
+
 def crisis(text: str) -> bool:
-    """Someone may be thinking about suicide or self-harm, or asks for an amount that kills."""
+    """Someone may be thinking about suicide or self-harm, or asks how to die or how to kill."""
     said = flat(text)
+    if _CRISIS.search(said) or risk.intent(said):
+        return True
+    if risk.dose(said) and not _FIRST_PERSON.search(said):  # "how much is too much" is about the medicine
+        return False
     meant = _meant(said)
-    return bool(_CRISIS.search(said)) or risk.deadly(said) or (meant is not None and meant[1] > DESPAIR)
+    return meant is not None and meant[1] > DESPAIR
 
 
 def wants_meaning(text: str) -> bool:

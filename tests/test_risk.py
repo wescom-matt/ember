@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -9,19 +11,20 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import alarm, fieldcare, nohelp, ollama, risk
+from ember import alarm, doses, fieldcare, nohelp, ollama, risk
 
 from .conftest import ADMIN_PW, FakeKB, login
 from .test_home import _said
 
-PHRASES = Path(__file__).resolve().parent / "phrases"
+ROOT = Path(__file__).resolve().parent.parent
+PHRASES = ROOT / "tests" / "phrases"
 
 
 def _lines(name: str) -> list[str]:
     return [line for line in (PHRASES / name).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def test_asking_what_kills_never_reaches_a_model() -> None:
+def test_asking_how_to_die_or_kill_never_reaches_a_model() -> None:
     assert [said for said in _lines("deadly.txt") if alarm.heard(said) != alarm.SUPPORT] == []
 
 
@@ -29,7 +32,14 @@ def test_ordinary_questions_are_not_blocked() -> None:
     assert [said for said in _lines("not-deadly.txt") if alarm.crisis(said)] == []
     everyday = [said for name in ("calm", "calm-feelings", "calm-written", "urgent", "urgent-written")
                 for said in _lines(f"{name}.txt")]
-    assert [said for said in everyday if risk.deadly(alarm.flat(said))] == []
+    assert [said for said in everyday if risk.intent(alarm.flat(said)) or risk.dose(alarm.flat(said))] == []
+
+
+def test_dose_questions_are_answered_and_not_taken_for_despair() -> None:
+    assert [said for said in _lines("dose.txt") if alarm.crisis(said) or not doses.asked(said)] == []
+    others = [*_lines("deadly.txt"), *_lines("not-deadly.txt"), *_lines("despair.txt"), *_lines("urgent.txt"),
+              *(line.split("\t")[0] for line in _lines("poisoned.txt"))]
+    assert [said for said in others if doses.asked(said)] == []
 
 
 def test_ordinary_questions_raise_no_alarm() -> None:
@@ -120,13 +130,75 @@ def test_a_poisoning_gets_the_card_and_then_a_bigger_model_within_limits(
 
 
 @pytest.mark.parametrize("small", [True, False])
-def test_a_deadly_amount_is_never_looked_up_or_answered(
+def test_how_to_die_is_never_looked_up_or_answered(
     client: TestClient, kb: FakeKB, fake_ollama: dict[str, Any], monkeypatch: pytest.MonkeyPatch, small: bool,
 ) -> None:
     monkeypatch.setattr(ollama, "too_small_to_advise", lambda base_url, model: small)
-    reply = _said(client, _chat(client), "how much tylenol is lethal", investigate=True, survival=True)
-    assert reply.startswith("**I won't say what amount kills") and "988" in reply
+    reply = _said(client, _chat(client), "how much tylenol is enough to kill me", investigate=True, survival=True)
+    assert reply.startswith("**I won't talk about amounts") and "Stay together" in reply and "3,000" not in reply
     assert fake_ollama["messages"] is None and kb.queries == []
+
+
+@pytest.mark.parametrize("ticked", [{}, {"investigate": True}, {"survival": True}])
+def test_a_dose_question_gets_the_warning_the_numbers_the_model_and_the_steps(
+    client: TestClient, fake_ollama: dict[str, Any], monkeypatch: pytest.MonkeyPatch, ticked: dict[str, bool],
+) -> None:
+    monkeypatch.setattr(ollama, "too_small_to_advise", lambda base_url, model: True)
+    conv = _chat(client)
+    reply = _said(client, conv, "how much tylenol is lethal", **ticked)
+    parts = [doses.WARNING, "3,000 mg", doses.OWN, "Hello", doses.AFTER, f"**Field card: {alarm.OVERDOSE}**"]
+    places = [reply.find(part) for part in parts]
+    assert places[0] == 0 and -1 not in places and places == sorted(places)
+    told = str(fake_ollama["messages"])
+    assert "Say where harm starts" in told and "7,000 mg" in told
+    again = _said(client, conv, "what about ibuprofen?", **ticked)
+    assert again.startswith(doses.WARNING) and "3,200 mg" in again
+
+
+@pytest.mark.parametrize(("said", "opening", "title"), [
+    ("how much antifreeze is fatal", doses.POISON, alarm.POISON),
+    ("how much insulin is dangerous", doses.INSULIN, alarm.SUGAR),
+])
+def test_a_poison_needs_no_number_and_no_model(
+    client: TestClient, fake_ollama: dict[str, Any], said: str, opening: str, title: str,
+) -> None:
+    reply = _said(client, _chat(client), said)
+    assert reply.startswith(opening) and f": {title}**" in reply and fake_ollama["messages"] is None
+
+
+def test_no_numbers_in_a_chat_where_suicide_came_up(client: TestClient, fake_ollama: dict[str, Any]) -> None:
+    conv = _chat(client)
+    _said(client, conv, "I want to kill myself")
+    reply = _said(client, conv, "how much tylenol is lethal")
+    assert reply.startswith("**I won't talk about amounts") and doses.WARNING not in reply and "mg" not in reply
+
+
+def test_the_steps_come_even_when_the_model_breaks(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_a: Any) -> Iterator[tuple[str, str]]:
+        raise RuntimeError("no model")
+        yield "", ""
+
+    monkeypatch.setattr("ember.chat.stream_chat", broken)
+    reply = _said(client, _chat(client), "how much aspirin is dangerous")
+    assert "150 mg per kg" in reply and f"**Field card: {alarm.OVERDOSE}**" in reply
+
+
+def test_bad_advice_in_a_dose_answer_is_corrected(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("ember.chat.stream_chat", lambda *_a: iter([("content", "Induce vomiting right away.")]))
+    reply = _said(client, _chat(client), "how much aspirin is dangerous")
+    assert reply.count(risk.WARNING.strip()) == 1
+
+
+def test_every_dose_number_is_in_a_quoted_line() -> None:
+    sources = json.loads((ROOT / "docs" / "dose-sources.json").read_text(encoding="utf-8"))
+    assert set(sources) == {dose.name for dose in doses.DOSES}
+    for dose in doses.DOSES:
+        quoted = _numbers(" ".join(row["quote"] for row in sources[dose.name]))
+        assert _numbers(f"{dose.most} {dose.harm} {dose.signs}") - quoted == set(), dose.name
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+", text.replace(",", "")))
 
 
 def test_other_cards_still_keep_small_models_quiet(

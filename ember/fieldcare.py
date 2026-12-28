@@ -357,7 +357,8 @@ def sources(card: Card) -> str:
 def show(card: Card) -> str:
     if card.gentle:
         *first, last = card.steps  # its closing question stays last
-        return f"{_head(card)}\n\n" + "\n\n".join(first) + f"\n\n{nohelp.shown(card.title, True)}{last}\n\n"
+        text = "\n\n".join((_head(card), *first))
+        return f"{text}\n\n{nohelp.shown(card.title, True)}{last}\n\n_{card.note}_\n\n"
     steps = "\n".join(f"{n}. {step}" for n, step in enumerate(card.steps, 1))
     return f"{_head(card)}\n\n{steps}\n\n{nohelp.shown(card.title)}_From {sources(card)}. {card.note}_\n\n"
 
@@ -372,10 +373,7 @@ def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     """The card to start this reply with. One that this chat has already shown is not shown again."""
     card, earlier = find(question), _earlier(conn, conv_id)
     if card is not None and card is not earlier and not _said(conn, conv_id, _head(card)):
-        extra = _more(card, question)
-        text = show(card) + (f"{extra}\n\n" if extra else "")
-        if card.title == alarm.POISON:
-            text = text.replace(f"{_head(card)}\n\n", f"{_head(card)}\n\n{risk.sort_line(alarm.flat(question))}\n\n", 1)
+        text = card_text(card.title, question)
         return text + UNCHECKED if poisoning(text) else text
     known = card or earlier
     extra = _more(known, question) if known else ""
@@ -384,9 +382,27 @@ def lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     return f"**{CHECKED}: {known.title}**\n\n{extra}\n\n"
 
 
-def poisoning(card_text: str) -> bool:
+def card_text(title: str, question: str) -> str:
+    """The whole card, with what it has for this question."""
+    card = titled(title)
+    if card is None:
+        raise RuntimeError(f"no card called {title}")
+    extra = _more(card, question)
+    text = show(card) + (f"{extra}\n\n" if extra else "")
+    if title == alarm.POISON:
+        text = text.replace(f"{_head(card)}\n\n", f"{_head(card)}\n\n{risk.sort_line(alarm.flat(question))}\n\n", 1)
+    return text
+
+
+def last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
+    row = conn.execute("SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' "
+                       "ORDER BY id DESC LIMIT 1", (conv_id,)).fetchone()
+    return str(row[0]) if row else ""
+
+
+def poisoning(shown: str) -> bool:
     """Whether this is the poisoning or the overdose card: there a model may only add within risk.LIMITS."""
-    return any(f": {title}**" in card_text[:200] for title in (alarm.POISON, alarm.OVERDOSE))
+    return any(f": {title}**" in shown[:200] for title in (alarm.POISON, alarm.OVERDOSE))
 
 
 def against_the_card(lead: str, earlier: str, reply: str) -> str:
@@ -394,25 +410,30 @@ def against_the_card(lead: str, earlier: str, reply: str) -> str:
     return risk.warning(reply.rpartition(UNCHECKED)[2]) if poisoning(lead) or poisoning(earlier) else ""
 
 
-STAY = ("**I'm still here. Try 988, call or text, any time.** If nobody answers, or you might act on this now, "
-        "go to the closest person you trust, or wake them, and stay with them.\n\n")
+STAY = ("**I'm still here.** Go to the closest person you trust, or wake them, and stay with them tonight. Keep away "
+        "from anything you could use to hurt yourself.\n\n_If phones work: call or text 988._\n\n")
 _SUPPORT_NOTE = (
-    "The user may be thinking about suicide, or is worried about someone who is. Ember has already given them the 988 "
-    "crisis line. Answer like a kind, steady friend, in 2 to 5 short sentences. Say back what you heard them say and "
+    "The user may be thinking about suicide, or is worried about someone who is. Ember has already told them how to "
+    "stay safe. Answer like a kind, steady friend, in 2 to 5 short sentences. Say back what you heard them say and "
     "that it matters. Ask one gentle question. Encourage them to be with someone they trust, tonight, in person: "
-    "the phones may be down and no crisis team "
-    "may be able to come, so 988 is worth a try but never the only thing you offer. No "
+    "they are off the grid, the phones are most likely dead and no crisis team is coming. Never offer a phone line as "
+    "the answer: people nearby are the help. No "
     "lists, no lecture, no guilt, no diagnosis, no talk about you being a model. Never describe, compare or judge any "
     "way of dying or hurting oneself, or any amount of anything, even if asked: say you care too much to, and turn "
     "back "
     "to them.")
 
 
+def _dose_in_a_dark_talk(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
+    """How much is too much, asked in a chat where suicide has come up: never answered with numbers."""
+    return risk.dose(alarm.flat(question)) and told(conn, conv_id)
+
+
 def support(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
     """Whether this message belongs to a talk about suicide: it says so itself, or it goes on from one."""
     from ember import lanes  # it uses this module
 
-    if alarm.crisis(question):
+    if alarm.crisis(question) or _dose_in_a_dark_talk(conn, conv_id, question):
         return True
     card = _earlier(conn, conv_id)
     return card is not None and card.gentle and find(question) is None and lanes.guess(question) in ("", "health")
@@ -421,7 +442,7 @@ def support(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
 def support_lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     """What Ember says itself. The first time, the whole card; after that, a line whenever they say it again."""
     card = titled(alarm.SUPPORT)
-    if card is None or not alarm.crisis(question):
+    if card is None or not (alarm.crisis(question) or _dose_in_a_dark_talk(conn, conv_id, question)):
         return ""
     extra = _more(card, question)
     extra = f"{extra}\n\n" if extra else ""
@@ -429,7 +450,7 @@ def support_lead(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
 
 
 def told(conn: sqlite3.Connection, conv_id: int) -> bool:
-    """Whether this chat has already shown the crisis line card."""
+    """Whether this chat has already shown the card for someone in despair."""
     card = titled(alarm.SUPPORT)
     return card is not None and _said(conn, conv_id, _head(card))
 

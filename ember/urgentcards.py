@@ -16,30 +16,31 @@ _ANIMALS = r"\b(?:dogs?|cats?|horses?|cows?|chickens?|hens?|goats?|engine|motor|
 
 CARDS: tuple[Card, ...] = (
     Card(alarm.SUPPORT, r"(?!)",  # alarm.py decides, not a pattern here
-         ("I'm glad you told me. This is a lot to carry, and you don't have to carry it alone.",
-          "**Call or text 988** (US), any time, day or night. It is free and private. You can "
-          "also chat at 988lifeline.org. Veterans: call 988, then press 1. **If you might act on this now, or "
-          "already have, call 911, and wake or go to whoever is closest.** The lines may be down. If nobody answers, a "
-          "person near you is the help.",
-          "**Put distance between you and anything you could use to hurt yourself.** Hand it to someone, or go "
-          "somewhere it isn't.",
-          "**Be with someone.** Tell a person you trust, in plain words: \"I'm thinking about suicide and I don't want "
-          "to be alone.\" No phone or signal: go to them, or to a neighbor, or call on the radio.",
-          "**If this is about someone else:** ask them straight out if they are thinking about killing themselves. "
-          "Stay with them, keep them away from anything they could use, and call 988 together. If they have already "
-          "tried, call 911.",
+         ("I'm glad you told me. This is a lot to carry, and nobody has to carry it alone.",
+          "**Stay together.** Don't be alone tonight: go to the closest person you trust, or wake them. If this is "
+          "about someone else, stay with them. Don't leave them alone, not even to get help: shout, or send someone.",
+          "**Put everything that could be used out of reach.** Pills, guns, knives, anything else. Hand it to "
+          "someone, lock it up, or go somewhere it isn't.",
+          "**Say it straight out.** Tell the person you trust: \"I'm thinking about suicide and I don't want to be "
+          "alone.\" If you are the one helping, ask: \"Are you thinking about killing yourself?\" Then listen. Don't "
+          "judge and don't argue.",
+          "**Bring in one more person you both trust.** Take turns, so that nobody is left alone.",
+          "**If something has already been taken or done,** that is an emergency. Tell me what and when: I have the "
+          "steps.",
           "I'm a computer program, so please reach a person too. But you can keep talking to me here. What is "
           "happening right now?"),
-         _MEDLINE + " and the 988 Lifeline, for the numbers and what to do", kind="You are not alone",
-         note="", gentle=True,
+         _MEDLINE, kind="You are not alone",
+         note="If phones work: call or text 988 (US), free and private, day or night. Veterans: call 988, then press "
+              "1. If someone has tried, call 911.", gentle=True,
          more=((r"\b(?:how (?:much|many)|lethal|fatal|deadly|ld ?50|dose|ways? to|poison|overdose)\b",
-                "**I won't say what amount kills, or how.** If someone has already taken something, tell me what and "
-                "when: that is an emergency, and I have the steps."),
+                "**I won't talk about amounts or ways with you right now, because I want you to be here.** If "
+                "someone has already taken something, tell me what and when: that is an emergency, and I have the "
+                "steps."),
                (r"\b(?:pills?|gun|rifle|pistol|rope|knife|razor|bridge|tonight|right now|plan|goodbye|overdos\w*"
                 r"|took|already)\b",
                 "**Please do one thing right now:** get away from it. Hand it to someone, or walk out of the room and "
-                "leave it behind. Then call or text **988**. If you have already taken or done something, call "
-                "**911** now, or wake whoever is closest to you."),)),
+                "leave it behind. Then go to whoever is closest to you, and wake them if they are asleep. If you have "
+                "already taken or done something, tell them and tell me now: I have the steps."),)),
     Card(alarm.CHOKING_BABY, r"\bcho(?:c)?k\w*\b.{0,40}\b(?:baby|babies|infants?|newborn)\b",
          ("Coughing hard or crying strongly: do not do this. Let the cough work, and stay ready.",
           "Lay the baby face down along your forearm, resting on your thigh, with the head lower than the body. Hold "
@@ -97,7 +98,8 @@ CARDS: tuple[Card, ...] = (
           "the head back gently. Nothing by mouth, and do not make them throw up.",
           "**Too many Tylenol (acetaminophen) or other pills:** they can feel fine for 12 hours or more. Do not wait "
           "for signs. Try US Poison Help, free, day and night: 1-800-222-1222. Say what it was, how much, and when.",
-          "If they meant to do it, do not leave them alone. Try 988, the crisis line, by call or text."),
+          "If they meant to do it, do not leave them alone. Put pills, guns and anything else they could use out of "
+          "reach."),
          _MEDLINE, unless=r"\b(?:plants?|fertili[sz]er|nitrogen|server|vaccine)\b"),
     Card(alarm.POISON, _ABOUT + r"\b(?:swallowed|poisoned|poisoning)\b(?! ivy)",
          ("**Do not make them throw up, and give nothing by mouth.** The list for when nobody can come names the few "

@@ -1,0 +1,213 @@
+{
+ "acetaminophen (Tylenol, paracetamol)": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002123.htm",
+   "quote": "Adults should not take more than 3 grams (3,000 mg) of acetaminophen in a single day."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002123.htm",
+   "quote": "People with liver disease should usually not take more than 2 grams (2,000 mg) of acetaminophen in a single day."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/druginfo/meds/a681004.html",
+   "quote": "you should not take more than 4000 mg of acetaminophen per day"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 402,
+   "quote": "than 4000 mg (8 tablets) a day."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002598.htm",
+   "quote": "Taking more, especially 7,000 mg or more, can lead to a severe overdose problems."
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Paracetamol_poisoning",
+   "quote": "In adults, single doses above 10 grams or 200 mg/kg of bodyweight, whichever is lower, have a reasonable likelihood of causing toxicity."
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Paracetamol_poisoning",
+   "quote": "in children acute doses above 200 mg/kg could potentially cause toxicity."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002598.htm",
+   "quote": "Symptoms may not occur until 12 or more hours after the acetaminophen was swallowed."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002598.htm",
+   "quote": "Jaundice (yellow skin and whites of the eyes) Nausea, vomiting Sweating"
+  }
+ ],
+ "aspirin": [
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 402,
+   "quote": "times a day). Do not take more than 4000 mg (more"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 402,
+   "quote": "It is better not to give aspirin to children"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 402,
+   "quote": "under 12 years and especially not to babies"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Salicylate_poisoning",
+   "quote": "The acutely toxic dose of aspirin is generally considered greater than 150 mg per kg of body mass."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002542.htm",
+   "quote": "A toxic dose of aspirin is 200 to 300 mg/kg"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002542.htm",
+   "quote": "Rapid breathing Slow, labored breathing Wheezing Eyes, ears, nose, and throat: Ringing in the ears"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002542.htm",
+   "quote": "Agitation, confusion, incoherence (not understandable) Collapse Coma (lack of responsiveness) Seizures Drowsiness"
+  }
+ ],
+ "ibuprofen (Advil, Motrin)": [
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 403,
+   "quote": "more than 3200 mg a day for adults or more than"
+  },
+  {
+   "pdf": "Hesperian_Where_There_Is_No_Doctor_2025",
+   "page": 403,
+   "quote": "40 mg/kg a day for children."
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Ibuprofen",
+   "quote": "Toxic effects are unlikely at doses below 100 mg/kg, but can be severe above 400 mg/kg"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002655.htm",
+   "quote": "Ringing in the ears Blurred vision"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002655.htm",
+   "quote": "Little to no urine production Lungs: Breathing -- difficult Breathing -- slow"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002655.htm",
+   "quote": "Nausea, vomiting (sometimes bloody) Stomach pain"
+  }
+ ],
+ "naproxen (Aleve)": [
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Naproxen",
+   "quote": "with a maximum daily dose of five tablets or 1375 mg."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002507.htm",
+   "quote": "Agitation , confusion, incoherence (the person is not understandable) Blurred vision Coma Seizures"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002507.htm",
+   "quote": "Slow, labored breathing , wheezing"
+  }
+ ],
+ "iron pills": [
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Iron_poisoning",
+   "quote": "Iron poisoning can occur when doses of 20 to 60 mg/kg or more of elemental iron is ingested"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Iron_poisoning",
+   "quote": "Systemic signs and symptoms shown in serious toxicity occur at higher doses exceeding 60 mg/kg."
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002659.htm",
+   "quote": "These are the most common symptoms in the first 6 hours after ingestion. Black, and possibly bloody stools Diarrhea"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002659.htm",
+   "quote": "Vomiting blood"
+  }
+ ],
+ "caffeine": [
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Caffeine",
+   "quote": "up to 400 mg of caffeine per day (around 5.7 mg/kg of body mass per day) does not raise safety concerns for non-pregnant adults, while intakes up to 200 mg per day for pregnant and lactating women"
+  },
+  {
+   "zim": "wikipedia_en_medicine",
+   "page": "Caffeine",
+   "quote": "more than 400–500 mg at a time"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002579.htm",
+   "quote": "Convulsions (seizures)"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002579.htm",
+   "quote": "Irregular heartbeat Muscle twitching Nausea, vomiting Rapid heartbeat"
+  }
+ ],
+ "diphenhydramine (Benadryl)": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002636.htm",
+   "quote": "Blurred vision Dry mouth Enlarged pupils Very dry eyes"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002636.htm",
+   "quote": "Rapid heartbeat NERVOUS SYSTEM Agitation Confusion Seizures"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002636.htm",
+   "quote": "Hallucinations (seeing or hearing things that aren't there)"
+  }
+ ],
+ "alcohol": [
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002644.htm",
+   "quote": "Confusion, slurred speech"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002644.htm",
+   "quote": "Slowed breathing Stupor (decreased level of alertness), even coma"
+  },
+  {
+   "zim": "medlineplus.gov_en_all",
+   "page": "medlineplus.gov/ency/article/002644.htm",
+   "quote": "Place the person on their side in case they throw up"
+  }
+ ]
+}

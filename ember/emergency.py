@@ -145,7 +145,7 @@ summary{{font-weight:700;padding:14px 0;cursor:pointer}} li{{margin:0 0 12px}} .
 </style></head><body><h1>Emergency steps</h1>
 <p>From Ember. This file works with no signal and with Ember switched off. Tap what is happening. Try the numbers. If
 nobody answers, each card says what to do on your own.</p>
-<div class="call"><a href="tel:911">Call 911</a><a href="tel:988">Crisis line 988</a>
+<div class="call"><a href="tel:911">Call 911</a>
 <a href="tel:18002221222">Poison Help</a></div>
 {cards}</body></html>
 """

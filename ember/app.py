@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -21,6 +22,7 @@ from ember import (
     budget,
     config,
     credmem,
+    doses,
     fieldcare,
     followup,
     images,
@@ -463,7 +465,7 @@ def _start_turn(
 ) -> Any:
     settings: Settings = request.app.state.settings
     pics = records or []
-    if body.investigate and not alarm.crisis(gist(content)):
+    if body.investigate and not (alarm.crisis(gist(content)) or _about_doses(request, conv_id, gist(content))):
         _require_room(request, conv_id, user["id"])
         _save_survival(request, conv_id, user["id"], body.survival)
         return start_invest(
@@ -488,6 +490,8 @@ def _start_turn(
         fresh = bool(card) and not fieldcare.told(conn, conv_id)
     if support:
         return _support_turn(settings, turn_of(conv_id, body, stored, model, card), fresh)
+    if not refused and _about_doses(request, conv_id, gist(stored)):
+        return _dose_turn(settings, kb, turn_of(conv_id, body, stored, model, "", support=False))
     with connect(_db(request)) as conn:
         card = fieldcare.lead(conn, conv_id, gist(stored))
         seen = fieldcare.seen(conn, conv_id, gist(stored))
@@ -519,10 +523,29 @@ def _raw_turn(
         data_dir=settings.data_dir, vision=vision))
 
 
-def turn_of(conv_id: int, body: MessageIn, stored: str, model: str, card: str) -> Turn:
-    """A turn in a talk about suicide: only what was said, and what Ember says first."""
-    return Turn(conversation_id=conv_id, model=model, kb_id="none", think=False, question=gist(stored), lead=card,
-                support=True, lane=lanes.clean(body.lane))
+def turn_of(conv_id: int, body: MessageIn, stored: str, model: str, card: str, support: bool = True) -> Turn:
+    """A turn in a talk about suicide, or about doses: only what was said, and what Ember says first."""
+    return Turn(conversation_id=conv_id, model=model, kb_id="none" if support else body.kb, think=False,
+                question=gist(stored), lead=card, support=support, lane=lanes.clean(body.lane))
+
+
+def _about_doses(request: Request, conv_id: int, question: str) -> bool:
+    """How much is too much, or a short follow-up to an answer about that."""
+    if doses.asked(question):
+        return True
+    with connect(_db(request)) as conn:
+        return doses.goes_on(question, fieldcare.last_reply(conn, conv_id))
+
+
+def _dose_turn(settings: Settings, kb: Any, turn: Turn) -> Any:
+    """The model may answer here whatever its size: under a big warning, next to the library's numbers."""
+    alone = doses.alone(turn.question)
+    if alone is not None:
+        opening, title = alone
+        return _card_alone(settings.db_path, turn, opening + fieldcare.card_text(title, turn.question))
+    tail = f"{doses.AFTER}\n\n{fieldcare.card_text(alarm.OVERDOSE, turn.question)}"
+    return run_turn(settings.db_path, settings.ollama_url, kb,
+                    replace(turn, lead=doses.lead(turn.question), tail=tail, survival=True))
 
 
 def _support_turn(settings: Settings, turn: Turn, fresh: bool) -> Any:

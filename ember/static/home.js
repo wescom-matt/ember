@@ -119,18 +119,19 @@
     box.appendChild(row);
   }
 
-  /* For someone in despair: the whole card at once, and one tap to a person. */
+  /* For someone in despair: the whole card at once. The phone comes last: it is most likely dead. */
   function drawGentle(box, card) {
-    var row = ui().el("div", "sos-answers");
-    [["Call 988", "tel:988"], ["Text 988", "sms:988"]].forEach(function (l) {
-      var a = ui().el("a", "btn primary", l[0]); a.href = l[1];
-      row.appendChild(a);
-    });
-    box.appendChild(row);
     var body = ui().el("div", "body sos-gentle");
     var last = card.steps.length - 1;
     body.innerHTML = window.EmberMD.render(card.steps.slice(0, last).concat(card.alone, card.steps.slice(last)).join("\n\n"), {});
     box.appendChild(body);
+    box.appendChild(ui().el("p", "muted small-text", card.note));
+    var row = ui().el("div", "sos-answers");
+    [["Call 988", "tel:988"], ["Text 988", "sms:988"]].forEach(function (l) {
+      var a = ui().el("a", "btn", l[0]); a.href = l[1];
+      row.appendChild(a);
+    });
+    box.appendChild(row);
   }
 
   function drawCard(box, at, card) {

@@ -15,7 +15,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ember import carecards, fieldcare, homecards, nohelp, urgentcards  # noqa: E402
+from ember import carecards, doses, fieldcare, homecards, nohelp, urgentcards  # noqa: E402
 from ember.httpjson import call_text  # noqa: E402
 from ember.kiwix import plain  # noqa: E402
 
@@ -74,7 +74,9 @@ def _texts() -> list[tuple[str, str, list[dict[str, Any]]]]:
     whole = {card.title: fieldcare.show(card) for card in new}
     whole |= {card.title: fieldcare.show(card) for card in fieldcare.CARDS if card.title in OLDER}
     alone = {title: nohelp.shown(title) for title in nohelp.STEPS}
-    for name, texts, tail in (("card-sources", whole, ""), ("nohelp-sources", alone, f": {nohelp.HEAD.lower()}")):
+    amounts = {dose.name: doses._shown(dose) for dose in doses.DOSES}
+    for name, texts, tail in (("card-sources", whole, ""), ("nohelp-sources", alone, f": {nohelp.HEAD.lower()}"),
+                              ("dose-sources", amounts, ": how much is too much")):
         rows = json.loads((ROOT / "docs" / f"{name}.json").read_text(encoding="utf-8"))
         if set(texts) != set(rows):
             raise SystemExit(f"{name}: cards and quotes do not match: " + ", ".join(sorted(set(texts) ^ set(rows))))

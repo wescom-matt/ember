@@ -13,12 +13,14 @@ from typing import Any
 from ember import (
     calc,
     config,
+    doses,
     fieldcare,
     figures,
     followup,
     images,
     offers,
     ollama,
+    risk,
     safety,
     survival,
     taskstate,
@@ -50,6 +52,7 @@ class Turn:
     lead: str = ""  # what Ember says itself before the model starts (a field card)
     card_seen: str = ""  # shown earlier in this chat
     support: bool = False  # a talk about suicide: no library, no commands, no second try at a refusal
+    tail: str = ""  # what Ember says itself after the model: the overdose steps, under an answer about doses
     lane: str = ""  # the home screen lane the user picked
     guess: str = ""  # or else the one the question looks like
 
@@ -160,6 +163,9 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         yield _event("done")
     except RuntimeError as exc:
         LOG.warning("chat stream failed: %s", exc)
+        if turn.tail:  # the steps do not depend on the model
+            reply.append(f"\n\n{turn.tail}")
+            yield _event("token", t=reply[-1])
         yield _event("error", message="The model stopped with an error. Check that Ollama is running.")
     finally:
         _save_reply(db_path, turn, "".join(reply), "".join(thinking), hits, stopped)
@@ -177,11 +183,12 @@ def _safety_check(
     wide = turn.survival and not survival.against_people(asked)
     text = fieldcare.instead_of_refusal(asked, survival.last_try("".join(reply)), hits, wide)
     own = "".join(reply).removeprefix(turn.lead)  # a card that lists bleach and ammonia is not advice to mix them
-    text += fieldcare.against_the_card(turn.lead, turn.card_seen, "".join(reply))
+    text += risk.warning(own) if turn.tail else fieldcare.against_the_card(turn.lead, turn.card_seen, "".join(reply))
     text += safety.check(asked, own) + safety.made_up_sources("".join(reply), hits)
     text += calc.left_out("".join(reply), messages) + figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
+    text += f"\n\n{turn.tail}" if turn.tail else ""
     if text:
         reply.append(text)
         yield _event("token", t=text)
@@ -196,7 +203,7 @@ def _prepare_turn(
     if kb is not None and query:
         events.append(_event("status", text=f"Searching {kb.label}…"))
     hits, context, kb_error = _retrieve(kb, query, turn.lane, turn.guess)
-    context = (fieldcare.support_context() if turn.support
+    context = (fieldcare.support_context() if turn.support else doses.guidance(turn.question, context) if turn.tail
                else fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen))
     if kb_error:
         events.append(_event("notice", text=kb_error))

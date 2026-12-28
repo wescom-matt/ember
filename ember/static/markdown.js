@@ -101,7 +101,7 @@
         out.push(table(rows));
         continue;
       }
-      if ((m = RE_HEAD.exec(line))) { flush(); out.push("<h" + m[1].length + ">" + inline(m[2]) + "</h" + m[1].length + ">"); i++; continue; }
+      if ((m = RE_HEAD.exec(line))) { flush(); out.push("<h" + m[1].length + (m[2].charAt(0) === "\u26a0" ? " class=\"warn\">" : ">") + inline(m[2]) + "</h" + m[1].length + ">"); i++; continue; }
       if (RE_HR.test(line)) { flush(); out.push("<hr>"); i++; continue; }
       if (RE_QUOTE.test(line)) {
         flush();

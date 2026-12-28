@@ -178,13 +178,9 @@ STEPS: dict[str, tuple[str, ...]] = {
         "Loosen tight clothes and keep them warm. If they pass out, lay them on their side.",
         "If breathing stops, breathe for them, one breath about every 5 seconds, and keep at it."),
     alarm.SUPPORT: (
-        "**If 988 doesn't answer, go to a person.** Wake someone up. Knock on a door. Say, \"Stay with me tonight.\" "
-        "They don't need to know what to say. Being there is enough.",
         "**Leave alcohol and drugs alone tonight.** They make this harder.",
-        "**If you are the one helping:** stay, and take turns so that they are never alone. Put anything they could "
-        "use "
-        "out of reach. Let them talk, and don't judge. Sometimes just talking to someone who cares is enough to bring "
-        "the danger down. Check on them in the days after, too."),
+        "**You don't need the right words.** Sometimes just talking to someone who cares and doesn't judge is enough "
+        "to bring the danger down. Check on them in the days after, too."),
     alarm.EYE: (
         "**A scratch or a speck** should feel better in a day or two. A gray or dull spot on the clear front "
         "of the eye, "
