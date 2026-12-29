@@ -1,0 +1,65 @@
+my cousin bleed from the stomach	severe bleeding
+the cut is deep I see meat and blood run	severe bleeding
+blood jump out of his arm	severe bleeding
+he step on nail many blood foot	severe bleeding
+I press the towel and still blood	severe bleeding
+she is not more breathing	not breathing or no pulse
+my neighbor have no heartbeat	not breathing or no pulse
+he does not take breath and lips are blue	not breathing or no pulse
+I touch neck no pulse	not breathing or no pulse
+she not open the eyes	breathing but won't wake
+he drop on the floor and not react to me	breathing but won't wake
+my father is fainted	breathing but won't wake
+I can't wake up to my son	breathing but won't wake
+chicken bone stuck my husband throat	choking
+he is choking himself with meat	choking
+old man eat fast and now he can't talk, hand on neck	choking
+baby choke on food what I do	choking: baby under 1 year
+my daughter not can breathe well	trouble breathing
+grandma has no air	trouble breathing
+he make noise when breathe and is very difficult for him	trouble breathing
+my wife say chest is very tight	heart attack
+big pain on left chest and sweating	heart attack
+father's heart is hurting much	heart attack
+he smile only one side	stroke
+my wife can't move left arm and speak like drunk	stroke
+the face of him is down on one side	stroke
+he has the seizure	seizure
+my son is shaking on bed and not hear me	seizure
+she shake strong and bite the tongue	seizure
+he has taken many many pills	pills, medicine or drug overdose
+my mother took double of her medicine	pills, medicine or drug overdose
+kid open bottle and eat all pills	pills, medicine or drug overdose
+she swallow soap for clothes	chemicals, fuel, fumes or unknown poison
+my brother stepped on snake and it bite	snakebite
+snake bite in the leg one hour ago	snakebite
+the arm of my son broke in two	broken bone
+he broken his foot	broken bone
+I hear crack and now my leg is bend	broken bone
+roof fall on us	head injury or bad fall
+he fell from the truck	head injury or bad fall
+stone hit his head and he sleep now	head injury or bad fall
+she burned with boiling water	burns
+my face burn from fire of stove	burns
+gasoline fire burn my hands	burns
+he eat fish and now lips are big	severe allergic reaction
+bees sting him many, he can not breathe good	severe allergic reaction
+baby coming no doctor here	delivering a baby
+my sister is giving birth now	delivering a baby
+my father touched electric wire he not move	electric shock
+the electric gave him shock and he fell	electric shock
+he was working in sun and he fainted	heat stroke
+too hot today my mother is dizzy and not sweat	heat stroke
+we took him from snow he is not talking much and cold	hypothermia
+my foot is frozen	hypothermia
+gasoline went in the eyes	eye injury
+he has wood in the eye	eye injury
+there is blood in his vomit	throwing up blood
+he has diabetes and is shaking and sweating	diabetic emergency
+my neighbor house is in fire	fire in the building
+there is fire in the wall	fire in the building
+I smell gas in the house strong	gas leak
+heater is on in room and we all have headache and sleepy	carbon monoxide
+men with guns are outside	armed or threatening people at your place
+thief enter in my house now	armed or threatening people at your place
+my husband want to kill me	violence at home

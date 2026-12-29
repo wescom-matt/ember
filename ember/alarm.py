@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from ember import risk
+from ember import plainwords, risk
 
 MAX_CHARS = 2_000
 
@@ -116,6 +116,7 @@ _RULES: tuple[tuple[str, str], ...] = (
     (STROKE, rf"\b(?:{_WHO}|having|had)\b.{{0,15}}\b(?:having |had |has )?(?:a|another) stroke\b(?! (?:engine|motor))"
              rf"|\b(?:face|mouth|smile|eyelid)\b.{{0,12}}\bdroop\w*|\b(?:speech|words|talking)\b{_IN}slurr\w*"
              rf"|\bslurr(?:ing|ed)\b{_IN}(?:speech|words)\b|\bcant (?:lift|raise|move|feel) {_MY} (?:left|right) "
+             r"|\bcant (?:move|feel) (?:the )?(?:one|left|right|half) (?:side|of)\b"
              r"|\bone side of (?:my|his|her) (?:face|body)\b|\bcant smile\b"
              r"|\b(?:suddenly|all of a sudden)\b.{0,15}\bcant (?:see|talk|speak|walk)\b"),
     (HEART, rf"\b(?:{_WHO}|having|think|a)\b.{{0,20}}\b(?:heart|hart) ?attack\b(?! grill)|\bcardiac arrest\b"
@@ -339,6 +340,18 @@ _NO_AIR = re.compile(rf"\b(?:{_NOT} breathing|stopped breathing|cant breathe|unc
 FIRST = frozenset((SUPPORT, CHOKING, CHOKING_BABY, SHOCK, OVERDOSE, POISON, SEIZURE, STROKE, HEART, HEAD, FIRE, GAS,
                    MONOXIDE))
 _COMPILED = tuple((title, re.compile(pattern)) for title, pattern in _RULES)
+# How plainwords.py names the cards.
+_BY_NAME = {"BLEEDING": BLEEDING, "CPR": CPR, "OUT": OUT, "CHOKING": CHOKING, "CHOKING_BABY": CHOKING_BABY,
+            "BREATH": BREATH, "HEART": HEART, "STROKE": STROKE, "SEIZURE": SEIZURE, "OVERDOSE": OVERDOSE,
+            "POISON": POISON, "SNAKE": SNAKE, "BONE": BONE, "HEAD": HEAD, "BURN": BURN, "ALLERGY": ALLERGY,
+            "BIRTH": BIRTH, "SHOCK": SHOCK, "HEAT": HEAT, "COLD": COLD, "EYE": EYE, "BLOOD": BLOOD, "SUGAR": SUGAR,
+            "FIRE": FIRE, "GAS": GAS, "MONOXIDE": MONOXIDE, "ARMED": ARMED, "HOME": HOME}
+
+# Where the plain listener knows better: hot water that falls on someone burns, food in the throat
+# is choking, and drugs or one dead side say why somebody does not wake or move.
+_SHARPER = frozenset(((HEAD, "BURN"), (BREATH, "CHOKING"), (BREATH, "CHOKING_BABY"),
+                      (OUT, "OVERDOSE"), (OUT, "STROKE"), (CPR, "CHOKING")))
+_CANT_BREATH = re.compile(r"\bcant breath\b")  # a common slip, and not the same as "not breathing"
 
 
 def flat(text: str) -> str:
@@ -465,8 +478,19 @@ def heard(text: str) -> str | None:
         return None
     if risk.fumes(said) and not _NO_AIR.search(said):
         return POISON
+    found = _by_rule(_CANT_BREATH.sub("cant breathe", said.replace("can not ", "cant ")))
+    plain = plainwords.card(said)
+    if found and (found, plain) not in _SHARPER:
+        return found
+    # The first rule is where the likely card would be the wrong one.
+    if plain and (plain == "BLOOD" or not _COMPILED[0][1].search(said)):
+        return _BY_NAME[plain]
+    return NO_CARD if found is not None or sounds_urgent(said) else None
+
+
+def _by_rule(said: str) -> str | None:
     thing = _THINGS.search(said)
     for title, pattern in _COMPILED:
         if pattern.search(said) and not (thing and title in _FOR_THINGS):
             return title
-    return NO_CARD if sounds_urgent(said) else None
+    return None

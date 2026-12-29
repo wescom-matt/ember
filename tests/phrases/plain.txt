@@ -1,0 +1,423 @@
+she cough the blood	
+my wife is making the baby now	
+the baby is going out	
+man with gun is at door	armed or threatening people at your place
+bad men come in my house	armed or threatening people at your place
+people want enter my house with knife	armed or threatening people at your place
+thief is in the house	armed or threatening people at your place
+somebody break my door now	armed or threatening people at your place
+man have gun outside	armed or threatening people at your place
+there are thiefs in my house	armed or threatening people at your place
+a man with pistol wants to enter	armed or threatening people at your place
+somebody is trying enter by the window	armed or threatening people at your place
+a man wants to come in with a knife	armed or threatening people at your place
+robber in my house	armed or threatening people at your place
+they are breaking my door	armed or threatening people at your place
+he no wake up	breathing but won't wake
+my mother she sleep and no wake	breathing but won't wake
+he fall down no answer me	breathing but won't wake
+she faint and no open eyes	breathing but won't wake
+my husband no respond he breathe	breathing but won't wake
+he lost the consciousness	breathing but won't wake
+I can not make him wake	breathing but won't wake
+grandfather no move no talk	breathing but won't wake
+my friend is no conscious	breathing but won't wake
+he sleep strange I shake him he no wake	breathing but won't wake
+uncle drop on floor and no react	breathing but won't wake
+she not wake why	breathing but won't wake
+I shake my wife she not wake	breathing but won't wake
+he is unconscience	breathing but won't wake
+she fell asleep and not possible to wake her	breathing but won't wake
+my grandpa is on floor he not answer	breathing but won't wake
+he passed out what to make	breathing but won't wake
+friend fainted and dont come back	breathing but won't wake
+my wife does not wake but she breathes	breathing but won't wake
+he is like sleeping but no reaction	breathing but won't wake
+she is in the floor without conscience	breathing but won't wake
+my brother fell asleep after drink and I cannot wake him up	breathing but won't wake
+she lost conscious	breathing but won't wake
+he break leg	broken bone
+my arm is broke	broken bone
+leg of my son is break	broken bone
+bone come out of the skin	broken bone
+she fall and foot is wrong side	broken bone
+my hand is broken I think	broken bone
+I think my leg broke	broken bone
+his arm bend wrong after fall	broken bone
+broke bone of my daughter	broken bone
+I broked my arm	broken bone
+my son has the leg broken	broken bone
+the bone is seeing out of the leg	broken bone
+he twist the ankle and it is broken	broken bone
+her foot broke when she fell	broken bone
+I have broken the finger	broken bone
+he has the arm broken and bone is outside	broken bone
+my father broke the hip	broken bone
+hot water fall on baby	burns
+he burn hand with oil	burns
+my wife burn in arm very bad	burns
+skin is burn from fire	burns
+boil water on leg of my son	burns
+oil hot jump on my face	burns
+fire burn his leg	burns
+my baby touch stove hand is burn	burns
+I burned me with hot oil	burns
+my daughter burned the hand in the stove	burns
+coffee hot fell on my kid	burns
+he is burned all the arm	burns
+the soup fell over my daughter very hot	burns
+my hand is burned with the iron	burns
+my son burned his foot in the fire	burns
+hot oil in my face	burns
+alarm of carbon monoxide make sound	carbon monoxide
+generator in house and all have head pain	carbon monoxide
+we burn charcoal inside now all dizzy	carbon monoxide
+co alarm sound in home	carbon monoxide
+car run in garage we feel sick	carbon monoxide
+the monoxide alarm is ringing	carbon monoxide
+everybody has headache and the generator is on in the basement	carbon monoxide
+co detector is making noise	carbon monoxide
+we have the car on in the garage and my head hurts and I am dizzy	carbon monoxide
+my son drink bleach	chemicals, fuel, fumes or unknown poison
+he drink the gasoline	chemicals, fuel, fumes or unknown poison
+girl eat poison of rat	chemicals, fuel, fumes or unknown poison
+he eat bad mushroom and vomit	chemicals, fuel, fumes or unknown poison
+she drink chemical for clean	chemicals, fuel, fumes or unknown poison
+child put battery in mouth and swallow	chemicals, fuel, fumes or unknown poison
+kid drink cleaner	chemicals, fuel, fumes or unknown poison
+my girl eat plant and mouth burn	chemicals, fuel, fumes or unknown poison
+he drink pesticide	chemicals, fuel, fumes or unknown poison
+my daughter has drunk the cleaning liquid	chemicals, fuel, fumes or unknown poison
+he drinked petrol	chemicals, fuel, fumes or unknown poison
+kid eat rat poison	chemicals, fuel, fumes or unknown poison
+baby drinked soap of dishes	chemicals, fuel, fumes or unknown poison
+my son ate berrys from the bush and is sick	chemicals, fuel, fumes or unknown poison
+my son has swallowed bleach	chemicals, fuel, fumes or unknown poison
+she drank by mistake acid	chemicals, fuel, fumes or unknown poison
+he took poison	chemicals, fuel, fumes or unknown poison
+two years old drank detergent	chemicals, fuel, fumes or unknown poison
+we ate mushrooms of the forest and vomit all	chemicals, fuel, fumes or unknown poison
+my nephew drink gasoline	chemicals, fuel, fumes or unknown poison
+dog no, my daughter eat the rat poison	chemicals, fuel, fumes or unknown poison
+he have food in throat no can breathe	choking
+meat stop in throat of my son	choking
+he eat and now can not breathe hold neck	choking
+my friend he choke	choking
+something is stuck the throat my wife	choking
+he swallow chicken bone and it stay in throat	choking
+wife choke with bread	choking
+kid can no breathe have candy in throat	choking
+he have the food stuck	choking
+my husband ate and it stay in neck he cant breath	choking
+she is choke help	choking
+a grape is block in my daughter throat	choking
+he has a fish bone in the throat	choking
+my wife can't breathe a piece of apple inside	choking
+kid swallowed a coin and is coughing no air	choking
+he drowned with the food	choking
+baby choke with milk	choking: baby under 1 year
+my baby have thing in throat	choking: baby under 1 year
+baby 6 month he choke	choking: baby under 1 year
+baby swallow coin and can no breathe	choking: baby under 1 year
+newborn is choke	choking: baby under 1 year
+my baby is chocking	choking: baby under 1 year
+baby put small toy in mouth now can not breath	choking: baby under 1 year
+the baby choked himself with grape	choking: baby under 1 year
+my newborn is choking with the milk	choking: baby under 1 year
+the baby has something in his throat	choking: baby under 1 year
+my wife baby come now	delivering a baby
+baby is come out what do	delivering a baby
+water of my wife break	delivering a baby
+she have the baby now in house	delivering a baby
+I see head of baby	delivering a baby
+wife start give birth	delivering a baby
+baby want come out now	delivering a baby
+my wife she broke the water	delivering a baby
+pains every 3 minutes baby is near	delivering a baby
+my wife is in labor what I do	delivering a baby
+baby is arriving now	delivering a baby
+the head of the baby is showing	delivering a baby
+she broke waters	delivering a baby
+he have diabetes and no wake good	diabetic emergency
+sugar is very low he sweat and shake	diabetic emergency
+my mother diabetic she is confuse	diabetic emergency
+he no eat and take insulin now shake	diabetic emergency
+my wife sugar go down she no wake	diabetic emergency
+my father has sugar disease and he is confused and sweat	diabetic emergency
+he put too much insulin	diabetic emergency
+he is diabetic and does not wake	diabetic emergency
+my mother has low sugar and trembles	diabetic emergency
+electric hit him	electric shock
+he touch the wire and fall	electric shock
+electricity catch my brother	electric shock
+he take shock from the wall plug	electric shock
+lightning hit my friend	electric shock
+my son put finger in electric plug and fall	electric shock
+he get electric from wire	electric shock
+he grabbed the cable and the current took him	electric shock
+my son got electrocute	electric shock
+she touched broken wire and is on the floor	electric shock
+my brother is stuck to the electric cable	electric shock
+he received electric shock	electric shock
+electricity passed in his body	electric shock
+chemical go in my eye	eye injury
+metal inside eye of my husband	eye injury
+something enter in the eye and no see	eye injury
+bleach in eye	eye injury
+my eye have glass in	eye injury
+acid jump in the eye	eye injury
+entered acid in my eyes	eye injury
+a piece of metal is in his eye	eye injury
+I have a nail in the eye	eye injury
+chemical jumped to my eyes	eye injury
+my son has something in the eye and cries	eye injury
+a branch hit my eye	eye injury
+house is burn	fire in the building
+fire in kitchen	fire in the building
+my house have fire	fire in the building
+much smoke in the house	fire in the building
+fire is big no can stop	fire in the building
+apartment have fire	fire in the building
+my kitchen burn now	fire in the building
+it is burning my house	fire in the building
+there is fire in my room	fire in the building
+the house is full of smoke	fire in the building
+the curtain catched fire	fire in the building
+my house is burning help	fire in the building
+the kitchen got fire	fire in the building
+fire came inside the house	fire in the building
+smell of gas in house	gas leak
+gas is escape in kitchen	gas leak
+I smell the gas strong	gas leak
+gas smell strong in my house	gas leak
+gas pipe is break in house	gas leak
+it smells to gas in my kitchen	gas leak
+the gas is leaking in the house	gas leak
+strong smell from gas in house	gas leak
+gas is coming out from the pipe	gas leak
+he fall from roof	head injury or bad fall
+my son fall and hit the head	head injury or bad fall
+big hit in head he vomit	head injury or bad fall
+he fall from ladder no move legs	head injury or bad fall
+tree fall on my husband	head injury or bad fall
+she hit head and is confuse	head injury or bad fall
+my kid fall down from stairs hit head	head injury or bad fall
+car hit my brother	head injury or bad fall
+he fall from horse and no feel leg	head injury or bad fall
+my baby fell of the bed on the head	head injury or bad fall
+he falled from the tree	head injury or bad fall
+she knocked the head very strong	head injury or bad fall
+a wall fell over my brother	head injury or bad fall
+he fell down from second floor	head injury or bad fall
+the car hitted a man	head injury or bad fall
+my girl hit herself in the head and is vomiting	head injury or bad fall
+he fell from motorcycle	head injury or bad fall
+my father pain in chest very strong	heart attack
+chest hurt me much and arm	heart attack
+he have big pain of chest	heart attack
+pain in heart and he sweat	heart attack
+my wife heart is attack	heart attack
+he hold the chest and fall	heart attack
+my chest have strong pain	heart attack
+uncle chest press and pain go in arm	heart attack
+I think he make heart attack	heart attack
+it pains me the chest	heart attack
+my husband he have infarct	heart attack
+strong pressure in the chest of my dad	heart attack
+chest is paining and left arm also	heart attack
+I have a pain in my chest goes to the arm	heart attack
+he has pain of heart	heart attack
+my dad is giving a heart attack	heart attack
+something heavy on my chest since one hour	heart attack
+he work in sun now confuse and hot	heat stroke
+too much sun he fall and skin hot no sweat	heat stroke
+my father very hot body no sweat	heat stroke
+she collapse in hot sun	heat stroke
+body burning hot after work outside he talk crazy	heat stroke
+he was under the sun all day and now he talks nonsense	heat stroke
+my son is boiling and red and dizzy from the heat	heat stroke
+he worked in hot sun and fell down	heat stroke
+my wife stays in heat long time and now is confused	heat stroke
+he fall in ice water and shake	hypothermia
+she very cold no stop shake	hypothermia
+my son was in snow many hour now sleepy	hypothermia
+fingers become white from the cold	hypothermia
+he freeze no talk good	hypothermia
+old man was outside in cold all night body very cold	hypothermia
+he fell in the frozen lake	hypothermia
+my friend is ice cold and shakes and talks weird	hypothermia
+I dont feel my toes from the cold they are white	hypothermia
+he is freezing and cannot speak	hypothermia
+she was long time in cold water and shakes much	hypothermia
+his hands are frozen white	hypothermia
+he no breathe	not breathing or no pulse
+baby no breathing	not breathing or no pulse
+my father not have pulse	not breathing or no pulse
+she is not breath anymore	not breathing or no pulse
+he no breath heart no beat	not breathing or no pulse
+child was in water no breathe now	not breathing or no pulse
+my wife stop to breathe	not breathing or no pulse
+no feel the heart of him	not breathing or no pulse
+he without breathing	not breathing or no pulse
+grandma no breathing now what I do	not breathing or no pulse
+I think heart is stop	not breathing or no pulse
+we take him out from river he not breathe	not breathing or no pulse
+no pulse on him	not breathing or no pulse
+friend not take breath	not breathing or no pulse
+he is not have breathing	not breathing or no pulse
+she stopped the breathing	not breathing or no pulse
+my old father dont breath	not breathing or no pulse
+no breath no pulse my wife	not breathing or no pulse
+chest not go up he dont breathe	not breathing or no pulse
+the baby is blue and no breathe	not breathing or no pulse
+my son is drown in pool	not breathing or no pulse
+my wife has no respiration	not breathing or no pulse
+heart of my father is not working	not breathing or no pulse
+he is not taking air	not breathing or no pulse
+my mom is cold and no pulse	not breathing or no pulse
+we found him in lake he not breathing	not breathing or no pulse
+dad not breathe help fast	not breathing or no pulse
+she take all pill	pills, medicine or drug overdose
+my daughter eat many pills	pills, medicine or drug overdose
+he take too much medicine	pills, medicine or drug overdose
+my son drink all the bottle of medicine	pills, medicine or drug overdose
+he use drug and now no wake	pills, medicine or drug overdose
+baby eat medicine of grandmother	pills, medicine or drug overdose
+my mom swallow full bottle pill	pills, medicine or drug overdose
+boy eat grandpa heart pill	pills, medicine or drug overdose
+he inject heroin and no wake	pills, medicine or drug overdose
+she swallowed all the tablets	pills, medicine or drug overdose
+my little boy ate the pills from my purse	pills, medicine or drug overdose
+he took so many sleeping tablets	pills, medicine or drug overdose
+my friend put too much heroin	pills, medicine or drug overdose
+child ate my pressure medicine	pills, medicine or drug overdose
+he has eaten all of his blood pressure pills	pills, medicine or drug overdose
+my sister took twenty pills	pills, medicine or drug overdose
+he took drugs and doesnt wake	pills, medicine or drug overdose
+baby swallowed a tablet	pills, medicine or drug overdose
+he shake all body no stop	seizure
+my daughter shaking on floor eyes go up	seizure
+he have attack of epilepsy	seizure
+foam come from mouth and he shake	seizure
+boy have convulsion	seizure
+she make seizure	seizure
+body shake and eyes white	seizure
+my kid shaking hard with fever	seizure
+she is having the convulsions	seizure
+my brother is epileptic and is shaking now	seizure
+his body is jumping and shaking no control	seizure
+he is shaking on the ground and spit coming	seizure
+he is convulsing	seizure
+child has fever and shaking all	seizure
+my son has epilepsy crisis	seizure
+she fell and all body trembles	seizure
+bee bite him and face get big	severe allergic reaction
+he eat peanut and throat close	severe allergic reaction
+my wife face is swell after eat shrimp	severe allergic reaction
+bee sting and no can breathe	severe allergic reaction
+tongue get fat	severe allergic reaction
+after bee sting she swell all	severe allergic reaction
+he take antibiotic and now throat swell	severe allergic reaction
+his face is swelled and can not breath, he ate nuts	severe allergic reaction
+bee pinched me and my throat is closing	severe allergic reaction
+she is allergic and lips is getting big	severe allergic reaction
+he has allergy and his tongue is growing	severe allergic reaction
+a wasp stung my son now his lips swell	severe allergic reaction
+face very swollen after medicine	severe allergic reaction
+wife she bleed much no stop what do	severe bleeding
+my husband bleed very much from leg	severe bleeding
+blood no stop	severe bleeding
+he have big cut in arm many blood	severe bleeding
+much blood come out from hand	severe bleeding
+the blood not stopping help	severe bleeding
+he lose too much blood	severe bleeding
+knife cut him deep blood come	severe bleeding
+she bleed and bleed no can stop	severe bleeding
+my son cut finger very bad much bleeding	severe bleeding
+how I stop blood of my brother	severe bleeding
+bullet hit him in leg	severe bleeding
+man shoot my friend	severe bleeding
+please my brother leg bleed so much	severe bleeding
+too many blood from the head	severe bleeding
+blood go out fast from neck	severe bleeding
+machine cut my hand blood not finish	severe bleeding
+wound is open and bleed a lot	severe bleeding
+dog bite my child much blood	severe bleeding
+he bleeding too much what I must do	severe bleeding
+my sister hand is open with the knife, blood blood	severe bleeding
+help blood not want to stop	severe bleeding
+blod is going from his leg like water	severe bleeding
+the glass cut she in the wrist deep	severe bleeding
+they shooted my cousin	severe bleeding
+saw cut my finger off	severe bleeding
+my uncle is with lot of blood in shirt	severe bleeding
+blood is not stopping from foot of my wife	severe bleeding
+he cutted his arm with chainsaw	severe bleeding
+big wound in the leg, red everywhere, he lose blood	severe bleeding
+how can I make stop the blood	severe bleeding
+bleeding not finishing two hours	severe bleeding
+my boy has a hole in the leg, very much blood	severe bleeding
+somebody stabbed she	severe bleeding
+snake bite my brother	snakebite
+snake he bite me in foot	snakebite
+my dog no but my son bite from snake	snakebite
+he is bite by snake	snakebite
+rattlesnake bite hand my son	snakebite
+I have bite of snake	snakebite
+a snake has bited me	snakebite
+viper bit the leg of my father	snakebite
+my wife was bite from a snake now	snakebite
+snake bited in the hand	snakebite
+my worker is bitten of a snake	snakebite
+one snake attacked my foot	snakebite
+face of my mother is fall one side	stroke
+half body no move he no talk good	stroke
+my father mouth is crooked and arm weak	stroke
+she speak strange suddenly and no move arm	stroke
+he can not move the one side	stroke
+mouth go to one side no can speak	stroke
+she lose power in left arm and face	stroke
+grandpa talk like drunk and face hang	stroke
+his mouth is twisted and he cant speak	stroke
+my mother can not lift one arm and talk bad	stroke
+half of face is not moving	stroke
+I think grandpa have brain attack	stroke
+her face fell in one side	stroke
+my dad cannot move the right side	stroke
+suddenly my wife talks strange and one arm is weak	stroke
+left side of my mother is sleeping and mouth is not straight	stroke
+he vomit blood	throwing up blood
+my father throw blood from mouth	throwing up blood
+blood come when he vomit	throwing up blood
+she puke red blood	throwing up blood
+she vomits blood	throwing up blood
+he is throwing blood by the mouth	throwing up blood
+my husband is vomiting with blood	throwing up blood
+she vomited something red like blood	throwing up blood
+he breathe very bad	trouble breathing
+she no can breathe good	trouble breathing
+my son have asthma no have medicine no can breathe	trouble breathing
+air no come in to me	trouble breathing
+is very hard for breathe my mother	trouble breathing
+lips become blue	trouble breathing
+my mom no get enough air	trouble breathing
+he breathe fast and hard	trouble breathing
+difficult to breathe for me	trouble breathing
+I cant to breath good	trouble breathing
+my wife have not air	trouble breathing
+he suffocate	trouble breathing
+my father breath with noise and very difficult	trouble breathing
+son has asma attack no inhaler	trouble breathing
+my wife breathes with difficulty	trouble breathing
+there is no air for me I cant breathe	trouble breathing
+she is asmatic and finish the inhaler	trouble breathing
+my mother breathing is short	trouble breathing
+my husband hit me	violence at home
+he hit me every day	violence at home
+my boyfriend want kill me	violence at home
+my man beat me	violence at home
+husband say he kill me	violence at home
+my husband is beating me now	violence at home
+my wife hits me and I am afraid	violence at home
+my boyfriend hits me	violence at home
+husband beats me and the kids	violence at home
