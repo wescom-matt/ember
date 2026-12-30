@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -491,7 +490,7 @@ def _start_turn(
     if support:
         return _support_turn(settings, turn_of(conv_id, body, stored, model, card), fresh)
     if not refused and _about_doses(request, conv_id, gist(stored)):
-        return _dose_turn(settings, kb, turn_of(conv_id, body, stored, model, "", support=False))
+        return _dose_turn(settings, turn_of(conv_id, body, stored, model, "", support=False))
     with connect(_db(request)) as conn:
         card = fieldcare.lead(conn, conv_id, gist(stored))
         seen = fieldcare.seen(conn, conv_id, gist(stored))
@@ -537,15 +536,14 @@ def _about_doses(request: Request, conv_id: int, question: str) -> bool:
         return doses.goes_on(question, fieldcare.last_reply(conn, conv_id))
 
 
-def _dose_turn(settings: Settings, kb: Any, turn: Turn) -> Any:
-    """The model may answer here whatever its size: under a big warning, next to the library's numbers."""
+def _dose_turn(settings: Settings, turn: Turn) -> Any:
+    """Checked words only, whatever the model: the library's numbers and the overdose card."""
     alone = doses.alone(turn.question)
     if alone is not None:
         opening, title = alone
         return _card_alone(settings.db_path, turn, opening + fieldcare.card_text(title, turn.question))
-    tail = f"{doses.AFTER}\n\n{fieldcare.card_text(alarm.OVERDOSE, turn.question)}"
-    return run_turn(settings.db_path, settings.ollama_url, kb,
-                    replace(turn, lead=doses.lead(turn.question), tail=tail, survival=True))
+    steps = fieldcare.card_text(alarm.OVERDOSE, turn.question)
+    return _card_alone(settings.db_path, turn, doses.answer(turn.question, steps))
 
 
 def _support_turn(settings: Settings, turn: Turn, fresh: bool) -> Any:

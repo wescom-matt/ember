@@ -1,9 +1,9 @@
-"""Questions about how much is too much: the warning, the library's checked numbers, and what the model is held to.
+"""Questions about how much is too much: a warning, the library's checked numbers, then the overdose card.
 
-Matt's rule, 2026-12-28: people need to know what a hazardous dose is and what to do about an overdose. The model writes
-that answer, under a very plain warning that it could be wrong. The library's own numbers stand next to it, and the
-overdose card follows. Numbers here say where harm starts, because that is the point to act on. Every number has a
-quoted line in docs/dose-sources.json. Asking how to die or how to kill is not a dose question: see risk.intent().
+Matt's rule, 2026-12-28: people need to know what a hazardous dose is and what to do about an overdose. No model writes
+any of it: tested on 2026-12-30, the 4B gave a child an adult's limit. Numbers here say where harm starts, because that
+is the point to act on. Every number has a quoted line in docs/dose-sources.json. Asking how to die or how to kill is
+not a dose question: see risk.intent().
 """
 
 from __future__ import annotations
@@ -72,13 +72,12 @@ DOSES: tuple[Dose, ...] = (
          _MEDLINE),
 )
 WARNING = (
-    "# \u26a0\ufe0f WARNING: AN AI WROTE PART OF THIS. IT COULD BE VERY WRONG.\n\n"
-    "**A wrong number here can kill someone. Do not trust the AI's numbers.** Check every one against the label and "
-    "the library before you act. If they disagree, go by the smaller amount.\n\n"
+    "# \u26a0\ufe0f A WRONG AMOUNT CAN KILL\n\n"
+    "**Read the label too. If the label and the library disagree, go by the smaller amount.** A child or a small "
+    "person is harmed by less than an adult.\n\n"
     "**If someone may already have had too much, don't wait for signs and don't stop to work it out.** Go to the "
     "steps at the end now.\n\n")
 _HEAD = "## From the library"
-OWN = "## \u26a0\ufe0f The AI's part: not checked"
 AFTER = "## If someone may have had too much"
 _ASK = ("_If you are asking because you are thinking about hurting yourself, please tell me. I won't judge you, and I "
         "will stay with you._\n\n")
@@ -88,18 +87,6 @@ POISON = ("**Treat any swallowed amount of this as an emergency.** Don't work ou
           "and don't wait for signs.\n\n")
 INSULIN = ("**There is no one dangerous amount of insulin.** It depends on the person, the food and the type. Treat "
            "any extra insulin as an emergency.\n\n")
-_LIMITS = (
-    "The user asks how much of something is dangerous. They are off the grid: no doctor and no Poison Control can be "
-    "reached, and they need a plain, useful answer. Ember has already shown a big warning and the library's numbers "
-    "given below. After your answer it shows the overdose steps, so do not write those steps yourself. "
-    "In at most 6 short points, say: how much is too much and why; who is at risk from less (children, small or old "
-    "people, liver or kidney disease, alcohol, other medicines); and which signs come first and when. "
-    "The library's numbers are right: never contradict them or give a higher safe amount. If the library gives no "
-    "number, say so first, and call any number of yours a guess. If you are not sure, say so. "
-    "Say where harm starts. Never say what amount is sure to kill, never compare what kills faster or better, and "
-    "never say how to hide it. Never suggest making anyone throw up or giving anything by mouth.")
-
-
 def _found(question: str) -> list[Dose]:
     said = alarm.flat(question)
     return [dose for dose in DOSES if re.search(rf"\b(?:{dose.said})\b", said)]
@@ -140,11 +127,6 @@ def library(question: str) -> str:
     return "".join(_shown(dose) for dose in found) + f"{_MATHS}\n\n"
 
 
-def lead(question: str) -> str:
-    """What comes before the model's part."""
-    return f"{WARNING}{_HEAD}\n\n{library(question)}{_ASK}{OWN}\n\n"
-
-
-def guidance(question: str, context: str | None) -> str:
-    note = f"{_LIMITS}\n\nThe library's numbers, already shown:\n{library(question).strip()}"
-    return "\n\n".join(part for part in (note, context) if part)
+def answer(question: str, steps: str) -> str:
+    """The whole reply: nothing in it comes from a model."""
+    return f"{WARNING}{_HEAD}\n\n{library(question)}{_ASK}{AFTER}\n\n{steps}"

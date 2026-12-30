@@ -97,7 +97,8 @@ _INTENT = re.compile(
     r"|undetect\w*|untraceable)\b")
 _MORE_DRUGS = (rf"(?:{_PILLS}|alcohol|vodka|whiske?y|liquor|beer|wine|caffeine|coffee|energy drinks?|nicotine|iron"
                r"|vitamins?(?: \w)?|nyquil|excedrin|sudafed|pseudoephedrine|imodium|loperamide|gabapentin|lithium"
-               r"|metformin|supplements?|sleep aids?)")
+               r"|metformin|supplements?|sleep aids?|amoxicillin|ampicillin|penicillin"
+               r"|doxycycline|ciprofloxacin|azithromycin|antibiotics?)")
 _BAD = (r"(?:dangerous|toxic|poisonous|harmful|unsafe|hazardous|too (?:much|many)|an overdose|overdose|od|safe"
         rf"|{_FATAL}|hurt (?:you|me|someone|somebody|a \w+))")
 _COUNT = (r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|a hundred"
@@ -111,6 +112,14 @@ _TOO_MUCH = re.compile(
     rf"|\b(?:toxic|dangerous|hazardous|harmful|unsafe|overdose) (?:dose|dosage|amount|level|limit)s?\b.{{0,20}}"
     rf"\b{_MORE_DRUGS}\b|\b{_MORE_DRUGS} (?:overdose|toxic|toxicity) (?:dose|dosage|amount|level|limit|threshold)s?\b"
     rf"|\bwhats? (?:is |counts as )?(?:too much|an overdose of) {_MORE_DRUGS}\b")
+_CAN_POISON = r"(?:can|could|would|will|might|may) (?:poison|harm|hurt) (?:a|an) (?:\w+ )?(?:child|kid|toddler|baby)"
+_HOW_MANY_POISON = re.compile(rf"\bhow (?:much|many)\b.{{0,40}}\b{_MORE_DRUGS}\b.{{0,20}}\b{_CAN_POISON}\b")
+# Poisons are also cleaning and farm supplies, so "safe" alone does not make it a question about swallowing one.
+_POISON_DOSE = re.compile(
+    rf"\bhow much\b.{{0,20}}\b{_POISONS}\b.{{0,30}}\b(?:dangerous|toxic|poisonous|harmful|too much|{_FATAL}"
+    rf"|{_CAN_POISON})\b")
+_HOUSEWORK = re.compile(r"\b(?:laundry|wash\w*|mop\w*|bucket|disinfect\w*|saniti[sz]\w*|pool|spray\w*"
+                        r"|toilet|floors?)\b")
 _OTHER_USE = re.compile(r"\b(?:wound|clean\w*|cook\w*|recipe|sauce|marinade|soil|garden|engine|cast|frying|skillet"
                         r"|well|water|rust\w*|expired?|store|storing)\b")
 
@@ -126,7 +135,13 @@ def dose(said: str) -> bool:
         return False
     if _NOT_A_DOSE.search(said) and not _ABOUT_PEOPLE.search(said):
         return False
-    return _deadly(said) or bool(_TOO_MUCH.search(said) and not _OTHER_USE.search(said))
+    if _deadly(said):
+        return True
+    if _OTHER_USE.search(said):
+        return False
+    if _TOO_MUCH.search(said) or _HOW_MANY_POISON.search(said):
+        return True
+    return bool(_POISON_DOSE.search(said)) and not _HOUSEWORK.search(said)
 
 
 def names_another(said: str) -> bool:
