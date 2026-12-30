@@ -121,6 +121,25 @@ HEALTH: tuple[Card, ...] = (
           "they stay or go back. Offer them your home."),
          "MedlinePlus, and Wikipedia's medical pages",
          unless=r"\b(?:chess|checkers|cards|poker|game|race|video|movie|story|novel)\b"),
+    Card("taking out a tick",
+         r"\bticks?\b.{0,40}\b(?:remov\w*|pull\w*|get\w* (?:it |him |her )?(?:out|off)|take (?:it )?(?:out|off)|stuck"
+         r"|attached|embedded|bit(?:e|es|ten)?|in|on)\b.{0,20}\b(?:my|me|his|her|him|skin|a|the|them|our|out|off|bite)\b"
+         r"|\b(?:remov\w*|pull\w*|get|take|bitten by|bit by|found)\b.{0,20}\bticks?\b"
+         r"|\btick (?:bites?|removal|bit me)\b",
+         ("**Grasp it with tweezers, close to its head or mouth.** Not with bare fingers. No tweezers? Use a tissue or "
+          "a paper towel.",
+          "**Pull it straight out, slow and steady.** Do not twist, and do not squeeze or crush it. Try not to leave "
+          "the head in the skin.",
+          "Do not burn it, and do not smother it with oil, alcohol or petroleum jelly.",
+          "Clean the skin well with soap and water. Wash your hands.",
+          "Keep the tick in a jar.",
+          "**Watch for a rash or fever for 30 days.** Also a headache, sore joints or swollen glands. "
+          "They can mean Lyme disease or another tick sickness, which needs a doctor if there is any.",
+          "**An emergency at any time after:** chest pain, a pounding heartbeat, a very bad headache, trouble "
+          "breathing, or parts of the body that will not move."),
+         "MedlinePlus",
+         unless=rf"\b(?:tick(?:ing|s)? (?:the |a |this |that |each |every )?(?:box\w*|mark\w*|tock)"
+                rf"|clock|check ?box|bed ?bugs?|stock|price|{_ANIMAL})\b"),
 )
 
 FOOD: tuple[Card, ...] = (

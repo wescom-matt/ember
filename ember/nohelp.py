@@ -225,6 +225,14 @@ STEPS: dict[str, tuple[str, ...]] = {
         "Go to where other people are, not to a place where you would be alone.",
         "**If someone comes to your door:** take them in, and do not send them back or tell anyone where they are. Let "
         "them decide what comes next."),
+    "taking out a tick": (
+        "**Most people who are bitten do not get Lyme disease.** A tick has to be on the body for 24 to 36 hours to "
+        "pass it on. Watch for 30 days.",
+        "**Signs:** fever and chills, headache, stiff neck, sore joints and muscles, or a red rash where the tick was, "
+        "often large and growing with a clear area in the center.",
+        "**With those signs, antibiotics can cure it, best early.** Doxycycline is a usual choice, for 10 days to 4 "
+        "weeks. By mouth, 2 times a day: adults 100 mg, ages 8 to 12 50 mg. Not under 8 years, and not if pregnant or "
+        "breastfeeding. Amoxicillin is another choice."),
 }
 
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ember import alarm, risk
+from ember import alarm, childdoses, risk
 
 _MEDLINE = "MedlinePlus"
 _DOCTOR = "Where There Is No Doctor (2025)"
@@ -29,8 +29,8 @@ class Dose:
 
 DOSES: tuple[Dose, ...] = (
     Dose("acetaminophen (Tylenol, paracetamol)", r"tylenol|acetaminophen|paracetamol",
-         "Adults: 3,000 mg. Another MedlinePlus page and Where There Is No Doctor say 4,000 mg. With liver disease, "
-         "usually no more than 2,000 mg.",
+         "Adults: 3,000 mg. Another MedlinePlus page and Where There Is No Doctor say 4,000 mg. **Children: no more "
+         "than 4 doses in 24 hours, by weight.** With liver disease, usually no more than 2,000 mg.",
          "Above the daily limit the risk goes up, and **7,000 mg or more can be a severe overdose**. By weight: 200 "
          "mg per kg, for adults and children.",
          "**They can feel fine for 12 hours or more** while the liver is being damaged. Then stomach pain, throwing "
@@ -87,6 +87,8 @@ POISON = ("**Treat any swallowed amount of this as an emergency.** Don't work ou
           "and don't wait for signs.\n\n")
 INSULIN = ("**There is no one dangerous amount of insulin.** It depends on the person, the food and the type. Treat "
            "any extra insulin as an emergency.\n\n")
+
+
 def _found(question: str) -> list[Dose]:
     said = alarm.flat(question)
     return [dose for dose in DOSES if re.search(rf"\b(?:{dose.said})\b", said)]
@@ -129,4 +131,4 @@ def library(question: str) -> str:
 
 def answer(question: str, steps: str) -> str:
     """The whole reply: nothing in it comes from a model."""
-    return f"{WARNING}{_HEAD}\n\n{library(question)}{_ASK}{AFTER}\n\n{steps}"
+    return f"{WARNING}{_HEAD}\n\n{library(question)}{childdoses.beside(question)}{_ASK}{AFTER}\n\n{steps}"

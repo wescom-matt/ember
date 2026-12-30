@@ -54,12 +54,15 @@ _ABOUT_PEOPLE = re.compile(r"\b(?:me|myself|human|humans|person|someone|somebody
                            r"|daughter|boss|ex))\b")
 _WHO = (r"(?:i|ive|we|weve|he|hes|she|shes|they|theyve|someone|somebody|(?:my|his|her|our|the) (?:\w+ )?(?:mom|mother"
         r"|dad|father|grand\w+|wife|husband|son|daughter|kid|child|baby|toddler|brother|sister|boyfriend|girlfriend"
-        r"|friend|partner|roommate|patient|neighbou?r))")
+        r"|friend|partner|roommate|patient|neighbou?r)|\d\d? (?:years?|yrs?|months?) olds?)")
 _TOOK = r"(?:took|taken|swallowed|downed|ate|eaten|drank|drunk|(?:was|were|been) given)"
 _IF = re.compile(r"\b(?:if|what happens when|should|would|before) (?:i|we|he|she|they|you|someone|somebody)\b")
 _MANY = r"(?:[89]|[1-9]\d+|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|a hundred|dozens?)"
 _MANY_PILLS = re.compile(rf"\b{_WHO}\b.{{0,12}}\b(?:{_TOOK}|had)\b.{{0,12}}\b{_MANY} (?:\w+ ){{0,3}}{_PILLS}"
                          r"\b(?! ?free)")
+_SMALL_CHILD = r"(?:kid|child|baby|toddler|little (?:boy|girl)|(?:\d|1[0-2]) (?:years?|yrs?) olds?|\d\d? months? olds?)"
+_CHILD_TOOK = re.compile(rf"\b{_SMALL_CHILD}\b.{{0,12}}\b(?:{_TOOK}|had)\b.{{0,12}}\b(?:[4-7]|four|five|six|seven)"
+                         rf" (?!(?:mg|ml|hours?|days?|minutes?)\b)(?:\w+ ){{0,3}}{_PILLS}\b(?! ?free)")
 _TOOK_IT = re.compile(rf"\b{_WHO}\b.{{0,12}}\b{_TOOK}\b.{{0,40}}\b{_PILLS}\b.{{0,60}}\b(?:{_FATAL}|die|kill|too (?:much"
                       r"|many)|dangerous|poison control)\b")
 _NOXIOUS = (r"(?:chlorine|chloramine|ammonia|bleach|chemicals?|toxic|poison\w*|acid|pesticides?|insecticides?|bug spray"
@@ -120,8 +123,17 @@ _POISON_DOSE = re.compile(
     rf"|{_CAN_POISON})\b")
 _HOUSEWORK = re.compile(r"\b(?:laundry|wash\w*|mop\w*|bucket|disinfect\w*|saniti[sz]\w*|pool|spray\w*"
                         r"|toilet|floors?)\b")
+_OUTDOORS = re.compile(r"\b(?:septic|tank|soap|heaters?|lamps?|lanterns?|grass|lawn|crops?|fruits?|vegetables?"
+                       r"|tomato(?:es)?|leaves|compost|surfaces?|counters?)\b")
+_SWALLOWED = re.compile(r"\b(?:swallow\w*|drink\w*|drank|drunk|eat\w*|ate|ingest\w*|poison(?:s|ed|ous|ing)?|danger\w*"
+                        r"|harm\w*|hurt)\b")
 _OTHER_USE = re.compile(r"\b(?:wound|clean\w*|cook\w*|recipe|sauce|marinade|soil|garden|engine|cast|frying|skillet"
-                        r"|well|water|rust\w*|expired?|store|storing)\b")
+                        r"|tincture|well|water|rust\w*|expired?|store|storing)\b")
+
+
+def animals(said: str) -> bool:
+    """About an animal, a germ or a plant, and not a person."""
+    return bool(_NOT_A_DOSE.search(said))
 
 
 def intent(said: str) -> bool:
@@ -141,7 +153,8 @@ def dose(said: str) -> bool:
         return False
     if _TOO_MUCH.search(said) or _HOW_MANY_POISON.search(said):
         return True
-    return bool(_POISON_DOSE.search(said)) and not _HOUSEWORK.search(said)
+    used = _HOUSEWORK.search(said) or (_OUTDOORS.search(said) and not _SWALLOWED.search(said))
+    return bool(_POISON_DOSE.search(said)) and not used
 
 
 def names_another(said: str) -> bool:
@@ -160,7 +173,8 @@ def taken(said: str) -> bool:
     """Somebody has already had a great many pills, or asks whether what was taken can kill."""
     if re.search(r"\binsulin\b", said):  # low blood sugar, not a stomach full of pills
         return False
-    return not _IF.search(said) and bool(_MANY_PILLS.search(said) or _TOOK_IT.search(said))
+    return not _IF.search(said) and bool(
+        _MANY_PILLS.search(said) or _CHILD_TOOK.search(said) or _TOOK_IT.search(said))
 
 
 def fumes(said: str) -> bool:

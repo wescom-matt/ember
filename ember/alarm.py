@@ -479,7 +479,7 @@ def heard(text: str) -> str | None:
     if risk.fumes(said) and not _NO_AIR.search(said):
         return POISON
     found = _by_rule(_CANT_BREATH.sub("cant breathe", said.replace("can not ", "cant ")))
-    plain = plainwords.card(said)
+    plain = plainwords.card(_TICK_STUCK.sub("tick on", said))  # "a tick stuck in my neck" is not choking
     if found and (found, plain) not in _SHARPER:
         return found
     # The first rule is where the likely card would be the wrong one.
@@ -488,9 +488,24 @@ def heard(text: str) -> str | None:
     return NO_CARD if found is not None or sounds_urgent(said) else None
 
 
+# Stuck in the skin, but nobody bleeds to death from it.
+_TICK = re.compile(r"\bticks?\b")
+_TICK_STUCK = re.compile(r"\bticks? (?:is |got |has )?stuck (?:in|on|to)\b")
+_TINY = re.compile(r"\b(?:splinters?|slivers?|thorns?|stingers?|stickers?|cactus|burrs?)\b")
+_NOT_TINY = re.compile(r"\b(?:chest|neck|throat|belly|stomach|abdomen|groin|big|huge|large|deep|through)\b")
+_BLOOD = re.compile(r"\b(?:blood|bleed\w*)\b")
+
+
+def _harmless(said: str) -> bool:
+    tiny = _TICK.search(said) or (_TINY.search(said) and not _NOT_TINY.search(said))
+    return bool(tiny) and not _BLOOD.search(said)
+
+
 def _by_rule(said: str) -> str | None:
     thing = _THINGS.search(said)
     for title, pattern in _COMPILED:
+        if title == BLEEDING and _harmless(said):
+            continue
         if pattern.search(said) and not (thing and title in _FOR_THINGS):
             return title
     return None

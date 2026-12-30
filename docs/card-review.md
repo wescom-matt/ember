@@ -1050,6 +1050,46 @@ _From Canning, Freezing, Storing Garden Produce (USDA, 1977), the USDA Complete 
 | www.ready.gov_en_2024-12 | www.ready.gov/food | It can be re-frozen if it still contains ice crystals. | yes |
 | www.ready.gov_en_2024-12 | www.ready.gov/food | Eat foods from cans that are swollen, dented or corroded | yes |
 
+## taking out a tick
+
+**Field card: taking out a tick**
+
+1. **Grasp it with tweezers, close to its head or mouth.** Not with bare fingers. No tweezers? Use a tissue or a paper towel.
+2. **Pull it straight out, slow and steady.** Do not twist, and do not squeeze or crush it. Try not to leave the head in the skin.
+3. Do not burn it, and do not smother it with oil, alcohol or petroleum jelly.
+4. Clean the skin well with soap and water. Wash your hands.
+5. Keep the tick in a jar.
+6. **Watch for a rash or fever for 30 days.** Also a headache, sore joints or swollen glands. They can mean Lyme disease or another tick sickness, which needs a doctor if there is any.
+7. **An emergency at any time after:** chest pain, a pounding heartbeat, a very bad headache, trouble breathing, or parts of the body that will not move.
+
+**If nobody can come**
+
+- **Most people who are bitten do not get Lyme disease.** A tick has to be on the body for 24 to 36 hours to pass it on. Watch for 30 days.
+- **Signs:** fever and chills, headache, stiff neck, sore joints and muscles, or a red rash where the tick was, often large and growing with a clear area in the center.
+- **With those signs, antibiotics can cure it, best early.** Doxycycline is a usual choice, for 10 days to 4 weeks. By mouth, 2 times a day: adults 100 mg, ages 8 to 12 50 mg. Not under 8 years, and not if pregnant or breastfeeding. Amoxicillin is another choice.
+
+_From MedlinePlus. If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Use tweezers to grasp the tick close to its head or mouth. Do not use your bare fingers. If you don't have tweezers and need to use your fingers, use a tissue or paper towel. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Pull the tick straight out with a slow and steady motion. Avoid squeezing or crushing the tick. Be careful not to leave the head embedded in the skin. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Do not try to burn the tick with a match or other hot object. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Do not twist the tick when pulling it out. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Do not try to kill, smother, or lubricate the tick with oil, alcohol, petroleum jelly, or similar material while the tick is still embedded in the skin. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Clean the area well with soap and water. Also wash your hands thoroughly. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Save the tick in a jar. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Watch the person who was bitten carefully over the next week or two for symptoms of Lyme disease (such as rash or fever). | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Flu-like symptoms, including fever and headache | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Joint pain or redness | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Swollen lymph nodes | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Chest pain | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Heart palpitations | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Paralysis | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Severe headache | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Trouble breathing | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | People bitten by a tick should be watched closely for at least 30 days to see if a rash or symptoms develop. | yes |
+
 ## chemicals, fuel, fumes or unknown poison: if nobody can come
 
 **If nobody can come**
@@ -1569,11 +1609,32 @@ _From Canning, Freezing, Storing Garden Produce (USDA, 1977), the USDA Complete 
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | help find another safe place | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000816.htm | Try to support these choices, even if you do not agree with them. | yes |
 
+## taking out a tick: if nobody can come
+
+**If nobody can come**
+
+- **Most people who are bitten do not get Lyme disease.** A tick has to be on the body for 24 to 36 hours to pass it on. Watch for 30 days.
+- **Signs:** fever and chills, headache, stiff neck, sore joints and muscles, or a red rash where the tick was, often large and growing with a clear area in the center.
+- **With those signs, antibiotics can cure it, best early.** Doxycycline is a usual choice, for 10 days to 4 weeks. By mouth, 2 times a day: adults 100 mg, ages 8 to 12 50 mg. Not under 8 years, and not if pregnant or breastfeeding. Amoxicillin is another choice.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | A tick must be attached to your body for 24 to 36 hours in order to spread the bacteria to your blood. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | Most people who are bitten by a tick do not get Lyme disease. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | People bitten by a tick should be watched closely for at least 30 days to see if a rash or symptoms develop. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | Fever and chills General ill feeling Headache Joint pain Muscle pain Stiff neck | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | Often there is a clear area in the center. It can be large and expanding in size. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | If diagnosed in the early stages, Lyme disease can be cured with antibiotics. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | A 10-day to 4-week course of antibiotics is used to treat people who are diagnosed with Lyme disease | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | Common choices include doxycycline, amoxicillin, azithromycin, cefuroxime, and ceftriaxone. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 377 | Give doxycycline by mouth 2 times each day. In each dose give: adults: 100 mg (1 tablet) children 8 to 12: 50 mg (½ tablet) children under 8: Do not use doxycycline. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 236 | Do not give doxycycline to people who are pregnant or breastfeeding. | yes |
+
 ## acetaminophen (Tylenol, paracetamol): how much is too much
 
 **Acetaminophen (Tylenol, paracetamol)**
 
-- Most in a day: Adults: 3,000 mg. Another MedlinePlus page and Where There Is No Doctor say 4,000 mg. With liver disease, usually no more than 2,000 mg.
+- Most in a day: Adults: 3,000 mg. Another MedlinePlus page and Where There Is No Doctor say 4,000 mg. **Children: no more than 4 doses in 24 hours, by weight.** With liver disease, usually no more than 2,000 mg.
 - Harm starts: Above the daily limit the risk goes up, and **7,000 mg or more can be a severe overdose**. By weight: 200 mg per kg, for adults and children.
 - Signs: **They can feel fine for 12 hours or more** while the liver is being damaged. Then stomach pain, throwing up, sweating, yellow skin or eyes.
 
@@ -1590,6 +1651,7 @@ _From MedlinePlus, Where There Is No Doctor (2025) and Wikipedia._
 | wikipedia_en_medicine_maxi_2026-10 | Paracetamol_poisoning | in children acute doses above 200 mg/kg could potentially cause toxicity. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Symptoms may not occur until 12 or more hours after the acetaminophen was swallowed. | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002598.htm | Jaundice (yellow skin and whites of the eyes) Nausea, vomiting Sweating | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | DO NOT give your child more than 4 doses in 24 hours. | yes |
 
 ## aspirin: how much is too much
 
@@ -1711,6 +1773,151 @@ _From MedlinePlus._
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Confusion, slurred speech | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Slowed breathing Stupor (decreased level of alertness), even coma | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/002644.htm | Place the person on their side in case they throw up | yes |
+
+## Tylenol (acetaminophen, paracetamol): how much to give a child
+
+- You may repeat it every 4 to 6 hours if needed. **No more than 4 doses in 24 hours.**
+
+**One dose, by weight:**
+
+- **24 to 35 lb (10.9 to 15.9 kg): 160 mg.** 5 mL of children's liquid marked 160 mg per 5 mL, or 1 chewable tablet marked 160 mg.
+- **36 to 47 lb (16 to 21 kg): 240 mg.** 7.5 mL of children's liquid marked 160 mg per 5 mL, or 1½ chewable tablets marked 160 mg.
+- **48 to 59 lb (21.5 to 26.5 kg): 320 mg.** 10 mL of children's liquid marked 160 mg per 5 mL, or 2 chewable tablets marked 160 mg, or 1 adult tablet of 325 mg.
+- **60 to 71 lb (27 to 32 kg): 400 mg.** 12.5 mL of children's liquid marked 160 mg per 5 mL, or 2½ chewable tablets marked 160 mg, or 1 adult tablet of 325 mg.
+- **72 to 95 lb (32.6 to 43 kg): 480 mg.** 15 mL of children's liquid marked 160 mg per 5 mL, or 3 chewable tablets marked 160 mg, or 1½ adult tablets of 325 mg, or 1 adult tablet of 500 mg.
+- **96 lb (43.5 kg) or more: 640 mg.** 20 mL of children's liquid marked 160 mg per 5 mL, or 4 chewable tablets marked 160 mg, or 2 adult tablets of 325 mg, or 1 adult tablet of 500 mg.
+
+**Under 24 lb the weight table has no dose.** The book goes by age: 1 to 2 years, 125 mg; 6 months to 1 year, 62 mg; 4 times a day. Under 6 months Ember gives no amount. MedlinePlus says to ask a doctor under 2 years.
+
+_From MedlinePlus (Acetaminophen dosing for children) and Where There Is No Doctor (2025)._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 24 to 35 lbs (10.9 to 15.9 kilograms): For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 5 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 1 tablet | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 36 to 47 lbs (16 to 21 kilograms): For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 7.5 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 1½ tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 48 to 59 lbs (21.5 to 26.5 kilograms): For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 10 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 2 tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 60 to 71 lbs (27 to 32 kilograms): For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 12.5 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 2½ tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 72 to 95 lbs (32.6 to 43 kilograms): For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 15 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 3 tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child weighs 96 lbs (43.5 kilograms) or more: For children's acetaminophen syrup that says 160 mg/5 mL on the label: Give a dose: 20 mL For children's acetaminophen chewable tablets that say 160 mg on the label: Give a dose: 4 tablets | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | packets For adult's acetaminophen tablets that say 325 mg on the label: 1 tablet If your child weighs 60 to 71 lbs | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | packets For adult's acetaminophen tablets that say 325 mg on the label: 1 tablet If your child weighs 72 to 95 lbs | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | For adult's acetaminophen tablets that say 325 mg on the label: 1½ tablets For adult's acetaminophen tablets that say 500 mg on the label: 1 tablet If your child weighs 96 lbs | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | For adult's acetaminophen tablets that say 325 mg on the label: 2 tablets For adult's acetaminophen tablets that say 500 mg on the label: 1 tablet You may repeat | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | You may repeat the dose every 4 to 6 hours as needed. DO NOT give your child more than 4 doses in 24 hours. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | If your child is under age 2 years, check with your health care provider before giving your child acetaminophen. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | You can use suppositories in children older than 6 months. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000783.htm | For example, acetaminophen can be found in many cold remedies. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | Take by mouth 4 times a day. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | children 1 year to 2 years: 125 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | children under 1 year: 62 mg | yes |
+
+## ibuprofen (Advil, Motrin): how much to give a child
+
+- Every 6 to 8 hours. **No more than 40 mg per kg in a day.**
+- **Not under 6 months of age.** MedlinePlus says to ask a doctor under 2 years.
+- Give it with food or a large glass of water.
+
+**One dose, by weight:**
+
+- **12 to 17 lb (5.4 to 7.7 kg): 50 mg.** 2.5 mL of children's liquid marked 100 mg per 5 mL, or 1.25 mL of infant drops marked 50 mg per 1.25 mL.
+- **18 to 23 lb (8 to 10 kg): 80 mg.** 4 mL of children's liquid marked 100 mg per 5 mL, or 1.875 mL of infant drops marked 50 mg per 1.25 mL.
+- **24 to 35 lb (10.5 to 15.5 kg): 100 mg.** 5 mL of children's liquid marked 100 mg per 5 mL, or 2.5 mL of infant drops marked 50 mg per 1.25 mL, or 1 chewable tablet marked 100 mg.
+- **36 to 47 lb (16 to 21 kg): 150 mg.** 7.5 mL of children's liquid marked 100 mg per 5 mL, or 3.75 mL of infant drops marked 50 mg per 1.25 mL, or 1½ chewable tablets marked 100 mg.
+- **48 to 59 lb (21.5 to 26.5 kg): 200 mg.** 10 mL of children's liquid marked 100 mg per 5 mL, or 2 chewable tablets marked 100 mg, or 1 adult tablet of 200 mg.
+- **60 to 71 lb (27 to 32 kg): 250 mg.** 12.5 mL of children's liquid marked 100 mg per 5 mL, or 2½ chewable tablets marked 100 mg, or 1 adult tablet of 200 mg.
+- **72 to 95 lb (32.5 to 43 kg): 300 mg.** 15 mL of children's liquid marked 100 mg per 5 mL, or 3 chewable tablets marked 100 mg, or 1½ adult tablets of 200 mg.
+- **96 lb (43.5 kg) or more: 400 mg.** 20 mL of children's liquid marked 100 mg per 5 mL, or 4 chewable tablets marked 100 mg, or 2 adult tablets of 200 mg.
+
+**Under 12 lb the library gives no dose. Do not give ibuprofen under 6 months of age.**
+
+_From MedlinePlus (Ibuprofen dosing for children) and Where There Is No Doctor (2025)._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 12 to 17 pounds (lbs) or 5.4 to 7.7 kilograms (kg): For infant's ibuprofen drops that say 50 mg/1.25 mL on the label, give a 1.25 mL dose. For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 2.5 mL dose. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 18 to 23 lbs or 8 to 10 kg: For infant's ibuprofen drops that say 50mg/1.25 mL on the label, give a 1.875 mL dose. For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 4 mL dose. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 24 to 35 lbs or 10.5 to 15.5 kg: For infant's ibuprofen drops that say 50 mg/1.25 mL on the label, give a 2.5 mL dose. For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 5 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 1 tablet. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 36 to 47 lbs or 16 to 21 kg: For infant's liquid ibuprofen drops that say 50 mg/1.25 mL on the label, give a 3.75 mL dose. For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 7.5 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 1½ tablets. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 48 to 59 lbs or 21.5 to 26.5 kg: For infant's ibuprofen drops that say 50mg/1.25 mL on the label, give a 5 mL dose. For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 10 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 2 tablets. For adult's ibuprofen tablets that say 200 mg tablets on the label, give 1 tablet. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 60 to 71 lbs or 27 to 32 kg: For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 12.5 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 2½ tablets. For adult's ibuprofen tablets that say 200 mg tablets on the label, give 1 tablet. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 72 to 95 lbs or 32.5 to 43 kg: For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 15 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 3 tablets. For adult's ibuprofen tablets that say 200 mg tablets on the label, give 1½ tablets. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | If your child weighs 96 lbs or 43.5 kg or more: For children's liquid ibuprofen that says 100 mg/5 mL on the label, give a 20 mL dose. For children's ibuprofen chewable tablets that say 100 mg tablets on the label, give 4 tablets. For adult's ibuprofen tablets that say 200 mg tablets on the label, give 2 tablets. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | Do not give ibuprofen to children under 6 months of age, unless directed by your provider. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | You should also check with your provider before giving ibuprofen to children under age 2 years or less than 12 pounds or 5.5 kilograms. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | You should not give medicine with more than one active ingredient to children under age 6 years. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | Use the syringe, dropper, or dosing cup that comes with your | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000772.htm | Make sure you know the strength of the medicine in the bottle you purchased. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 403 | Take by mouth every 6 to 8 hours. Do not take more than 3200 mg a day for adults or more than 40 mg/kg a day for children. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 403 | Always take this medicine with food or a large glass of water to prevent stomach upset. | yes |
+
+## aspirin: how much to give a child
+
+- **Don't give aspirin to a child under 12.** Use acetaminophen (Tylenol) or ibuprofen instead: ask me for the amount by weight.
+
+_From Where There Is No Doctor (2025)._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | For children under 12, use acetaminophen or ibuprofen instead. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 402 | It is better not to give aspirin to children under 12 years | yes |
+
+## Benadryl (diphenhydramine): how much to give a child
+
+- 8 to 12 years: 25 mg. 4 to 7 years: 12.5 mg. 3 or 4 times a day.
+- Under 4 years the library doesn't agree. The book gives 12.5 mg from 2 years. MedlinePlus says not to give cough and cold products that contain it to children younger than 4.
+- **Never to a newborn, and never to make a child sleepy.**
+
+_From Where There Is No Doctor (2025) and MedlinePlus._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 410 | Do not give diphenhydramine to newborn babies | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 410 | Give 3 or 4 times a day | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 410 | children 8 to 12 years: 25 mg | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 410 | children 2 to 7 years: 12.5 mg | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682539.html | Do not give these products to children younger than 4 years of age. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/druginfo/meds/a682539.html | Diphenhydramine should not be used to cause sleepiness in children. | yes |
+
+## amoxicillin: how much to give a child
+
+- **3 doses a day for 7 days.** Over 10 years: 250 mg each dose. Under 10 years: 125 mg each dose, which is 1 teaspoon (5 mL) of syrup marked 125 mg per 5 mL, or half a 250 mg capsule. Newborn: 62 mg each dose.
+- By weight, the same page says 25 to 50 mg per kg in a day, split into the doses.
+- **Never if they have had an allergic reaction to any penicillin:** the next one could kill.
+- It does no good for a common cold or other virus infections.
+
+_From Where There Is No Doctor (2025)._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | By mouth (25 to 50 mg/kg/day) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | syrup with 125 mg per teaspoon (5 ml) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | Amoxicillin: Give 3 doses a day for 7 days. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | adults and children over 10: 1 capsule or 2 teaspoons (250 mg) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | children under 10: ½ capsule or 1 teaspoon (125 mg) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 375 | newborn babies: ¼ capsule or ½ teaspoon (62 mg) | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | A person who has once had any allergic reaction to penicillin should never be given any kind of penicillin, ampicillin or amoxicillin again | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | the next time the reaction would likely be far worse and might kill him. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | It does no good for diarrhea, most urinary infections, backache, bruises, the common cold, chickenpox, or other virus infections | yes |
+
+## penicillin V (by mouth): how much to give a child
+
+- **4 times a day for 10 days.** Over 12 years: 250 to 500 mg. 6 to 12 years: 125 to 250 mg. 1 to 5 years: 125 mg. Under 1 year: 62.5 mg.
+- On an empty stomach.
+- **Never if they have had an allergic reaction to any penicillin:** the next one could kill.
+- It does no good for a common cold or other virus infections. Penicillin to inject has other amounts.
+
+_From Where There Is No Doctor (2025)._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 373 | children over 12 years: 250 to 500 mg 4 times a day for 10 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 373 | children from 6 to 12 years: 125 to 250 mg 4 times a day for 10 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 373 | children from 1 to 5 years old: 125 mg 4 times a day for 10 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 373 | children less than 1 year old: 62.5 mg 4 times a day for 10 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 373 | always take penicillin on an empty stomach | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | A person who has once had any allergic reaction to penicillin should never be given any kind of penicillin, ampicillin or amoxicillin again | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | the next time the reaction would likely be far worse and might kill him. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | It does no good for diarrhea, most urinary infections, backache, bruises, the common cold, chickenpox, or other virus infections | yes |
 
 ## Changed: the rehydration card's citation (amounts unchanged)
 

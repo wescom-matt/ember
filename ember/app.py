@@ -19,6 +19,7 @@ from ember import (
     alarm,
     auth,
     budget,
+    childdoses,
     config,
     credmem,
     doses,
@@ -464,7 +465,7 @@ def _start_turn(
 ) -> Any:
     settings: Settings = request.app.state.settings
     pics = records or []
-    if body.investigate and not (alarm.crisis(gist(content)) or _about_doses(request, conv_id, gist(content))):
+    if body.investigate and not (alarm.crisis(gist(content)) or _dose_text(request, conv_id, gist(content))):
         _require_room(request, conv_id, user["id"])
         _save_survival(request, conv_id, user["id"], body.survival)
         return start_invest(
@@ -489,8 +490,9 @@ def _start_turn(
         fresh = bool(card) and not fieldcare.told(conn, conv_id)
     if support:
         return _support_turn(settings, turn_of(conv_id, body, stored, model, card), fresh)
-    if not refused and _about_doses(request, conv_id, gist(stored)):
-        return _dose_turn(settings, turn_of(conv_id, body, stored, model, "", support=False))
+    amounts = "" if refused else _dose_text(request, conv_id, gist(stored))
+    if amounts:
+        return _card_alone(settings.db_path, turn_of(conv_id, body, stored, model, "", support=False), amounts)
     with connect(_db(request)) as conn:
         card = fieldcare.lead(conn, conv_id, gist(stored))
         seen = fieldcare.seen(conn, conv_id, gist(stored))
@@ -528,22 +530,18 @@ def turn_of(conv_id: int, body: MessageIn, stored: str, model: str, card: str, s
                 question=gist(stored), lead=card, support=support, lane=lanes.clean(body.lane))
 
 
-def _about_doses(request: Request, conv_id: int, question: str) -> bool:
-    """How much is too much, or a short follow-up to an answer about that."""
-    if doses.asked(question):
-        return True
+def _dose_text(request: Request, conv_id: int, question: str) -> str:
+    """Checked words only, whatever the model, for how much is too much or how much to give a child. "" for neither."""
     with connect(_db(request)) as conn:
-        return doses.goes_on(question, fieldcare.last_reply(conn, conv_id))
-
-
-def _dose_turn(settings: Settings, turn: Turn) -> Any:
-    """Checked words only, whatever the model: the library's numbers and the overdose card."""
-    alone = doses.alone(turn.question)
-    if alone is not None:
-        opening, title = alone
-        return _card_alone(settings.db_path, turn, opening + fieldcare.card_text(title, turn.question))
-    steps = fieldcare.card_text(alarm.OVERDOSE, turn.question)
-    return _card_alone(settings.db_path, turn, doses.answer(turn.question, steps))
+        before = fieldcare.last_reply(conn, conv_id)
+    if doses.asked(question) or doses.goes_on(question, before):
+        alone = doses.alone(question)
+        if alone is not None:
+            return alone[0] + fieldcare.card_text(alone[1], question)
+        return doses.answer(question, fieldcare.card_text(alarm.OVERDOSE, question))
+    if childdoses.asked(question) or childdoses.goes_on(question, before):
+        return childdoses.show(question, before)
+    return ""
 
 
 def _support_turn(settings: Settings, turn: Turn, fresh: bool) -> Any:

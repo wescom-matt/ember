@@ -301,6 +301,9 @@ def _every_card() -> tuple[Card, ...]:
             *carecards.FOOD, *shopcards.CARDS)
 
 
+_SMALL = frozenset(("taking out a tick",))  # gives way to any emergency in the same message
+
+
 def titled(title: str) -> Card | None:
     return next((card for card in _every_card() if card.title == title), None)
 
@@ -319,7 +322,10 @@ def find(question: str) -> Card | None:
     topic = alarm.heard(text)
     if topic in alarm.FIRST:
         return _right_poison(titled(str(topic)), text)
-    return _right_poison(_named(text) or (titled(topic) if topic else None), text)
+    card = _named(text)
+    if topic and (card is None or card.title in _SMALL):
+        card = titled(topic)
+    return _right_poison(card, text)
 
 
 def _right_poison(card: Card | None, text: str) -> Card | None:
@@ -426,7 +432,9 @@ _SUPPORT_NOTE = (
 
 def _dose_in_a_dark_talk(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
     """How much is too much, asked in a chat where suicide has come up: never answered with numbers."""
-    return risk.dose(alarm.flat(question)) and told(conn, conv_id)
+    from ember import childdoses
+
+    return (risk.dose(alarm.flat(question)) or childdoses.asked(question)) and told(conn, conv_id)
 
 
 def support(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:

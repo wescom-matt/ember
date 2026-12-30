@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.21.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.21.3** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -817,3 +817,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.21.0 | Asking how much is too much is answered now (`ember/doses.py`), reversing 0.20. A red warning says an AI wrote part of it and it could be very wrong. Then come the library's own numbers (the most in a day, where harm starts, the signs), the model's part under its own "not checked" bar, whatever the model's size, and the overdose steps, which show even if the model breaks. Every number has a quoted line in `docs/dose-sources.json`. Poisons and insulin get the steps only: no number and no model. Asking how to die or how to kill still gets the self-harm card and no numbers, and so does any dose question later in that chat. That card is rewritten for when no phone works: stay together, put the means out of reach, ask straight out, bring in another person. 988 is its last line. |
 | 0.21.1 | Emergencies typed in broken English or few words, such as "wife she bleed much no stop what do", bring up their card (`ember/plainwords.py`). It listens only when the older rules found no card. On wording it was never tuned for it got 47 of 68 right, against 19 before; about half of the misses still get the emergency button. Hot water falling on someone brings up burns, not a head injury, and "I cant breath" brings up trouble breathing, not CPR. |
 | 0.21.2 | No model writes any part of a dose answer now: tested with the real 4B, it gave a child an adult's limit. A dose answer is a warning, the library's numbers and the overdose steps. Questions about bleach and other poisons, antibiotics, and how many pills can poison a child now get this too, instead of going to the model. |
+| 0.21.3 | How much medicine to give a child is looked up, never written by a model (`ember/childdoses.py`): Tylenol and ibuprofen by weight, Benadryl, amoxicillin and penicillin by age, aspirin not under 12. Any other medicine gets no number. Every number has a quoted line in `docs/child-dose-sources.json`. Bleach in a septic tank, lye in soap and the like no longer get the swallowed-poison answer. A tick gets its own card, and a splinter or stinger no longer brings up severe bleeding. |
