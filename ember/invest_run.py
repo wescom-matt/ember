@@ -9,23 +9,25 @@ from __future__ import annotations
 import os
 import re
 import shlex
-import subprocess  # nosec B404
-import tempfile
 from pathlib import Path
 
-from ember import config
+from ember import config, endless, procrun
 from ember.credmem import scrub
+from ember.gate import GATE
 from ember.invest_classify import sudo_inner
 from ember.runner import RunResult, Secret, TargetSpec, run_local, run_ssh
 
 _USER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9._-]{0,31}$")
 
 
-def ssh_exec_line(command: str, via_sudo: bool) -> str:
+ROOT_EXTRA_SEC = 5  # root's own time limit comes first
+
+
+def ssh_exec_line(command: str, via_sudo: bool, timeout_sec: int = config.COMMAND_TIMEOUT_SEC) -> str:
     """The remote command string. A sudo password is not included."""
     if not via_sudo:
         return command
-    return "sudo -S -p '' -- bash -lc " + shlex.quote(command)
+    return "sudo -S -p '' -- " + shlex.join(procrun.as_root(timeout_sec, command))
 
 
 def _env() -> dict[str, str]:
@@ -48,27 +50,17 @@ def run_with_sudo(inner: str, password: str, timeout_sec: int) -> RunResult:
         return RunResult(None, "", "sudo needs a password typed in this chat")
     if len(password) > config.MAX_PASSWORD:
         return RunResult(None, "", "that password is too long")
-    fd, tmp = tempfile.mkstemp(prefix="ember-sudo-")
-    code: int | None = None
-    err = ""
-    try:
-        with os.fdopen(fd, "w+b") as out:
-            try:
-                proc = subprocess.run(  # noqa: S603 # nosec B603
-                    ["/usr/bin/sudo", "-S", "-p", "", "--", "/bin/bash", "-lc", inner],
-                    input=(password + "\n").encode("utf-8"),
-                    stdout=out, stderr=subprocess.STDOUT, cwd=str(Path.home()),
-                    env=_env(), timeout=timeout_sec, check=False,
-                )
-                code = proc.returncode
-            except subprocess.TimeoutExpired:
-                code, err = None, f"timed out after {timeout_sec}s"
-            out.seek(0)
-            data = out.read(config.MAX_OUTPUT_STORE * 4)
-    finally:
-        os.unlink(tmp)
-    text = scrub(data.decode("utf-8", "replace"), [password])
-    return RunResult(code, text, err)
+    done = procrun.run(
+        ["/usr/bin/sudo", "-S", "-p", "", "--", *procrun.as_root(timeout_sec, inner)],
+        timeout_sec + ROOT_EXTRA_SEC, cwd=str(Path.home()), env=_env(), keep=config.MAX_OUTPUT_STORE * 4,
+        typed=(password + "\n").encode("utf-8"),
+    )
+    text, error = scrub(done.data.decode("utf-8", "replace"), [password]), done.error
+    if error == procrun.STOPPED:
+        error = f"{error}; a sudo command that is still running ends within {timeout_sec} s"
+    if done.code in procrun.TIMED_OUT and not error:
+        return RunResult(None, text, f"timed out after {timeout_sec}s")
+    return RunResult(done.code, text, error)
 
 
 def _local(command: str, via_sudo: bool, sudo_password: str, timeout_sec: int) -> RunResult:
@@ -90,7 +82,7 @@ def _remote(
             return RunResult(None, "", err)
         if not sudo_password:
             return RunResult(None, "", "sudo needs a password typed in this chat")
-        line = ssh_exec_line(inner, True)
+        line = ssh_exec_line(inner, True, timeout_sec)
         stdin = sudo_password + "\n"
     else:
         line = command
@@ -113,6 +105,8 @@ def perform(
 ) -> RunResult:
     """Run a command. The returned text has passwords and the private key removed."""
     secrets = [item for item in (ssh_password, sudo_password, private_key) if item]
+    timeout_sec = endless.limit_for(command, timeout_sec)
+    GATE.allow(config.OLLAMA_STREAM_WALL_TIMEOUT_SEC + timeout_sec)  # a slow install must not end the turn
     if target == "ssh":
         result = _remote(
             command, host, user, port, via_sudo, sudo_password, ssh_password, private_key,

@@ -59,6 +59,8 @@ BORDERLINE_NOMAD_SCORE = 0.72
 
 # Phase 2 command execution limits.
 COMMAND_TIMEOUT_SEC = 120
+SLOW_COMMAND_SEC = 900  # installs, builds and flashing: cut off halfway they do harm
+MAX_OUTPUT_READ = 50_000_000  # bytes; a command that prints more is ended
 SSH_CONNECT_TIMEOUT_SEC = 10
 MAX_COMMAND_CHARS = 2_000
 MAX_OUTPUT_STORE = 8_000

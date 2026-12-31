@@ -12,7 +12,7 @@ import shlex
 from dataclasses import dataclass, field
 from typing import Any
 
-from ember import config
+from ember import config, endless
 from ember.classifier_readonly import hidden_effect
 
 SAFE = "safe"
@@ -385,6 +385,13 @@ def _linux_segments(text: str) -> tuple[list[list[str]], list[str]]:
     return out, redirects
 
 
+def left_running(text: str) -> bool:
+    """Whether a part of it goes on in the background (a lone &). Takes text that _linux_segments could read."""
+    lexer = shlex.shlex(text.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    return any(set(tok) <= set(";&|()") and endless.background(tok) for tok in lexer if tok)
+
+
 def _classify_linux(text: str, home: str, risk: Risk) -> None:
     for marker in ("$(", "`", "<(", ">("):
         if marker in text:
@@ -398,6 +405,8 @@ def _classify_linux(text: str, home: str, risk: Risk) -> None:
     for target in redirects:
         if not target.isdigit() and _outside_home(target, home):
             risk.flag(f"writes outside home ({target})")
+    if left_running(text):
+        risk.flag(endless.BACKGROUND)
     for seg in segments:
         _linux_segment(seg, home, risk)
 
@@ -432,7 +441,7 @@ def _linux_segment(seg: list[str], home: str, risk: Risk) -> None:
     if cmd not in LINUX_KNOWN:
         risk.flag(f"unknown command '{cmd[:40]}'")
         return
-    reason = hidden_effect(cmd, args)
+    reason = hidden_effect(cmd, args) or endless.why(cmd, args)
     if reason:
         risk.flag(reason)
     _linux_args(cmd, args, home, risk)
@@ -551,6 +560,9 @@ def _windows_segment(seg: list[str], home: str, risk: Risk) -> None:
             for a in seg[1:]:
                 if not a.startswith(("-", "/")) and _win_outside_home(a, home):
                     risk.flag(f"writes outside home ({a[:80]})")
+        reason = endless.why_windows(cmd, args)
+        if reason:
+            risk.flag(reason)
         if cmd in ("python", "py") and args not in (["--version"], ["-v"]):
             risk.flag("runs a program")
         if cmd in ("esptool", "esptool.py", "arduino-cli", "pio") and _flash_args(args):

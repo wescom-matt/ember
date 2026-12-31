@@ -12,8 +12,8 @@ import re
 import shlex
 from dataclasses import dataclass
 
-from ember import config
-from ember.classifier import _linux_segments
+from ember import config, endless
+from ember.classifier import _linux_segments, left_running
 
 INSPECT = "inspect"
 NETWORK = "network"
@@ -217,10 +217,17 @@ def classify(command: str) -> Verdict:
         return Verdict(WRITE, "could not parse the command", hard_block="could not parse the command")
     if not segments:
         return Verdict(WRITE, "empty command", hard_block="empty command")
+    if left_running(text):
+        return Verdict(WRITE, endless.BACKGROUND, hard_block=f"do not use &: {endless.BACKGROUND}")
     category = INSPECT
     reason = ""
     via = False
     for segment in segments:
+        words = _words(segment)
+        words = words[1:] if words[:1] == ["sudo"] else words
+        never = endless.why(_base(words[0]), words[1:]) if words else ""
+        if never:
+            return Verdict(WRITE, never, hard_block=never)
         part, why = _one(segment)
         category = _worse(category, part)
         if why and not reason:

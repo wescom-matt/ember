@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import credmem
+from ember import credmem, procrun
 from ember.invest_classify import INSPECT, NETWORK, PRIVILEGED, WRITE, allowed, classify, sudo_inner
 from ember.invest_run import run_with_sudo, ssh_exec_line
 from ember.runner import RunResult
@@ -108,20 +108,11 @@ def test_classify_is_conservative() -> None:
 def test_sudo_password_is_stdin_not_argv(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, Any] = {}
 
-    def fake_run(args: list[str], **kwargs: Any) -> Any:
-        seen["args"] = list(args)
-        seen["input"] = kwargs.get("input")
-        assert kwargs.get("shell") is not True
-        out = kwargs.get("stdout")
-        if hasattr(out, "write"):
-            out.write(b"hostname\n")
+    def fake_run(args: list[str], _limit: float, **kwargs: Any) -> procrun.Done:
+        seen["args"], seen["input"] = list(args), kwargs["typed"]
+        return procrun.Done(0, b"hostname\n")
 
-        class Proc:
-            returncode = 0
-
-        return Proc()
-
-    monkeypatch.setattr("ember.invest_run.subprocess.run", fake_run)
+    monkeypatch.setattr("ember.invest_run.procrun.run", fake_run)
     result = run_with_sudo("cat /etc/hostname", SUDO_SECRET, 5)
     assert result.exit_code == 0
     assert SUDO_SECRET not in " ".join(seen["args"])

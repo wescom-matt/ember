@@ -11,8 +11,7 @@ from __future__ import annotations
 
 import base64
 import os
-import subprocess  # nosec B404
-import tempfile
+import shlex
 import time
 from dataclasses import dataclass
 from io import StringIO
@@ -21,10 +20,11 @@ from typing import Any
 
 import paramiko
 
-from ember import config
+from ember import config, procrun
+from ember.gate import current_cancel
 
 READ_CHUNK = 4096
-MAX_READ_LOOPS = 100_000
+REMOTE_EXTRA_SEC = 6  # the other computer ends it first; this is for one that does not
 
 
 @dataclass(frozen=True)
@@ -92,27 +92,17 @@ def run_local(command: str, timeout_sec: int, cwd: str | None = None) -> RunResu
         "LANG": os.environ.get("LANG", "C.UTF-8"),
         "TERM": "dumb",
     }
-    fd, tmp = tempfile.mkstemp(prefix="ember-run-")
-    try:
-        with os.fdopen(fd, "w+b") as out:
-            try:
-                proc = subprocess.run(  # noqa: S603 # nosec B603
-                    ["/bin/bash", "-lc", command], stdin=subprocess.DEVNULL, stdout=out,
-                    stderr=subprocess.STDOUT, cwd=work, env=env, timeout=timeout_sec, check=False,
-                )
-                code: int | None = proc.returncode
-                err = ""
-            except subprocess.TimeoutExpired:
-                code, err = None, f"timed out after {timeout_sec}s"
-            out.seek(0)
-            data = out.read(config.MAX_OUTPUT_STORE * 4)
-    finally:
-        os.unlink(tmp)
-    return RunResult(exit_code=code, output=data.decode("utf-8", "replace"), error=err)
+    done = procrun.run(["/bin/bash", "-lc", command], timeout_sec, cwd=work, env=env, keep=config.MAX_OUTPUT_STORE * 4)
+    return RunResult(exit_code=done.code, output=done.data.decode("utf-8", "replace"), error=done.error)
 
 
-def windows_wrap(command: str) -> str:
-    """PowerShell via -EncodedCommand so quoting cannot break out."""
+_WATCHDOG = ("$emberWatch=[PowerShell]::Create().AddScript({param($p,$s) Start-Sleep -Seconds $s; "
+             "taskkill.exe /PID $p /T /F}).AddArgument($PID).AddArgument(%d); [void]$emberWatch.BeginInvoke()\n")
+
+
+def windows_wrap(command: str, timeout_sec: int = 0) -> str:
+    """PowerShell via -EncodedCommand so quoting cannot break out. With a limit, it ends itself and its children."""
+    command = (_WATCHDOG % timeout_sec if timeout_sec else "") + command
     encoded = base64.b64encode(command.encode("utf-16-le")).decode("ascii")
     return f"powershell -NoProfile -NonInteractive -EncodedCommand {encoded}"
 
@@ -166,7 +156,10 @@ def run_ssh(
     if secret is None:
         return RunResult(None, "", "no credential set for this target")
     policy = _TofuPolicy(target.fingerprint)
-    remote = windows_wrap(command) if target.os == "windows" else command
+    if target.os == "windows":
+        remote = windows_wrap(command, timeout_sec)
+    else:  # a sudo line brings its own limit, because only root can end what root started
+        remote = command if stdin_text else procrun.keeper(f'"$SHELL" -c {shlex.quote(command)}', timeout_sec)
     client: paramiko.SSHClient | None = None
     try:
         client = _connect(target, secret, policy)
@@ -287,7 +280,7 @@ def _exec(client: paramiko.SSHClient, command: str, timeout_sec: int, stdin_text
         return RunResult(None, "", "SSH transport closed")
     chan = transport.open_session(timeout=config.SSH_CONNECT_TIMEOUT_SEC)
     chan.set_combine_stderr(True)
-    chan.settimeout(1.0)
+    chan.settimeout(0.2)
     # Running the user-approved command is the feature; gated by classifier + Confirm.
     chan.exec_command(command)  # nosec B601
     if stdin_text:
@@ -296,22 +289,35 @@ def _exec(client: paramiko.SSHClient, command: str, timeout_sec: int, stdin_text
             return RunResult(None, "", "refused to send a long stdin")
         chan.sendall(stdin_text.encode("utf-8"))
         chan.shutdown_write()
-    deadline = time.monotonic() + timeout_sec
-    buf = bytearray()
-    limit = config.MAX_OUTPUT_STORE * 4
-    for _ in range(MAX_READ_LOOPS):
-        if time.monotonic() > deadline:
-            chan.close()
-            return RunResult(None, buf.decode("utf-8", "replace"), f"timed out after {timeout_sec}s")
+    return _collect(chan, timeout_sec)
+
+
+def _collect(chan: paramiko.Channel, timeout_sec: int) -> RunResult:
+    """Read until the command ends. Closing the channel is what ends it on the other computer (procrun.keeper)."""
+    began, cancel = time.monotonic(), current_cancel()
+    buf, total, limit, why = bytearray(), 0, config.MAX_OUTPUT_STORE * 4, ""
+    while not why:  # ends REMOTE_EXTRA_SEC after the limit at the latest
+        if time.monotonic() - began > timeout_sec + REMOTE_EXTRA_SEC:
+            why = f"timed out after {timeout_sec}s"
+        elif cancel is not None and cancel.is_set():
+            why = procrun.STOPPED
+        elif total > config.MAX_OUTPUT_READ:
+            why = procrun.too_much()
+        if why:
+            break
         try:
             chunk = chan.recv(READ_CHUNK)
         except TimeoutError:
             chunk = b""
-        if chunk and len(buf) < limit:
-            buf.extend(chunk[: limit - len(buf)])
+        total += len(chunk)
+        buf += chunk[: max(0, limit - len(buf))]
         if not chunk and chan.exit_status_ready():
             break
         if not chunk:
             time.sleep(0.05)
-    code = chan.recv_exit_status() if chan.exit_status_ready() else None
-    return RunResult(code, buf.decode("utf-8", "replace"))
+    code = chan.recv_exit_status() if not why else None
+    if code in procrun.TIMED_OUT and time.monotonic() - began >= timeout_sec:
+        code, why = None, f"timed out after {timeout_sec}s"
+    if why:
+        chan.close()
+    return RunResult(code, buf.decode("utf-8", "replace"), why)
