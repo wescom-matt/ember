@@ -161,6 +161,42 @@ _PLAIN = frozenset({
 })
 
 
+# "Yes, seems faster now" says something and asks nothing. The library answered it with a page about the future.
+_REMARK = frozenset({
+    "seem", "seems", "seemed", "look", "looks", "looked",
+    "faster", "fast", "slower", "slow", "quick", "quicker", "better",
+    "great", "nice", "fine", "cool", "awesome", "perfect", "wow", "love", "like", "liked", "works", "worked", "working",
+    "now", "thanks", "thank", "yes", "yeah", "yep", "no", "nope", "ok", "okay", "sure", "right", "correct", "wrong",
+    "funny", "interesting", "neat", "sweet", "impressive", "agree", "agreed", "true", "exactly", "done", "ready",
+})
+_REMARK_TOO = frozenset({
+    "very", "really", "pretty", "more", "lot", "bit", "little", "still", "again", "already", "way", "that's",
+    "it's", "i",
+    "im", "i'm", "think", "guess", "me", "too", "even", "yet", "answer", "response", "reply", "job", "one", "ember",
+    "that", "this", "it", "getting", "got", "see", "know", "oh", "ah", "man", "please",
+})
+MAX_REMARK_WORDS = 12
+
+
+_MADE_UP = re.compile(
+    r"^(?:(?:please|now|ok|can you|could you) )*(?:write|make up|tell|compose|invent|create|give)(?: (?:me|us|my \w+))?"
+    r" (?:a|an|another|some|one)(?: [\w'-]+){0,3}? (?:play|poem|story|stories|song|joke|jokes|haiku|limerick|skit|tale"
+    r"|rhyme|riddle|riddles|ballad|fable|sonnet|lullaby)\b", re.IGNORECASE)
+
+
+def is_made_up(text: str) -> bool:
+    """A play about two cats needs no book: the library handed over somebody else's cat story, and it was copied."""
+    return bool(_MADE_UP.match(" ".join((text or "").split())))
+
+
+def is_remark(text: str) -> bool:
+    """A short comment with no question and no subject in it, so there is nothing to look up."""
+    said = re.findall(r"[a-z0-9']+", (text or "").lower().replace("\u2019", "'"))
+    if not said or len(said) > MAX_REMARK_WORDS or "?" in text:
+        return False
+    return any(w in _REMARK for w in said) and all(w in _REMARK or w in _REMARK_TOO or w in _PLAIN for w in said)
+
+
 def _subject(text: str) -> set[str]:
     words = re.findall(r"[a-z0-9][a-z0-9-]+", (text or "").partition(FILE_MARK)[0].lower())
     return {w.rstrip("s") for w in words if w not in _PLAIN}

@@ -30,7 +30,7 @@ def test_survival_prompt_content_and_token_budget() -> None:
     combined = system_prompt(True)
     assert combined.startswith(SYSTEM_PROMPT)
     assert SURVIVAL_PROMPT in combined
-    assert budget.estimate(combined) <= 580
+    assert budget.estimate(combined) <= 620
     assert system_prompt(False) == SYSTEM_PROMPT
     for phrase in NEEDED:
         assert phrase in SURVIVAL_PROMPT

@@ -1,0 +1,76 @@
+"""Notices when a model goes round in circles. Nothing else ends such a reply but the length limit, minutes later."""
+
+from __future__ import annotations
+
+import re
+
+STOPPED = "_(Ember stopped the answer here, because the model began repeating itself.)_"
+LOOK_EVERY = 200  # characters
+LOOK_BACK = 6_000
+MIN_UNIT = 25  # shorter sentences and lines come back in good answers too
+TIMES, TIMES_IN_CODE = 5, 14  # code repeats itself for good reasons
+MIN_CYCLE, MAX_CYCLE = 8, 800
+CYCLES, CYCLES_IN_CODE = 4, 14
+MIN_CYCLED = 300
+_UNITS = re.compile(r"(?<=[.!?:])\s+|\n+")
+_FENCE = re.compile(r"^\s*```", re.MULTILINE)
+_NOT_WORDS = re.compile(r"[\W_]+")
+
+
+def _in_code(text: str) -> bool:
+    return len(_FENCE.findall(text)) % 2 == 1
+
+
+def _same_line(text: str, start: int, times: int) -> int:
+    """Where the second copy of an often repeated sentence begins, or -1."""
+    seen: dict[str, list[int]] = {}
+    at = start
+    while at < len(text):
+        gap = _UNITS.search(text, at)
+        end = gap.start() if gap else len(text)
+        unit = _NOT_WORDS.sub(" ", text[at:end].lower()).strip()
+        if gap and len(unit) >= MIN_UNIT:  # the last one is still being written
+            places = seen.setdefault(unit, [])
+            places.append(at)
+            if len(places) >= times:
+                return places[1]
+        if not gap:
+            break
+        at = max(gap.end(), at + 1)
+    return -1
+
+
+def _same_run(text: str, start: int, cycles: int) -> int:
+    """Where the second round begins when the text ends in the same run of characters again and again, or -1."""
+    size = len(text) - start
+    for length in range(MIN_CYCLE, min(MAX_CYCLE, size // cycles) + 1):
+        need = max(cycles, -(-MIN_CYCLED // length))
+        if need * length > size or text[-length:] != text[-2 * length:-length]:
+            continue
+        run = text[-length:]
+        if len(set(run)) > 3 and text.endswith(run * need):  # a ruler or an empty table row is not a loop
+            return len(text) - (need - 1) * length
+    return -1
+
+
+def loops_at(text: str) -> int:
+    """How much of a text to keep when it has begun to repeat itself; -1 when it has not."""
+    start = max(0, len(text) - LOOK_BACK)
+    code = _in_code(text)
+    found = _same_run(text, start, CYCLES_IN_CODE if code else CYCLES)
+    return found if found >= 0 else _same_line(text, start, TIMES_IN_CODE if code else TIMES)
+
+
+class Watch:
+    """Feed it a reply as it is written. add() is the number of characters worth keeping once it loops, else -1."""
+
+    def __init__(self) -> None:
+        self._text = ""
+        self._looked = 0
+
+    def add(self, piece: str) -> int:
+        self._text += piece
+        if len(self._text) - self._looked < LOOK_EVERY:
+            return -1
+        self._looked = len(self._text)
+        return loops_at(self._text)

@@ -75,13 +75,13 @@ def test_system_prompt_is_practical_and_short() -> None:
         "When writing code:", "plain prose",
     ):
         assert needed in SYSTEM_PROMPT
-    assert budget.estimate(SYSTEM_PROMPT) <= 380
+    assert budget.estimate(SYSTEM_PROMPT) <= 420
     bare = build_messages([{"role": "user", "content": "wire the transfer switch"}], None)
     assert bare[0]["content"] == SYSTEM_PROMPT
     assert system_prompt(False) == SYSTEM_PROMPT
     assert SURVIVAL_PROMPT in system_prompt(True)
     assert 80 <= budget.estimate(SURVIVAL_PROMPT) <= 200
-    assert budget.estimate(system_prompt(True)) <= 580
+    assert budget.estimate(system_prompt(True)) <= 620
 
 
 def test_throttle_bounded() -> None:

@@ -1090,6 +1090,65 @@ _From MedlinePlus. If nobody can come: from MedlinePlus, Where There Is No Docto
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/007211.htm | Trouble breathing | yes |
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | People bitten by a tick should be watched closely for at least 30 days to see if a rash or symptoms develop. | yes |
 
+## ammunition for game
+
+**Hunting card: ammunition for game**
+
+1. **Deer, rifle:** .243, .25-06, .270, 7mm-08, .280, .308, .30-06 or 7mm Magnum, with a 100 to 150 grain hunting bullet. With .243 or smaller, use a premium bullet and place it with extra care.
+2. **Elk, rifle:** .270, 7mm Magnum, .308, .30-06 or .300 Magnum. Move up to a 180 grain bullet where the caliber has one.
+3. **Too small for deer and elk:** any .22 rimfire. Washington's hunting guide sets .24 caliber as the least for big game, which also rules out .223.
+4. **Shotgun on big game:** deer and bear, 20 to 10 gauge with slugs or #1 or larger buckshot. Elk, 10 or 12 gauge with slugs. Best under 100 yards.
+5. **Small game, rifle:** .22 Long Rifle for squirrels and rabbits. It works on animals up to coyote size.
+6. **Shotgun on birds and small game** (a bigger number is a smaller pellet):
+   - turkey: lead #4 to #6, full choke
+   - geese: lead #2 to #4, steel T to #3
+   - ducks, high: lead #2 to #4, steel BB to #2
+   - ducks, low: lead #4 to #6, steel #1 to #4
+   - squirrel: lead #4 to #6, steel #2 to #4
+   - rabbit: lead #4 to #7½, steel #2 to #5
+   - pheasant: lead #4 to #7½, steel #2 to #6
+   - grouse: lead #5 to #8, steel #3 to #6
+   - quail and dove: lead #7½ to #9, steel #6
+7. **Match the shell to the gun.** Fire only the cartridge named on the barrel: a .308 fits into a .270 chamber and can wreck the rifle and hurt you. No steel shot in an old barrel made for lead. No loose shot through a rifled barrel.
+8. **Aim:** wait until the animal stands side-on and shoot for the lungs. Do not shoot at one facing straight away. Then give it about 30 minutes before you follow the blood trail.
+
+_From hunting guides by Washington and Rhode Island, a whitetail guide, and Wikipedia. The law on calibers, shot and seasons differs by state._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 14 | cluded in the list that follows: .243 Winchester; Rem. .25-06; | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 14 | .270 Winchester; 7mm-08; .280 Remington; .308 Winchester; | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 14 | .30-06 Springfield; and the 7mm Remington Magnum. | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 17 | that are 100-150 grains but | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 17 | want to move up to the 180 | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 17 | 7mm mag, .308, 30-06, and .300 mag. | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 13 | difficult to trail. If a weapon such as the .243 Winchester or | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 13 | smaller is used, more care should be given to bullet placement. | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 12 | rimfire, though light in recoil is not an appropriate deer cartridge | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 16 | Big game, except cougar, must be hunted with a minimum of .24 caliber (6mm) | yes |
+| wikipedia_en_all_maxi_2026-02 | .223_Remington | Varmint Cartridges (.204 Ruger, .223 Rem., | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 16 | Deer, bear, and cougar may be hunted with 20 gauge to 10 gauge shotguns shooting | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 16 | slugs or #1 or larger buckshot. Other big game may be hunted with a 10 or 12 gauge | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 12 | good choices where a shot less than 100 yards is likely. | yes |
+| wikipedia_en_all_maxi_2026-02 | .22_Long_Rifle | variety of .22 caliber rimfire ammunition | yes |
+| wikipedia_en_all_maxi_2026-02 | .22_Long_Rifle | rimfires are mainly used to kill small game up to the size of coyotes | yes |
+| zimgit-post-disaster_-_wdfw01803_Hunting_Trapping__11_ | 11 | #4 shot or smaller (e.g., #6 shot is legal) to hunt turkey. | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Turkey BB to 6 2 to 3 Full | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Geese 2 to 4 T to 3 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Ducks, high 2 to 4 BB to 2 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Ducks, low 4 to 6 1 to 4 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Squirrel 4 to 6 2 to 4 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Rabbit 4 to 7 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Pheasant 4 to 7 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | Grouse Partridge 5 to 8 3 to 6 | yes |
+| wikipedia_en_all_maxi_2026-02 | Shotgun_cartridge | to 9 6 Improved Modified, Modified, Improved Cylinder 12-28 | yes |
+| zimgit-post-disaster_-_whitetail-deer-hunting_Hunting_Trapping__13_ | 24 | .308 Winchester cartridge will fit into the chamber of a .270 | yes |
+| wikipedia_en_all_maxi_2026-02 | Choke_(firearms) | Older shotgun barrels and chokes were designed for use with lead shot only. | yes |
+| zimgit-post-disaster_-_wdfw01807_Hunting_Trapping__12_ | 17 | Remember not to shoot shot out of a rifled barrel as it could damage the | yes |
+| zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_ | 21 | This is by far the best shot that you can have. | yes |
+| zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_ | 21 | The projectile will most likely go through both lungs | yes |
+| zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_ | 22 | blood trail to find your big game animal. Give the animal about 30 minutes after the shot to lie | yes |
+
 ## chemicals, fuel, fumes or unknown poison: if nobody can come
 
 **If nobody can come**

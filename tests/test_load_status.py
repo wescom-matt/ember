@@ -39,7 +39,7 @@ def test_wait_status_wording(monkeypatch: pytest.MonkeyPatch) -> None:
     _ps(monkeypatch)
     assert ollama.wait_status(URL, "m:latest", "Writing…") == "Loading m from disk into memory…"
     _ps(monkeypatch, {"name": "m:latest", "context_length": 4096})
-    assert ollama.wait_status(URL, "m", "Writing…") == "Model already loaded. Writing…"
+    assert ollama.wait_status(URL, "m", "Writing…") == "Writing…"
 
 
 def test_unreachable_ps_keeps_the_plain_status(monkeypatch: pytest.MonkeyPatch) -> None:

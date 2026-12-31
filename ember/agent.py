@@ -36,12 +36,14 @@ from ember import (
     ollama,
     patching,
     printer,
+    repeats,
     safety,
     survival,
     targets,
     taskstate,
     toolparse,
     tools,
+    typed,
 )
 from ember.budget import fit, plan
 from ember.chat import _event
@@ -104,6 +106,10 @@ class AgentCtx:
     survival: bool = False
     lead: str = ""  # the checked card this reply starts with
     card_seen: str = ""  # or the one it goes on from
+    machines: str = ""  # their names, for the tool descriptions
+    first_call: dict[str, Any] | None = None  # what the user already asked for in so many words
+    typed_run: bool = False
+    looped: bool = False
 
 
 MAX_FILE_CHARS = 64_000
@@ -124,17 +130,16 @@ PLAN_PROMPT = (
 )
 STATE_KEYS = (
     "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "live", "step_text_at",
-    "question", "commands_on", "offer_tools", "degenerate_retried", "vision",
+    "question", "commands_on", "offer_tools", "degenerate_retried", "vision", "machines", "typed_run",
 )
 MAX_DIFF_CHARS = 12_000
 
 
-def tool_prompt(spec: TargetSpec | None, names: dict[str, str]) -> str:
-    """Short tool guide. `names` maps role -> target name for the radio/build/printer hosts."""
+def tool_prompt(spec: TargetSpec | None, names: dict[str, str], sheet: str = "") -> str:
+    """Short tool guide. `names` maps role -> target name for the radio/build/printer hosts; sheet: machines.sheet."""
     where = "none"
     if spec is not None:
-        shell = "PowerShell" if spec.os == "windows" else "bash"
-        where = f"{spec.name} ({'this P1' if spec.kind == 'local' else spec.host}, {shell})"
+        where = spec.name
     hosts = ", ".join(f"{role}={names[role]}" for role in ("radio", "build", "printer") if names.get(role))
     missing = spec is None or not hosts
     ask = (
@@ -143,8 +148,11 @@ def tool_prompt(spec: TargetSpec | None, names: dict[str, str]) -> str:
         if missing else ""
     )
     return (
-        f"\n\nTools: run_command and write_file, with on=chat ({where}), on=radio or on=build. "
-        f"Hosts: {hosts or 'no radio/build host set'}.{ask}\n"
+        f"\n\nReal computers in this house that you can run commands on, by name:\n{sheet}\n"
+        f"A message that names one of them is about that computer. Work on {where} unless the user names another.\n"
+        f"Tools: run_command and write_file, with on set to the computer's name, or to radio or build. "
+        f"Radio and build: {hosts or 'not set'}.{ask}\n"
+        "To run a command, call run_command. A command typed in your answer does not run. "
         "One command at a time; read the result first. Check before changing: `command -v pio arduino-cli "
         "esptool.py chirpc`, ports `ls /dev/ttyUSB* /dev/ttyACM*`. Build: `pio run`, `arduino-cli compile`. "
         "Fixing: `journalctl -u NAME -n 100 --no-pager`, `systemctl status NAME`; to restart or install use "
@@ -203,6 +211,8 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.offer_tools = bool(data.get("offer_tools", True))
     ctx.degenerate_retried = bool(data.get("degenerate_retried"))
     ctx.vision = bool(data.get("vision"))
+    ctx.machines = str(data.get("machines") or "")[:400]
+    ctx.typed_run = bool(data.get("typed_run"))
 
 
 def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -217,7 +227,7 @@ class LocalSpec:
     name: str = "Ember (project notes)"
 
 
-def _record(ctx: AgentCtx, spec: TargetSpec | LocalSpec, act: dict[str, Any], risk: Risk, status: str) -> int:
+def record(ctx: AgentCtx, spec: TargetSpec | LocalSpec, act: dict[str, Any], risk: Risk, status: str) -> int:
     with connect(ctx.db_path) as conn:
         cur = conn.execute(
             "INSERT INTO actions(conversation_id, after_message_id, user_id, target_id, target_name, command, reason, "
@@ -274,10 +284,10 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         kind = str(row["kind"] or "command")
     if kind == "notes":
         return _save_notes(ctx, action_id, mode, json.loads(row["payload"] or "{}"))
-    spec, secret, err = _load_target(ctx, int(row["target_id"] or 0), kind)
+    spec, secret, err = load_target(ctx, int(row["target_id"] or 0), kind)
     if not allowed or spec is None:
         status, text = ("blocked", "Command running is turned off.") if not allowed else ("failed", err)
-        _finish(ctx, action_id, status, mode, None, text)
+        finish(ctx, action_id, status, mode, None, text)
         return {"id": action_id, "status": status, "exit_code": None, "output": text}, f"error: {text}"
     payload = json.loads(row["payload"] or "{}")
     started = time.monotonic()
@@ -296,7 +306,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
     with connect(ctx.db_path) as conn:
         if result.new_fingerprint and spec.id:
             targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
-    _finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated)
+    finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated)
     _note_done(ctx, action_id, status, result.exit_code)
     event = {"id": action_id, "status": status, "exit_code": result.exit_code, "output": stored,
              "duration_ms": duration_ms, "truncated": bool(truncated),
@@ -304,7 +314,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
     return event, for_model
 
 
-def _load_target(ctx: AgentCtx, target_id: int, kind: str) -> tuple[TargetSpec | None, Any, str]:
+def load_target(ctx: AgentCtx, target_id: int, kind: str) -> tuple[TargetSpec | None, Any, str]:
     if target_id <= 0 and kind != "printer":
         return hostpick.implicit_local(), None, ""
     with connect(ctx.db_path) as conn:
@@ -313,6 +323,10 @@ def _load_target(ctx: AgentCtx, target_id: int, kind: str) -> tuple[TargetSpec |
         except (ValueError, VaultError) as exc:
             return None, None, str(exc)
     return spec, secret, ""
+
+
+def hide_secrets(ctx: AgentCtx, text: str) -> str:
+    return redact(text, _held_secrets(ctx, None))
 
 
 def _held_secrets(ctx: AgentCtx, secret: Any) -> list[str]:
@@ -346,7 +360,7 @@ def _save_notes(ctx: AgentCtx, action_id: int, mode: str, payload: dict[str, Any
         status, code, text = "ran", 0, f"saved notes for {ctx.project}"
     except (ValueError, OSError) as exc:
         status, code, text = "failed", None, f"notes not saved: {str(exc)[:200]}"
-    _finish(ctx, action_id, status, mode, code, text)
+    finish(ctx, action_id, status, mode, code, text)
     return {"id": action_id, "status": status, "exit_code": code, "output": text}, text
 
 
@@ -401,7 +415,7 @@ def file_diff(spec: TargetSpec, secret: Any, path: str, content: str) -> str:
     return cap(text, MAX_DIFF_CHARS)
 
 
-def _finish(
+def finish(
     ctx: AgentCtx, action_id: int, status: str, mode: str, code: int | None, output: str,
     duration_ms: int | None = None, truncated: int = 0,
 ) -> None:
@@ -422,7 +436,7 @@ def _may_edit(ctx: AgentCtx) -> bool:
 def _model_step(ctx: AgentCtx, allow_tools: bool, calls: list[Any]) -> Iterator[bytes]:
     """One model call. If it gets stuck on a tool call, ask once more for a plain written answer."""
     offered = (
-        tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project), _may_edit(ctx))
+        tools.offered_tools(bool(ctx.hosts.get("printer")), bool(ctx.project), _may_edit(ctx), ctx.machines)
         if allow_tools and ctx.offer_tools else None
     )
     if not ctx.offer_tools and ctx.messages and ctx.messages[-1].get("tool_name") == "write_file":
@@ -483,6 +497,7 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
     text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…", ctx.messages)
     yield _event("status", text=text, busy=True)
     stream = _open_stream(ctx, offered)
+    watch, thoughts = repeats.Watch(), repeats.Watch()
     try:
         for kind, piece in stream:
             check_cancel()
@@ -498,11 +513,19 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
                     return True
                 step_text.append(piece)
                 ctx.text += piece
-                if not (offered and _is_call_text(step_text)):  # half a tool call is not for reading
-                    yield _event("token", t=piece)
+                if offered and _is_call_text(step_text):  # half a tool call is not for reading
+                    continue
+                yield _event("token", t=piece)
+                keep = watch.add(piece)
+                if keep >= 0:
+                    yield _drop_repeats(ctx, began, step_text, keep)
+                    break
             else:
                 ctx.thinking += piece
                 yield _event("think", t=piece)
+                if thoughts.add(piece) >= 0:
+                    ctx.looped = True
+                    break
     except SilentError:
         if not offered or "".join(step_text).strip():
             raise
@@ -512,7 +535,9 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
         if closer is not None:
             closer()
     if not calls and offered:  # a call written without being offered tools is not acted on
-        calls.extend(toolparse.calls_from_text("".join(step_text)))
+        calls.extend(toolparse.calls_from_text("".join(step_text)) or _typed_call(ctx, "".join(step_text)))
+    if ctx.looped and not calls:
+        yield from _say_looped(ctx)
     if calls:
         ctx.messages.append({"role": "assistant", "content": "".join(step_text), "tool_calls": calls[:1]})
     elif offered and _is_call_text(step_text):
@@ -521,6 +546,31 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
             return True
         yield _event("token", t="".join(step_text))  # held back above, but it was the answer
     return False
+
+
+def _typed_call(ctx: AgentCtx, text: str) -> list[dict[str, Any]]:
+    """The command a reply says it will run without calling the tool. Once in a turn, so it cannot go in circles."""
+    if ctx.typed_run or not (ctx.commands_on or followup.about_computers(ctx.question)):
+        return []
+    command = typed.promised(text)
+    ctx.typed_run = bool(command)
+    return [typed.call(command, "The model said it would run this.")] if command else []
+
+
+def _drop_repeats(ctx: AgentCtx, began: int, step_text: list[str], keep: int) -> bytes:
+    """Cut this call's text back to where the model began to go round in circles."""
+    step_text[:] = ["".join(step_text)[:keep].rstrip()]
+    ctx.text = ctx.text[:began] + step_text[0]
+    ctx.looped = True
+    return _event("rewrite", text=ctx.text)
+
+
+def _say_looped(ctx: AgentCtx) -> Iterator[bytes]:
+    ctx.looped = False
+    text = f"{chr(10) * 2 if ctx.text.strip() else ''}{repeats.STOPPED}"
+    ctx.text += text
+    LOG.warning("the model repeated itself in conversation %s", ctx.conversation_id)
+    yield _event("token", t=text)
 
 
 def _is_call_text(step_text: list[str]) -> bool:
@@ -636,7 +686,7 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})
         return [], False
     act["reason"] = str(args.get("reason") or "").strip()[:300]
-    action_id = _record(ctx, spec, act, risk, "pending")
+    action_id = record(ctx, spec, act, risk, "pending")
     card = {"id": action_id, "target": spec.name, "command": act["command"], "reason": act["reason"],
             "risk": risk.level, "risk_reasons": risk.reasons, "kind": act["kind"], "diff": act.get("diff", "")}
     if risk.level == RISKY:
@@ -669,7 +719,12 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
         for _round in range(MAX_PLAN_STEPS + 1):
             for _ in range(config.MAX_TOOL_STEPS + 1):
                 calls: list[Any] = []
-                yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
+                if ctx.first_call is None:
+                    yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
+                else:
+                    calls.append(ctx.first_call)
+                    ctx.messages.append({"role": "assistant", "content": "", "tool_calls": [ctx.first_call]})
+                    ctx.first_call = None
                 if not calls or ctx.step >= config.MAX_TOOL_STEPS:
                     break
                 if _call_is_degenerate(ctx, calls[0]):
@@ -711,7 +766,7 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
         yield _event("error", message=f"Stopped: {str(exc)[:200]}")
     finally:
         if not paused:
-            _save_final(ctx)
+            save_final(ctx)
 
 
 # ---------- small-step mode ----------
@@ -783,7 +838,7 @@ def _finish_step(ctx: AgentCtx) -> list[bytes]:
     return events
 
 
-def _save_final(ctx: AgentCtx) -> None:
+def save_final(ctx: AgentCtx) -> None:
     raw = ctx.text.strip() or "_(no reply)_"
     text = raw if raw == "_(no reply)_" else toolparse.saved_reply(raw)
     with connect(ctx.db_path) as conn:
@@ -818,7 +873,7 @@ def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "") -> Itera
         result, for_model = execute_action(ctx, action_id, "confirmed")
         yield _event("action", action={**card, **result, "mode": "confirmed"})
     else:
-        _finish(ctx, action_id, "cancelled", "none", None, "")
+        finish(ctx, action_id, "cancelled", "none", None, "")
         for_model = CANCELLED
         yield _event("action", action={**card, "status": "cancelled", "exit_code": None, "output": ""})
     ctx.messages.append({"role": "tool", "tool_name": tool_name, "content": for_model})
@@ -832,7 +887,7 @@ def _apply_edit(ctx: AgentCtx, action_id: int, command: str, target_id: int) -> 
     secrets = _held_secrets(ctx, None)
     if credmem.contains_secret(text, secrets):
         raise ValueError("that command contains a password; take it out")
-    spec, _secret, err = _load_target(ctx, target_id, "command")
+    spec, _secret, err = load_target(ctx, target_id, "command")
     if spec is None:
         raise ValueError(err or "target is missing")
     risk = classify(text, spec.os, target_home(spec))

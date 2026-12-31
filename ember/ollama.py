@@ -96,11 +96,7 @@ def window_for(base_url: str, model: str, chosen: int) -> int:
     named = budget.named_context(model)
     if named is not None:
         return named
-    cap = budget.p1_ctx_cap(model, size_bytes, params)
-    running = running_context(base_url, model)
-    if running is not None:
-        return max(budget.MIN_CTX, min(cap, running))
-    return budget.context_size(model, None, size_bytes, params)
+    return budget.context_size(model, None, size_bytes, params)  # never a size picked earlier for another chat
 
 
 def supports_vision(base_url: str, model: str) -> bool:
@@ -318,15 +314,13 @@ def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, 
     params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
     note = patience.reading_note(params, resolve_num_ctx(base_url, model), tokens)
     text = _load_status(base_url, model, doing)
-    return f"{text} {note} You can leave; the answer is saved." if note else text
+    return f"{text} {note}" if note else text
 
 
 def _load_status(base_url: str, model: str, doing: str) -> str:
     loaded = is_loaded(base_url, model)
-    if loaded is None:
+    if loaded is not False:
         return doing
-    if loaded:
-        return f"Model already loaded. {doing}"
     return f"Loading {model.removesuffix(':latest')} from disk into memory…"
 
 

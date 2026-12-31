@@ -5,7 +5,6 @@
   var MD = window.EmberMD;
   var RENDER_MS = 120;
   var MAX_STREAM_EVENTS = 200000;
-  var PEEK_CHARS = 420;
   var SEND_GAP_MS = 400;
   var TOAST_MS = 8000;
   var BUSY_POLL_MS = 800;
@@ -213,6 +212,7 @@
   async function loadKbs() {
     var d = await api("GET", "/api/kbs");
     state.kbs = d.kbs;
+    window.EmberWork.library(d.library_port);
     var sel = $("kb-select");
     sel.textContent = "";
     d.kbs.forEach(function (k) { var o = el("option", "", k.label); o.value = k.id; o.title = k.description; sel.appendChild(o); });
@@ -620,23 +620,20 @@
 
   /* The best passage at once, while the model is still reading: something to go on, and to check the answer against. */
   function peek(a) {
-    var top = a.sources[0];
-    if (!top || a.text || a.row.querySelector(".peek")) return;
-    var box = el("div", "peek"), text = String(top.text || ""), title = String(top.title || "");
-    if (title && text.indexOf(title) === 0) text = text.slice(title.length).replace(/^\s*\d*\s+/, "");
-    var cut = text.slice(0, PEEK_CHARS);
-    if (text.length > PEEK_CHARS) cut = cut.slice(0, Math.max(cut.lastIndexOf(". ") + 1, PEEK_CHARS / 2)) + " …";
-    box.appendChild(el("div", "muted small-text", "Closest match in the library. The answer follows."));
-    box.appendChild(el("div", "h", top.title));
-    box.appendChild(el("div", "x", cut));
-    box.appendChild(el("div", "muted small-text", "From " + top.source));
-    a.row.insertBefore(box, a.status);
+    var top = a.sources.filter(function (s) { return s.near; })[0];
+    var link = top && window.EmberWork.pageLink(top, top.title);
+    if (!link || a.text || a.row.querySelector(".peek")) return;
+    var line = el("div", "peek muted small-text", "Reading ");
+    line.appendChild(link);
+    a.row.insertBefore(line, a.status);
   }
 
   /* how: { lane, guess, raw }, as the question was sent. */
   function finishAssistant(a, text, thinking, sources, model, how) {
     stopThink(a);
     a.status.remove();
+    var reading = a.row.querySelector(".peek");
+    if (reading) reading.remove();  // the source list below the answer has the same link
     setThinking(a, thinking);
     a.body.innerHTML = MD.render(text, { highlight: true });
     window.EmberWork.answer(a.extra, text, sources, how);
@@ -688,6 +685,7 @@
   function handleEvent(a, ev) {
     if (ev.type === "status") setStatus(a, ev.text, ev.busy);
     else if (ev.type === "token") { a.text += ev.t; stopThink(a); setStatus(a, ""); phase("Writing"); }
+    else if (ev.type === "rewrite") { a.text = ev.text; }  // the model went round in circles; the repeats are gone
     else if (ev.type === "think") { a.think += ev.t; if (!a.thinkTimer) startThink(a); }
     else if (ev.type === "sources") { a.sources = ev.sources || []; peek(a); }
     else if (ev.type === "notice") notice(ev.text, a.extra);

@@ -16,9 +16,12 @@ from pydantic import BaseModel, Field
 from ember import (
     calc,
     config,
+    errands,
     fieldcare,
     followup,
     hostpick,
+    lookback,
+    machines,
     memory,
     offers,
     ollama,
@@ -130,8 +133,24 @@ def start_exec_turn(
         spec = _spec_for(conn, _vault(request), picked_id)
         facts = memory.prompt_text(conn, user_id)
         pills = hostpick.pill_choices(conn)
+        sheet, machine_names = machines.sheet(conn, picked_id), machines.names(conn)
+        to_check = [] if turn.lead or turn.small_steps else machines.to_check(
+            conn, turn.question, followup.earlier(conn, turn.conversation_id))
+        if machines.is_about_one(conn, turn.question):
+            kb = None  # books about the mint plant only get in the way
+    host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
     if not allowed:
         return _fallback(turn, kb, request, "Command running is off (admin switch or your account). Answering only.")
+    ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
+                   after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
+                   data_dir=str(settings.data_dir), host_pin=used, question=turn.question,
+                   commands_on=commands_on, vision=turn.vision, machines=machine_names)
+    if to_check:
+        return errands.check_machines(ctx, host, to_check)
+    ask = None if turn.lead or turn.small_steps else lookback.wanted(turn.question)
+    if ask is not None and (ask.this_chat or not _names_machine(settings.db_path, turn.question)):
+        ctx.offer_tools = False
+        return _exec_stream(ctx, None, turn, "", host, facts, ask)
     try:
         caps = ollama.model_capabilities(settings.ollama_url, turn.model)
     except RuntimeError:
@@ -141,16 +160,21 @@ def start_exec_turn(
         return _fallback(turn, kb, request, why)
     llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
     use_tools = _use_tools(settings.db_path, turn, commands_on, llama_forced)
-    ctx = AgentCtx(settings.db_path, settings.ollama_url, _vault(request), user_id, turn.conversation_id,
-                   after_id, turn.model, turn.think, spec.id if spec else 0, hosts=hosts, project=turn.project,
-                   data_dir=str(settings.data_dir), host_pin=used, question=turn.question,
-                   commands_on=commands_on, offer_tools=use_tools, vision=turn.vision)
+    ctx.offer_tools = use_tools
     prompt = ""
     if use_tools:
-        prompt = tool_prompt(spec, names) + projects.prompt_text(settings.data_dir, turn.project)
+        prompt = tool_prompt(spec, names, sheet) + projects.prompt_text(settings.data_dir, turn.project)
         prompt = f"{prompt}\n{followup.OPTIONAL_TOOLS_NOTE}"
-    host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
+        if not turn.small_steps:
+            errands.run_that(ctx)
+        if ctx.first_call is not None:
+            kb = None
     return _exec_stream(ctx, kb, turn, prompt, host, facts)
+
+
+def _names_machine(db_path: Any, question: str) -> bool:
+    with connect(db_path) as conn:
+        return bool(machines.named(conn, question))
 
 
 def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool) -> bool:
@@ -192,7 +216,7 @@ def _target_name(conn: sqlite3.Connection, target_id: int) -> str:
 
 def _exec_stream(
     ctx: AgentCtx, kb: KnowledgeBase | None, turn: Turn, prompt: str, host: dict[str, Any] | None = None,
-    facts: str = "",
+    facts: str = "", ask: lookback.Ask | None = None,
 ) -> Iterator[bytes]:
     if host is not None:
         yield _event("host", **host)
@@ -205,6 +229,10 @@ def _exec_stream(
         yield _event("status", text=f"Searching {kb.label}…")
     hits, context, kb_error = _retrieve(kb, query, turn.lane)
     context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
+    if ask is not None:
+        yield _event("status", text="Reading my own records…")
+        box, context = errands.look_back(ctx, ask)
+        yield box
     if kb_error:
         yield _event("notice", text=kb_error)
     if kb is not None:
@@ -212,25 +240,7 @@ def _exec_stream(
     ctx.sources = hits
     system = system_prompt(turn.survival, bool(prompt) or on_the_bench(ctx.db_path, turn)) + prompt
     if turn.small_steps:
-        with connect(ctx.db_path) as conn:
-            state = taskstate.load(conn, ctx.conversation_id)
-        anchor = followup.anchor_line(
-            turn.question, str(state.get("open_question") or ""), str(state.get("goal") or ""),
-        )
-        system = pin_system(system, facts)
-        window = ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
-        room = plan(ctx.model, window).chars("system")
-        ctx.base_system = fit(system, room)
-        ctx.live = fit("\n\n".join(p for p in (taskstate.render(state), anchor) if p), room // 2)
-        with connect(ctx.db_path) as conn:
-            found, names = records.for_turn(conn, ctx.conversation_id, turn.question, "",
-                                            scale(records.LOOKUP_CHARS, window))
-            ctx.live = "\n\n".join(p for p in (offers.note(conn, ctx.conversation_id), ctx.live) if p)
-        if names:
-            ctx.live = "\n\n".join(p for p in (found, ctx.live) if p)
-            yield _event("notice", text=f"Checked records: {', '.join(names[:8])}")
-        yield from begin_small_steps(ctx, turn.question)
-        ctx.messages = attach_and_strip(ctx.db_path, turn, ctx.messages)
+        yield from _small_steps(ctx, turn, system, facts)
     else:
         if turn.project:
             yield _event("status", text=f"Loading {turn.project} notes and code…")
@@ -245,6 +255,29 @@ def _exec_stream(
         ctx.messages = attach_and_strip(ctx.db_path, turn, prep.messages)
     yield _event("status", text="Working…")
     yield from run_agent(ctx)
+
+
+def _small_steps(ctx: AgentCtx, turn: Turn, system: str, facts: str) -> Iterator[bytes]:
+    """Set up a turn that works through a task in tiny steps."""
+    with connect(ctx.db_path) as conn:
+        state = taskstate.load(conn, ctx.conversation_id)
+    anchor = followup.anchor_line(
+        turn.question, str(state.get("open_question") or ""), str(state.get("goal") or ""),
+    )
+    system = pin_system(system, facts)
+    window = ollama.resolve_num_ctx(ctx.ollama_url, ctx.model)
+    room = plan(ctx.model, window).chars("system")
+    ctx.base_system = fit(system, room)
+    ctx.live = fit("\n\n".join(p for p in (taskstate.render(state), anchor) if p), room // 2)
+    with connect(ctx.db_path) as conn:
+        found, names = records.for_turn(conn, ctx.conversation_id, turn.question, "",
+                                        scale(records.LOOKUP_CHARS, window))
+        ctx.live = "\n\n".join(p for p in (offers.note(conn, ctx.conversation_id), ctx.live) if p)
+    if names:
+        ctx.live = "\n\n".join(p for p in (found, ctx.live) if p)
+        yield _event("notice", text=f"Checked records: {', '.join(names[:8])}")
+    yield from begin_small_steps(ctx, turn.question)
+    ctx.messages = attach_and_strip(ctx.db_path, turn, ctx.messages)
 
 
 def _claim_action(conn: sqlite3.Connection, action_id: int, user_id: int) -> sqlite3.Row:

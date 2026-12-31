@@ -4,12 +4,13 @@
   "use strict";
   var POLL_MS = 15000;
   var $ = function (id) { return document.getElementById(id); };
-  var phase = "", serverUp = true, ollamaUp = true, loaded = [];
+  var phase = "", loading = false, serverUp = true, ollamaUp = true, loaded = [];
   var phone = window.matchMedia("(max-width: 760px)");
 
   function render() {
     var pill = $("state-pill");
-    var text = !serverUp || (!ollamaUp && !phase) ? "Offline" : phase || "Ready";
+    var now = phase || (loading ? "Loading model" : "");
+    var text = !serverUp || (!ollamaUp && !now) ? "Offline" : now || "Ready";
     pill.textContent = text;
     pill.dataset.state = text === "Ready" ? "ready" : text === "Offline" ? "offline" : "busy";
     pill.title = !serverUp ? "Can't reach Ember" : !ollamaUp ? "Ollama isn't answering" : text;
@@ -87,6 +88,7 @@
   check();
   window.EmberSmall = {
     phase: setPhase, check: check, ollamaUp: function () { return ollamaUp; },
+    busy: function (on) { loading = on; render(); },  // a model is being loaded, with no question asked
     has: function (model) { return loaded.indexOf(model) >= 0; },
   };
 })();

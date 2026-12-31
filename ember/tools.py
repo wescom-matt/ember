@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import copy
 import sqlite3
 from typing import Any
 
@@ -18,7 +19,7 @@ from ember.db import get_setting, set_setting
 EXEC_KEY = "exec_enabled"
 
 ON_HOST = {"type": "string",
-           "description": "Which computer: chat (active host), local, a saved name such as Mint, radio, or build"}
+           "description": "Which computer, by its name; or radio, or build"}
 
 RUN_COMMAND_TOOL: dict[str, Any] = {
     "type": "function",
@@ -108,9 +109,15 @@ PRINTER_TOOL: dict[str, Any] = {
 }
 
 
-def offered_tools(has_printer: bool, has_project: bool = False, can_edit: bool = True) -> list[dict[str, Any]]:
-    """Few, small schemas: the default model has a 4k-token context."""
+def offered_tools(
+    has_printer: bool, has_project: bool = False, can_edit: bool = True, machines: str = "",
+) -> list[dict[str, Any]]:
+    """Few, small schemas: the default model has a 4k-token context. machines: the names to choose from."""
     out = [RUN_COMMAND_TOOL, *([EDIT_FILE_TOOL] if can_edit else []), WRITE_FILE_TOOL]
+    if machines:
+        out = copy.deepcopy(out)
+        for tool in out:
+            tool["function"]["parameters"]["properties"]["on"]["description"] = f"Which computer: {machines}"
     if has_project:
         out.append(UPDATE_NOTES_TOOL)
     if has_printer:

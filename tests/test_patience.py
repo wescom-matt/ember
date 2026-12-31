@@ -174,9 +174,9 @@ def test_the_wait_is_announced_with_a_time(turn: Any, monkeypatch: pytest.Monkey
     set_window(32_768)
     long = [{"role": "user", "content": "word " * 14_000}]
     text = ollama.wait_status("http://127.0.0.1:1", "big:26b", "Writing…", long)
-    assert text.startswith("Loading big:26b from disk into memory… Reading about 20,000 tokens, roughly ")
-    assert text.endswith("You can leave; the answer is saved.")
-    assert "Reading" not in ollama.wait_status("http://127.0.0.1:1", "big:26b", "Writing…", long[:0])
+    assert text.startswith("Loading big:26b from disk into memory… First words in about ")
+    assert text.endswith(" min.")
+    assert "First words" not in ollama.wait_status("http://127.0.0.1:1", "big:26b", "Writing…", long[:0])
 
 
 def test_connections_ignore_a_proxy_setting(quiet: Any, monkeypatch: pytest.MonkeyPatch) -> None:

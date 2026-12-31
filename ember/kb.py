@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -25,6 +26,7 @@ from ember.radio_kb import RadioKB
 NOMAD_COLLECTION = "nomad_knowledge_base"
 NOMAD_EMBED_MODEL = "nomic-embed-text:v1.5"
 NOMAD_QUERY_PREFIX = "search_query: "
+UPLOAD_LINK = "/api/library/file/"
 NOMAD_VECTOR_SIZE = 768
 KB_TIMEOUT_SEC = 45
 MAX_QUERY_CHARS = 500
@@ -107,6 +109,9 @@ class NomadKB:
         clean = " ".join(query.split())[:MAX_QUERY_CHARS]
         if not clean:
             return []
+        recipe = self._library.recipe(clean) if self._library is not None else []
+        if recipe:  # the very dish that was asked for: other dishes only slow the answer down and mix into it
+            return [{**recipe[0], "rank": 1, "near": True}]
         k = max(1, min(int(top_k), MAX_TOP_K))
         vector = self._embed(clean)
         found = self._nearest(vector, _fetch_limit(k), [])
@@ -119,7 +124,31 @@ class NomadKB:
             direct = [h for h in self._library.direct(clean) if lanes.book_allowed(lane, _book(h))]
             paths = {h["path"] for h in direct}  # first, so a small window holds the right article
             hits = direct + [h for h in hits if h.get("path") not in paths]
-        return [{key: v for key, v in h.items() if key not in ("lift", "file")} for h in _dedupe(hits, k)]
+        best = [{**h, "path": _page(h)} for h in _dedupe(hits, k)]
+        _mark_near(clean, best)
+        return [{key: v for key, v in h.items() if key not in ("lift", "file")} for h in best]
+
+
+def _page(item: dict[str, Any]) -> str:
+    """Where a source opens: the library server for a page, Ember itself for an uploaded PDF."""
+    path, book = str(item.get("path") or ""), str(item.get("file") or "")
+    if not path and book.lower().endswith(".pdf"):
+        return UPLOAD_LINK + urllib.parse.quote(book)
+    if not path or path.startswith("/content/") or not book.endswith(".zim"):
+        return path
+    return f"/content/{urllib.parse.quote(book.removesuffix('.zim'))}/{urllib.parse.quote(path)}"
+
+
+def _mark_near(query: str, hits: list[dict[str, Any]]) -> None:
+    """Mark the first page whose title is about the question. Only that one is shown ahead of the answer, or none."""
+    words = _content_words(query)
+    for item in hits:
+        title = str(item["title"]).casefold()
+        shared = sum(1 for w in words if (w[:-1] if len(w) > 4 and w.endswith("s") else w) in title)
+        opens = str(item["path"]).startswith(("/content/", UPLOAD_LINK))
+        if opens and shared and (shared >= 2 or shared * 2 >= len(words)):
+            item["near"] = True
+            return
 
 
 def _book(item: dict[str, Any]) -> str:

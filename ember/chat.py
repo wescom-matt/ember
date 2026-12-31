@@ -17,9 +17,12 @@ from ember import (
     figures,
     followup,
     images,
+    lanes,
     offers,
     ollama,
+    repeats,
     safety,
+    smalltalk,
     survival,
     taskstate,
     toolparse,
@@ -96,6 +99,12 @@ def on_the_bench(db_path: Any, turn: Turn) -> bool:
 
 
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
+    if followup.is_remark(turn.question) and not followup.is_short_followup(turn.question):
+        return None
+    if followup.is_made_up(turn.question) and not turn.lane:
+        return None
+    if smalltalk.opens_only(turn.question) and not (turn.lane or lanes.guess(turn.question)):
+        return None  # "howdy Zeke"
     if not followup.is_short_followup(turn.question) and not followup.is_greeting(turn.question):
         with connect(db_path) as conn:
             earlier = followup.earlier(conn, turn.conversation_id)
@@ -255,6 +264,7 @@ def _stream_reply(
     ollama_url: str, turn: Turn, messages: list[dict[str, Any]], reply: list[str], thinking: list[str]
 ) -> Iterator[bytes]:
     sizes = [0, 0]
+    began, watches = len("".join(reply)), (repeats.Watch(), repeats.Watch())
     text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…", messages)
     yield _event("status", text=text, busy=True)
     stream = stream_chat(ollama_url, turn.model, messages, turn.think)
@@ -268,10 +278,24 @@ def _stream_reply(
             sizes[idx] += len(piece)
             (reply if idx == 0 else thinking).append(piece)
             yield _event("token" if idx == 0 else "think", t=piece)
+            keep = watches[idx].add(piece)
+            if keep >= 0:
+                yield from _end_loop(turn, reply, began + keep if idx == 0 else -1)
+                break
     finally:
         closer = getattr(stream, "close", None)
         if closer is not None:
             closer()
+
+
+def _end_loop(turn: Turn, reply: list[str], keep: int) -> Iterator[bytes]:
+    """The model goes round in circles: drop the repeats and say so. keep < 0: it was still thinking."""
+    LOG.warning("the model repeated itself in conversation %s", turn.conversation_id)
+    if keep >= 0:
+        reply[:] = ["".join(reply)[:keep].rstrip()]
+        yield _event("rewrite", text=reply[0])
+    reply.append(f"{chr(10) * 2 if ''.join(reply).strip() else ''}{repeats.STOPPED}")
+    yield _event("token", t=reply[-1])
 
 
 def _chunk_ref(c: dict[str, Any]) -> dict[str, Any]:

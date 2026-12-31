@@ -182,6 +182,10 @@ def loading_model() -> Iterator[None]:
         _LOADING.clear()
 
 
+def model_loading() -> bool:
+    return _LOADING.is_set()
+
+
 def slot_busy() -> bool:
     """Whether a model is being used right now."""
     return _SLOT.locked()

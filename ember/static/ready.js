@@ -23,8 +23,9 @@
   /* The line comes first and the work after it, so nobody looks at an empty page. */
   function greet(asked) {
     if (!asked.model) return;
-    if (small().has(asked.model)) { say(iam(asked) + "Ready."); return; }
-    var began = Date.now(), text = iam(asked) + "Loading… you can type now.";
+    // The list can be old, or name this model at another size, so only a finished load says "Ready."
+    var text = iam(asked) + (small().has(asked.model) ? "One moment…" : "Loading… you can type now.");
+    var began = Date.now();
     say(text);
     clock = setInterval(function () {
       var sec = Math.round((Date.now() - began) / 1000);
@@ -36,9 +37,11 @@
     var asked = wanted(), done;
     if (!asked.model || running) return;  // the one that is running looks again when it is done
     running = true;
+    small().busy(true);
     try { done = await ui().api("POST", "/api/models/load", asked); }
     catch (e) { console.warn(e); done = { state: "failed" }; }
     running = false;
+    small().busy(false);
     small().check();
     if ($("ready-note").classList.contains("hidden")) return;  // a question was sent, or another chat opened
     if (!same(asked, wanted())) { load(); return; }
@@ -50,7 +53,8 @@
   function picked() {
     clearTimeout(timer);
     greet(wanted());
-    timer = setTimeout(load, PAUSE_MS);
+    small().busy(true);  // the corner must not say Ready in the pause before the load
+    timer = setTimeout(function () { if (!running) small().busy(false); load(); }, PAUSE_MS);
   }
 
   /* Ember was opened, a new chat was started, or only a hello was said. */
@@ -65,5 +69,5 @@
 
   $("model-select").addEventListener("change", picked);
   $("ctx-select").addEventListener("change", picked);
-  window.EmberReady = { warm: warm, clear: function () { cleared++; clearTimeout(timer); say(""); } };
+  window.EmberReady = { warm: warm, clear: function () { cleared++; clearTimeout(timer); if (!running) small().busy(false); say(""); } };
 })();

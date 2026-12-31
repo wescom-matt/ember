@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from ember import card, config, ollama
@@ -19,13 +20,16 @@ def load(base_url: str, model: str, chosen_ctx: int) -> dict[str, Any]:
     window = ollama.window_for(base_url, model, chosen_ctx)  # another size would make Ollama load it a second time
     options = {"num_ctx": window, **ollama.card_options(base_url, model, window)}
     body = {"model": model, "stream": False, "keep_alive": config.OLLAMA_KEEP_ALIVE, "options": options}
+    began = time.monotonic()
     try:
         with ollama_slot(), loading_model():
             done = _load(base_url, body)
     except (RuntimeError, ValueError) as exc:
         LOG.warning("could not load %s: %s", model, exc)
         return {"state": "failed"}
-    return {"state": "failed" if done.get("error") else "ready", "ctx": window}
+    state = "failed" if done.get("error") else "ready"
+    LOG.info("model %s window %d: %s after %.1f s", model, window, state, time.monotonic() - began)
+    return {"state": state, "ctx": window}
 
 
 def _load(base_url: str, body: dict[str, Any]) -> dict[str, Any]:

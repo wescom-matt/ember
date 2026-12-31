@@ -45,7 +45,7 @@ _CARD_LANES: dict[str, tuple[str, ...]] = {
     "dislocated shoulder": ("health",), "cleaning a fresh wound": ("health",),
     "making water safe": ("food", "health", "shelter"),
     "canning tomatoes": ("food",), "canning green beans": ("food",), "canning peaches": ("food",),
-    "canning safely": ("food",),
+    "canning safely": ("food",), "ammunition for game": ("food",),
     "taking out a tick": ("health",), "storing dry and canned food": ("food",),
     "keeping vegetables and fruit over winter": ("food",),
     "water pump on the Nissan 3.5 V6 (VQ35DE)": ("repair",),
@@ -57,8 +57,9 @@ _CARD_LANES: dict[str, tuple[str, ...]] = {
 PICKED, GUESSED = 0.03, 0.02
 
 _GUESS: dict[str, str] = {
-    "food": r"\b(water|cook\w*|food|canning|preserv\w*|garden\w*|plant\w*|seeds?|hunt\w*|fish\w*|forag\w*|recipe"
-            r"|bread|meat|vegetables?|ferment\w*|dehydrat\w*)\b",
+    "food": r"\b(water|cook\w*|food|canning|preserv\w*|garden\w*|plant\w*|seeds?|hunt\w*|deer|elk|venison"
+            r"|ammo|fish\w*|forag\w*"
+            r"|recipe|bread|meat|vegetables?|ferment\w*|dehydrat\w*)\b",
     "health": r"\b(pain|fever|medic\w*|dose|doctor|hurt|sick|infect\w*|wound|cut|burn\w*|broken (arm|leg|bone)"
               r"|tooth|cough|diarrh\w*|vomit\w*|rash|pregnan\w*|bleed\w*|first aid)\b",
     "shelter": r"\b(shelter|tent|roof|insulat\w*|heat(ing)?|stove|firewood|fire|solar|battery|batteries|generator"

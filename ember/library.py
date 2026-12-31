@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ember import card, packs, wikipedia
+from ember import card, packs, recipes, wikipedia
 from ember.gate import ollama_slot
 from ember.httpjson import call_json
 from ember.kiwix import Kiwix, overlap, words
@@ -71,6 +71,10 @@ class Library:
     def direct(self, question: str) -> list[dict[str, Any]]:
         """The Wikipedia article a general-knowledge question is about, found by title."""
         return wikipedia.lookup(self._kiwix, question)
+
+    def recipe(self, question: str) -> list[dict[str, Any]]:
+        """The recipe a question asks for by name."""
+        return recipes.lookup(self._kiwix, question)
 
     def search(self, question: str, vector: list[float]) -> list[dict[str, Any]]:
         """Scored passages from outside the index. A part that does not answer is left out, never fatal."""

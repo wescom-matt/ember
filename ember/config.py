@@ -145,6 +145,7 @@ class Settings:
     secure_cookies: bool
     secret_key_file: Path
     kiwix_url: str = ""  # empty: only the Qdrant index is searched
+    uploads_dir: Path = Path("/opt/project-nomad/storage/kb_uploads")  # the PDFs in the index
 
     @property
     def db_path(self) -> Path:

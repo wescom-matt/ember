@@ -401,9 +401,9 @@ body:has(#sos-bar:not(.hidden)) .toast { top: auto; bottom: 12px; }  /* a passin
 .sos-gentle { font-size: 17px; line-height: 1.55; margin-top: 14px; }
 .sos-save { margin: 14px 0 0; }
 .sos-save a { color: inherit; }
-.peek { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 6px 0 12px; }
-.peek .h { font-weight: 650; }
-.peek .x { white-space: pre-line; color: var(--soft); }
+.peek { margin: 6px 0; }
+.page-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.page-link:hover { color: var(--accent2); }
 .sos-count { font-size: 20px; margin: 0 0 8px; }
 .sos-step { font-size: 18px; line-height: 1.55; }
 .sos-alone { font-size: 17px; }

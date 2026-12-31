@@ -70,11 +70,11 @@ def hidden_limit(params: float | None, window: int, tokens: int) -> int:
 
 
 def reading_note(params: float | None, window: int, tokens: int) -> str:
-    """'about 21,000 tokens, roughly 9 min', or '' when it is quick or unknown."""
+    """How long the first word will take, or '' when it is quick or unknown."""
     rate = read_rate(params, window)
     if not rate or tokens < 60 * rate:
         return ""
-    return f"Reading about {round(tokens, -2):,} tokens, roughly {max(1, round(tokens / rate / 60))} min."
+    return f"First words in about {max(1, round(tokens / rate / 60))} min."
 
 
 @dataclass

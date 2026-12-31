@@ -21,7 +21,8 @@ MINT = "can you reach the mint machine?"
 
 @pytest.mark.parametrize("said", [
     "Hi. How are you?", "hello?", "ready for work?", "ready work work?", "Good morning Ember", "hello how you",
-    "hey there, how's it going?", "You there?", "are you working", "ready?",
+    "hey there, how's it going?", "You there?", "are you working", "ready?", "Howdy partner", "howdy y'all",
+    "hey dude what's up", "Morning", "hello world", "top of the morning to ya",
 ])
 def test_a_hello_is_small_talk(said: str) -> None:
     assert smalltalk.answer(said, MODEL) == smalltalk.READY
@@ -36,6 +37,8 @@ def test_other_small_talk() -> None:
 @pytest.mark.parametrize("said", [
     "hi, my son is burned", "help", "can you help me", "ready", "ready to start", "why not?", "yes", "goodbye",
     "good night", "thanks but he is still bleeding", "hi i want to die", "are you ready to help me stop the bleeding",
+    "morning sickness", "man down", "hey man down", "hello help", "evening primrose",
+    "good answer but what about bleach",
     "how you make bread", "hey is this mushroom safe", "I have a question about bleach", "is anyone there", "",
 ])
 def test_a_real_message_is_not(said: str) -> None:

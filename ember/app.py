@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
+import urllib.parse
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -42,7 +44,7 @@ from ember.config import Settings
 from ember.db import audit, connect, init_db, now
 from ember.deps import COOKIE, Admin, User, _check_kb, _check_model, _db, _own_conversation, set_session_cookie
 from ember.emergency import register_emergency_routes
-from ember.gate import GATE
+from ember.gate import GATE, model_loading
 from ember.invest_db import load_flags, set_warned
 from ember.investigate import start_invest
 from ember.kb import KnowledgeBase, build_registry, describe
@@ -233,13 +235,30 @@ def load_model(body: LoadIn, user: User, request: Request) -> dict[str, Any]:
 
 @CHAT.get("/api/status")
 def status(user: User, request: Request) -> dict[str, Any]:
+    if model_loading():  # Ollama gives no list until the load is done; that is not "offline"
+        return {"ollama": True, "loaded": []}
     loaded = ollama.loaded_models(request.app.state.settings.ollama_url)
     return {"ollama": loaded is not None, "loaded": loaded or []}
 
 
 @CHAT.get("/api/kbs")
 def kbs(user: User, request: Request) -> dict[str, Any]:
-    return {"kbs": describe(request.app.state.kbs), "default": "nomad"}
+    port = urllib.parse.urlsplit(request.app.state.settings.kiwix_url).port or 0  # where the page opens a source
+    return {"kbs": describe(request.app.state.kbs), "default": "nomad", "library_port": port}
+
+
+@CHAT.get("/api/library/file/{name}")
+def library_file(name: str, user: User, request: Request) -> FileResponse:
+    """One of the PDFs in the library, for a source to open."""
+    folder: Path = request.app.state.settings.uploads_dir
+    try:
+        known = name.lower().endswith(".pdf") and name in os.listdir(folder)
+    except OSError:
+        known = False
+    path = folder / name
+    if not known or path.is_symlink() or not path.is_file():
+        raise HTTPException(status_code=404, detail="that file is not in the library")
+    return FileResponse(path, media_type="application/pdf", content_disposition_type="inline")
 
 
 @CHAT.get("/api/conversations")

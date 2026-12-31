@@ -6,6 +6,7 @@
   var CARD = /^\*\*([A-Z]\w+ card): ([^*\n]+)\*\*/;
   var CARD_FROM = /\n_(From [^\n]+)_(?:\n|$)/;
   var NO_CHANGE = "(no change";
+  var libraryPort = 0;
 
   function el(tag, cls, text) { return window.EmberUI.el(tag, cls, text); }
 
@@ -24,10 +25,24 @@
     return line.charAt(0).toUpperCase() + line.slice(1);
   }
 
+  /* A library page opens on the library's own server, an uploaded PDF from Ember. Both in a new tab. */
+  function pageLink(s, text) {
+    var path = String(s.path || ""), page = libraryPort && path.indexOf("/content/") === 0;
+    if (!page && path.indexOf("/api/library/file/") !== 0) return null;
+    var a = el("a", "page-link", text.replace(/^www\.\S+\s+-\s+(?=\S)/, ""));  // some titles start with a web address
+    a.href = page ? "http://" + location.hostname + ":" + libraryPort + path : path;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.title = "Open this page in the library";
+    return a;
+  }
+
   function passage(s) {
     var box = el("div", "src");
     box.dataset.rank = String(s.rank);
-    box.appendChild(el("div", "h", "[" + s.rank + "] " + s.title));
+    var head = el("div", "h", "[" + s.rank + "] ");
+    head.appendChild(pageLink(s, s.title) || document.createTextNode(s.title));
+    box.appendChild(head);
     box.appendChild(el("div", "m", s.source + (s.section && s.section !== s.title ? " · " + s.section : "") +
       " · score " + Number(s.score).toFixed(3)));
     box.appendChild(el("div", "x", s.text));
@@ -138,5 +153,5 @@
     return all;
   }
 
-  window.EmberWork = { answer: answer, diff: diff, foldAll: foldAll, steps: steps };
+  window.EmberWork = { pageLink: pageLink, library: function (port) { libraryPort = port || 0; }, answer: answer, diff: diff, foldAll: foldAll, steps: steps };
 }());

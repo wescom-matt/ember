@@ -9,13 +9,21 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import ollama
+from ember import gate, ollama
 from tests.conftest import USER_PW, login
 
 
 def test_status_lists_loaded_models(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ollama, "call_json", lambda url, payload, timeout: {"models": [{"name": "m:latest"}]})
     login(client, "rain", USER_PW)
+    assert client.get("/api/status").json() == {"ollama": True, "loaded": ["m:latest"]}
+
+
+def test_a_model_that_is_still_loading_is_not_listed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ollama, "loaded_models", lambda url: ["m:latest"])
+    login(client, "rain", USER_PW)
+    with gate.loading_model():
+        assert client.get("/api/status").json() == {"ollama": True, "loaded": []}
     assert client.get("/api/status").json() == {"ollama": True, "loaded": ["m:latest"]}
 
 
