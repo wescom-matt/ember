@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess  # nosec B404 - fixed git argument lists, no shell
+import subprocess  # nosec B404  # fixed git argument lists, no shell
 from pathlib import Path
 from typing import Any
 
@@ -111,7 +111,7 @@ def mirror_status(repo: str) -> dict[str, str]:
     if not name or not bare.is_dir() or git is None:
         return {"mirror": "", "last": ""}
     try:
-        res = subprocess.run(  # noqa: S603 # nosec B603 - fixed argument list
+        res = subprocess.run(  # noqa: S603 # nosec B603  # fixed argument list
             [git, "-C", str(bare), "log", "-1", "--all", "--format=%h %cs %s"],
             capture_output=True,
             text=True,

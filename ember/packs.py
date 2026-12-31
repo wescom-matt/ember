@@ -13,7 +13,7 @@ import logging
 import os
 import re
 import sqlite3
-import subprocess  # nosec B404 - fixed pdftotext command, no shell
+import subprocess  # nosec B404  # fixed pdftotext command, no shell
 import threading
 import time
 import urllib.parse

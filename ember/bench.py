@@ -13,7 +13,7 @@ import os
 import platform
 import re
 import shutil
-import subprocess  # nosec B404 - fixed nvidia-smi argument list
+import subprocess  # nosec B404  # fixed nvidia-smi argument list
 import time
 import urllib.request
 from pathlib import Path
@@ -62,17 +62,14 @@ def gpu() -> dict[str, Any]:
     if exe is None:
         return {"name": "", "total_mb": 0, "used_mb": 0}
     try:
-        out = (
-            subprocess.run(  # noqa: S603 # nosec B603
-                [exe, "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"],
-                capture_output=True,
-                text=True,
-                timeout=20,
-                check=False,
-            )
-            .stdout.strip()
-            .splitlines()[0]
+        done = subprocess.run(  # noqa: S603 # nosec B603
+            [exe, "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
         )
+        out = done.stdout.strip().splitlines()[0]
         name, total, used = [p.strip() for p in out.split(",")[:3]]
         return {"name": name, "total_mb": int(total), "used_mb": int(used)}
     except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):

@@ -14,7 +14,7 @@ from ember.db import audit, now
 
 LOG = logging.getLogger("ember.offers")
 MAX_KEPT = 2_000  # offers remembered for each login
-SECRET_NOTICE = "Ember does not save passwords or keys in records."  # noqa: S105 # nosec B105 - a message
+SECRET_NOTICE = "Ember does not save passwords or keys in records."  # noqa: S105 # nosec B105  # a message
 LABELS = {
     "kind": "kind",
     "name": "name",

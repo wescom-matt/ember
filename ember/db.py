@@ -423,9 +423,9 @@ def _add_column(conn: sqlite3.Connection, table: str, column: str, decl: str) ->
     """Idempotent migration. Names come from the fixed allowlist above, never from input."""
     if (table, column, decl) not in ADDED_COLUMNS:
         raise ValueError("column not allowed")
-    cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608 # nosec B608
+    cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608
     if column not in cols:
-        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")  # nosec B608
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
 def get_setting(conn: sqlite3.Connection, key: str, default: str) -> str:

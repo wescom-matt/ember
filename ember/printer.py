@@ -32,7 +32,7 @@ from typing import Any
 
 MQTT_PORT = 1883
 DISCOVERY_PORT = 52700
-DEFAULT_CODE = "123456"  # the printer's documented default when no access code is set (not a secret)  # nosec B105
+DEFAULT_CODE = "123456"  # the printer's documented default when no access code is set (not a secret)
 TIMEOUT_SEC = 8.0
 CHUNK = 1024 * 1024
 MAX_GCODE_BYTES = 512 * 1024 * 1024

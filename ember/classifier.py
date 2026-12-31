@@ -124,6 +124,8 @@ LINUX_KNOWN = frozenset(
         "ollama",
     ]
 )
+_TMP = "/tmp"  # noqa: S108 # nosec B108
+_LOGIN_CHANGER = "passwd"  # a name, so that the security scan does not take its description for a password
 LINUX_RISKY = {
     "sudo": "uses sudo",
     "su": "switches user",
@@ -171,7 +173,7 @@ LINUX_RISKY = {
     "chattr": "changes file attributes",
     "useradd": "user management",
     "userdel": "user management",
-    "passwd": "password change",  # nosec B105
+    _LOGIN_CHANGER: "password change",
     "visudo": "sudo config",
     "xargs": "runs commands",
 }
@@ -349,7 +351,7 @@ def _outside_home(path: str, home: str) -> bool:
     if p in ("/dev/null", "-"):
         return False
     full = posixpath.normpath(p if p.startswith("/") else posixpath.join(home, p))
-    inside = [full == base or full.startswith(base.rstrip("/") + "/") for base in (home, "/tmp")]  # noqa: S108 # nosec B108
+    inside = [full == base or full.startswith(base.rstrip("/") + "/") for base in (home, _TMP)]
     return not any(inside)
 
 

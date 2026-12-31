@@ -16,7 +16,7 @@ import math
 import re
 import shutil
 import sqlite3
-import subprocess  # nosec B404 - fixed git argument lists, no shell
+import subprocess  # nosec B404  # fixed git argument lists, no shell
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -181,7 +181,7 @@ def chunk_file(path: str, text: str) -> list[Chunk]:
 
 # ---------- git ----------
 def _git(bare: Path, *args: str) -> str:
-    res = subprocess.run(  # noqa: S603 # nosec B603 - fixed argument list
+    res = subprocess.run(  # noqa: S603 # nosec B603  # fixed argument list
         [GIT, "-C", str(bare), *args],
         capture_output=True,
         text=True,
