@@ -26,7 +26,8 @@ import time
 from typing import Any
 
 PREFIX = "ember-practice-"
-BASE = "/var/tmp"  # noqa: S108 # nosec B108 - a private folder is made in it; on disk, not in memory
+# A private folder is made in it; on disk, not in memory.
+BASE = "/var/tmp"  # noqa: S108 # nosec B108
 DISKS = {"ext2", "ext3", "ext4", "xfs", "btrfs", "tmpfs", "f2fs"}
 SYSTEM = {"proc", "sys", "dev", "run", "boot", "usr", "bin", "sbin", "lib", "lib32", "lib64", "libx32", "etc", "var",
           "snap", "lost+found", "init", "home", "cdrom"}
@@ -111,7 +112,8 @@ def inside(work: str, spec: dict[str, Any]) -> None:
         _mount("--bind", f"{work}/notes" if name == "ember-notes" else f"/dev/{name}", f"{dev}/{name}")
     os.symlink("/proc/self/fd", dev + "/fd")
     os.mkdir(dev + "/shm")
-    os.chmod(dev + "/shm", 0o777)  # noqa: S103 # nosec B103 - a private memory disk of this practice run
+    # A private memory disk of this practice run.
+    os.chmod(dev + "/shm", 0o777)  # noqa: S103 # nosec B103
     _mount("-t", "proc", "proc", "/proc")
     _mount("--rbind", dev, "/dev")
     _mount("-t", "tmpfs", "tmpfs", "/run")
@@ -456,7 +458,8 @@ def _try(argv: list[str], seconds: float, scripts: list[dict[str, Any]]) -> dict
             shutil.copymode(good[n], f"{work}/up{n}")
         for name in ("dev", "old", "own"):
             os.mkdir(f"{work}/{name}")
-        os.chmod(work + "/own", 0o1777)  # noqa: S103 # nosec B103 - as /tmp is
+        # As /tmp is.
+        os.chmod(work + "/own", 0o1777)  # noqa: S103 # nosec B103
         open(work + "/notes", "w").close()
         with open(work + "/shim", "w", encoding="utf-8") as shim:
             shim.write(SHIM)
