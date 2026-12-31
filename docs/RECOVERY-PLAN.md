@@ -42,7 +42,7 @@ Step-by-step rebuild guide: [`COLDBOOT.md`](../COLDBOOT.md).
 - Ember can run commands on the P1 itself, and over SSH on other computers (Linux or Windows).
 - An admin must turn on the **master switch** ("Command running"). It is off by default.
 - Admins add **targets** (computers) and **credentials** (an SSH key Ember makes, or a password). Credentials are stored encrypted.
-- In a chat, tick **Commands** and pick a target. Simple read-only commands run on their own. Anything risky (deleting, formatting, sudo, installing, shutting down, flashing, writing outside the home folder, or anything unknown) shows a card and waits for you to click **Run** or **Cancel**.
+- In a chat, tick **Commands** and pick a target. Simple read-only commands run on their own. Anything risky (deleting, formatting, sudo, installing, shutting down, flashing, writing outside the home folder, or anything unknown) shows a card and waits for you to click **Run** or **Cancel**. Before a script or a command that deletes, moves or overwrites files, Ember does a practice run on a throwaway copy and shows the exact files first.
 - Every command, login and admin change goes into the **audit log**.
 - Limits: up to 4 commands per reply, 2 minutes each, output trimmed.
 

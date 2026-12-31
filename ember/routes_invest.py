@@ -12,7 +12,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ember import config, credmem
+from ember import config, credmem, practice
 from ember.db import audit, connect
 from ember.deps import User, _db, _own_conversation
 from ember.gate import GATE
@@ -45,7 +45,8 @@ class ForgetIn(BaseModel):
 
 
 class DecideIn(BaseModel):
-    decision: str = Field(pattern="^(approve|deny|edit)$")
+    decision: str = Field(pattern="^(approve|deny|edit|fix)$")
+    wish: str = Field(default="", max_length=500)
     command: str = Field(default="", max_length=config.MAX_COMMAND_CHARS)
 
 
@@ -180,7 +181,9 @@ def decide(action_id: int, body: DecideIn, user: User, request: Request) -> Stre
         )
     begin_or_409(conv_id)
     try:
-        stream = continue_after(state, action_id, body.decision != "deny", command, plan)
+        stream = continue_after(state, action_id, body.decision in ("approve", "edit"), command, plan,
+                                practice.of(row["payload"]), body.decision == "edit",
+                                body.wish if body.decision == "fix" else None)
     except Exception:
         GATE.release(conv_id)
         raise

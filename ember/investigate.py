@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import config, credmem, ollama
+from ember import config, credmem, ollama, practice
 from ember.chat import _event
 from ember.db import audit, connect, now
 from ember.gate import Cancelled, check_cancel
@@ -35,7 +35,7 @@ from ember.invest_db import load_flags, load_fp, load_key, save_fp, set_warned
 from ember.invest_run import perform
 from ember.memory import for_conversation
 from ember.prompts import SURVIVAL_PROMPT
-from ember.runner import cap
+from ember.runner import RunResult, cap
 from ember.vault import Vault, VaultError
 
 LOG = logging.getLogger("ember.investigate")
@@ -305,9 +305,10 @@ def _payload(plan: Plan) -> str:
 
 
 def _card(action_id: int, plan: Plan, command: str, reason: str, status: str, mode: str,
-          output: str = "", exit_code: int | None = None) -> dict[str, Any]:
+          output: str = "", exit_code: int | None = None, seen: dict[str, Any] | None = None) -> dict[str, Any]:
     risky = plan.category in (WRITE, PRIVILEGED)
     return {
+        **({"practice": seen} if seen else {}),
         "id": action_id, "target": plan.where, "command": command, "reason": reason,
         "risk": "risky" if risky else "safe", "risk_reasons": [CATEGORY_LABEL.get(plan.category, plan.category)],
         "kind": "investigate", "status": status, "mode": mode, "output": output, "exit_code": exit_code, "diff": "",
@@ -461,11 +462,42 @@ def _blocked(
     _add_note(state, f"$ {clean}\nblocked: {why}", secrets)
 
 
-def _queue(state: InvestState, live: Live, plan: Plan, command: str, reason: str) -> Iterator[bytes]:
+def _rehearse(
+    state: InvestState, live: Live, plan: Plan, command: str,
+) -> Generator[bytes, None, dict[str, Any] | None]:
+    """A practice run of a script or of a command that can take files away. None when there is nothing to practise."""
+    ask = practice.look(command, "linux")
+    if not ask.needed:
+        return None
+    yield _event("status", text=practice.STATUS, busy=True)
+    fingerprint = ""
+    if plan.target == "ssh":
+        with connect(state.db_path) as conn:
+            fingerprint = load_fp(conn, state.user_id, plan.host, plan.port)
+
+    def runner(line: str, seconds: int) -> RunResult:
+        return perform(
+            line, target=plan.target, host=plan.host, user=plan.user, port=plan.port, via_sudo=False,
+            sudo_password=live.sudo_password, ssh_password=live.ssh_password, private_key=live.private_key,
+            fingerprint=fingerprint, timeout_sec=seconds,
+        )
+
+    seen = practice.run(command, ask, plan.target != "ssh", runner, state.goal)
+    check_cancel()
+    return seen
+
+
+def _queue(state: InvestState, live: Live, plan: Plan, command: str, reason: str, seen: dict[str, Any] | None = None,
+           action_id: int = 0) -> Iterator[bytes]:
+    """Show the card and wait for the user. action_id: a card that is already there."""
     secrets = _all_secrets(live)
     clean = credmem.scrub(command, secrets)
-    action_id = _insert(state, plan, clean, reason, "pending", "none", "", None, _context(state), secrets)
-    yield _event("confirm", action=_card(action_id, plan, clean, reason, "pending", "none"))
+    action_id = action_id or _insert(state, plan, clean, reason, "pending", "none", "", None, "", secrets)
+    kept = json.dumps({**json.loads(_payload(plan)), **({"practice": seen} if seen else {})})
+    with connect(state.db_path) as conn:
+        conn.execute("UPDATE actions SET context = ?, payload = ?, status = 'pending', mode = 'none' WHERE id = ?",
+                     (_context(state), kept, action_id))
+    yield _event("confirm", action=_card(action_id, plan, clean, reason, "pending", "none", seen=seen))
     yield _event("paused")
 
 
@@ -534,10 +566,12 @@ def _handle_run(state: InvestState, live: Live, step: Step) -> Generator[bytes, 
     if ask:
         yield from _finish_text(state, ask)
         return "stop"
-    if plan.category in live.auto and allowed(verdict, live.write_mode):
+    seen = yield from _rehearse(state, live, plan, step.command)
+    clear = seen is None or seen["state"] == practice.CLEAR
+    if clear and plan.category in live.auto and allowed(verdict, live.write_mode):
         yield from _execute(state, live, plan, step.command, reason, 0, "auto")
         return "continue"
-    yield from _queue(state, live, plan, step.command, reason)
+    yield from _queue(state, live, plan, step.command, reason, seen)
     return "pause"
 
 
@@ -632,12 +666,20 @@ def start_invest(
         yield _event("error", message="Investigate stopped because of an error.")
 
 
-def continue_after(state: InvestState, action_id: int, run: bool, command: str, plan: Plan) -> Iterator[bytes]:
-    """Continue after Approve, Run edited, or Deny."""
+def continue_after(
+    state: InvestState, action_id: int, run: bool, command: str, plan: Plan, before: dict[str, Any] | None = None,
+    edited: bool = False, wish: str | None = None,
+) -> Iterator[bytes]:
+    """Continue after Approve, Run edited, or Deny. before: its practice run; wish: how the model is to change it."""
     try:
-        yield from _after(state, action_id, run, command, plan)
+        if not run and wish is not None and before is not None:
+            _add_note(state, practice.note(before, wish, tools=False), _all_secrets(_load_live(state)))
+        yield from _after(state, action_id, run, command, plan, before, edited)
     except Cancelled:
         LOG.info("invest resume stopped")
+        with connect(state.db_path) as conn:  # stopped in the second practice run: the command never ran
+            conn.execute("UPDATE actions SET status = 'cancelled', context = '' WHERE id = ? AND status = 'pending' "
+                         "AND mode = 'confirmed'", (action_id,))
         yield _event("notice", text="Stopped.")
         yield _event("done")
     except (OSError, sqlite3.Error, VaultError, RuntimeError, ValueError):
@@ -645,13 +687,27 @@ def continue_after(state: InvestState, action_id: int, run: bool, command: str, 
         yield _event("error", message="Investigate stopped because of an error.")
 
 
-def _after(state: InvestState, action_id: int, run: bool, command: str, plan: Plan) -> Iterator[bytes]:
+def _look_again(
+    state: InvestState, live: Live, plan: Plan, command: str, before: dict[str, Any] | None, edited: bool,
+) -> Generator[bytes, None, dict[str, Any] | None]:
+    """Practise again right before the real run. The new list when the user has to look again."""
+    if not edited and (before is None or before["state"] == practice.CANNOT):
+        return None  # the user has said to run it as it is
+    after = yield from _rehearse(state, live, plan, command)
+    if after is None or (after["state"] == practice.CLEAR if edited else practice.same(before or after, after)):
+        return None
+    return after if edited else {**after, "since": practice.SINCE}
+
+
+def _after(state: InvestState, action_id: int, run: bool, command: str, plan: Plan,
+           before: dict[str, Any] | None, edited: bool) -> Iterator[bytes]:
     live = _load_live(state)
     secrets = _all_secrets(live)
     if not run:
         _update(state, action_id, "cancelled", "none", "", None, secrets, command, plan.category, plan.where)
         yield _event("action", action=_card(action_id, plan, credmem.scrub(command, secrets), "", "cancelled", "none"))
-        _add_note(state, f"The user denied this command: {command}. Do not retry it.", secrets)
+        if not any(practice.SENT_BACK in n for n in state.notes[-1:]):
+            _add_note(state, f"The user denied this command: {command}. Do not retry it.", secrets)
         yield from _loop(state)
         return
     verdict = classify(command)
@@ -664,6 +720,10 @@ def _after(state: InvestState, action_id: int, run: bool, command: str, plan: Pl
         yield from _loop(state)
         return
     reason = CATEGORY_LABEL.get(verdict.category, verdict.category)
+    seen = yield from _look_again(state, live, plan, command, before, edited)
+    if seen:
+        yield from _queue(state, live, plan, command, reason, seen, action_id)
+        return
     yield from _execute(state, live, plan, command, reason, action_id, "confirmed")
     yield from _loop(state)
 

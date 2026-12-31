@@ -218,7 +218,8 @@ def test_risky_command_needs_confirm_then_cancel(exec_client: TestClient, monkey
     script = Script([{"command": "rm -rf ~/ember-should-not-exist"}, "OK, I won't."])
     monkeypatch.setattr(agent, "stream_chat", script)
     ran: list[str] = []
-    monkeypatch.setattr("ember.exec_cmd.run_local", lambda cmd, t: ran.append(cmd) or RunResult(0, ""))
+    monkeypatch.setattr("ember.exec_cmd.run_local",
+                        lambda cmd, t: (None if cmd.startswith("python3 -I") else ran.append(cmd)) or RunResult(0, ""))
     events = _send(exec_client, "clean up", exec_client.target_id)  # type: ignore[attr-defined]
     confirm = next(e["action"] for e in events if e["type"] == "confirm")
     assert confirm["risk"] == "risky" and "recursive delete (rm -r)" in confirm["risk_reasons"]

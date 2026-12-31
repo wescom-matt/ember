@@ -229,6 +229,17 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
 .act-why { color: var(--muted); margin-top: 4px; }
 .act-risk { color: var(--warn); margin-top: 4px; }
 .act-btns { display: flex; gap: 8px; margin-top: 8px; }
+.act .btn { white-space: nowrap; }
+.act-ask .act-btns { flex-wrap: wrap; }
+.pr-head { font-size: 16px; font-weight: 650; color: var(--text); margin: 10px 0 2px; }
+.pr-sub { color: var(--soft); margin: 0 0 8px; }
+.pr-warn { border-left: 3px solid var(--danger); background: var(--sunk); border-radius: 0 8px 8px 0; color: var(--text); padding: 6px 10px; margin: 8px 0; }
+.pr-list h4 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.pr-files { background: var(--sunk); border-radius: 8px; padding: 6px 12px; line-height: 1.7; }
+.pr-file { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; }
+.pr-name { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.pr-when { color: var(--muted); font-size: 12px; margin-left: auto; }
+.gone .pr-name { color: var(--danger); } .made .pr-name { color: var(--ok); }
 .act pre { margin: 6px 0 0; padding: 8px 10px; background: var(--sunk); border-radius: 8px; max-height: 260px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
 .act details summary { cursor: pointer; color: var(--muted); margin-top: 6px; font-size: 12px; }
 .dlg.wide { width: min(980px, 96vw); }

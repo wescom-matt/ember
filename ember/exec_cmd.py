@@ -22,6 +22,14 @@ def run_on_target(
     return run_ssh(spec, secret, command, timeout_sec)
 
 
+def run_plain(spec: TargetSpec, secret: Secret | None, command: str, timeout_sec: int) -> RunResult:
+    """Run a line Ember made itself, as the user, with exactly this time limit."""
+    GATE.allow(config.OLLAMA_STREAM_WALL_TIMEOUT_SEC + timeout_sec)
+    if spec.kind == "local":
+        return run_local(command, timeout_sec)
+    return run_ssh(spec, secret, command, timeout_sec)
+
+
 def _wants_sudo(command: str) -> bool:
     verdict = classify(command)
     return bool(verdict.via_sudo)

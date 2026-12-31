@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.21.9** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.22.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -202,6 +202,7 @@ When Command running is on, plain chat can use the local P1 and any enabled save
   - slicer output outside your home folder
   - PowerShell `Remove-Item -Recurse`, `Format-*`, `Stop-Computer`
   - anything unknown or that can't be parsed
+- **Practice run:** before any script, and before any command that deletes, moves, overwrites or empties files, Ember does it for real on a throwaway copy (`ember/practice.py`) and shows the exact files with their dates. The real files stay as they are until you press OK. See 6.2.
 - Limits:
   - 8 actions per reply
   - 120 seconds per command
@@ -223,6 +224,17 @@ Turn on **Investigate** under the chat box. Use it for “look at this computer�
 - **Passwords:** type `password: …` or `sudo password: …` in the chat only if you must. Ember refuses the first time and warns you. Send it again only if you mean to. It stays in memory for that chat and is never written into the chat history, the log, or the disk. Signing out or restarting Ember forgets it. A sudo password is passed to `sudo -S` on standard input, not on the command line.
 - Every signed-in account can use Investigate. It does not use the Command running switch.
 - Up to 8 steps, then Ember stops and summarizes. Looking around is limited to about 45 seconds, a network scan to about 3 minutes.
+
+### 6.2 The practice run
+
+A small model can write a clean-up script that deletes the newest backups and say that it keeps them. So the card shows what the script really does, not what the model says about it.
+
+- The command runs in a throwaway layer over your files: whatever it deletes or writes is only gone or changed in there. It has no network and cannot reach services, devices or other programs. The rest of the disk is read-only.
+- The card lists what would be deleted, changed, moved and made. **Look closely** appears when something looks off: it deletes the newest files and keeps older ones, deletes every file of a kind, leaves no new file although a backup was asked for, leaves files empty, or stops with an error. Ember works this out itself; no model judges it.
+- **OK, delete 4 files** runs it. Ember practises once more right before, and if the files are other ones by then, it does not run and shows the new list. **Fix the script** sends the facts back to the model, and the new script is practised too. **Change** takes your words, or lets you edit the command.
+- A command that only makes new files runs as before: straight away if it did, with a card if it needed one. **Skip asking** in Investigate does not skip a card that would delete or change files.
+- No practice run is possible with sudo, containers, databases, the internet, another computer reached from the script, Windows, writes outside the copied folders (such as `/mnt/c`), or more than 60 seconds or 4 GB. Then the card says why, shows the delete lines it found and what they match now, and **Cancel** is the main button. A script that hides a failed connection can still look finished, so read what it does.
+- The other computer needs Python 3, and `bwrap` 0.11 or `unshare` with user namespaces. The P1 uses the first; Mint and Los Gatos the second. Nothing is installed there and nothing is left behind.
 
 No new settings in `ember.env`. The database updates itself to schema 7 on startup. No extra packages: SSH uses the library Ember already has (`paramiko`), not `sshpass`. `nmap` is already on the P1. Mounting a USB disk uses `udisksctl` when it is installed; if that command fails, Ember shows the error. `nmap -sn` and `nmap -sT` do not need root. A SYN scan (`nmap -sS`) does.
 
@@ -760,6 +772,7 @@ scripts/lint.sh            # every check below, plus shellcheck, ESLint, pip-aud
   - `routes_devices.py`: Workshop API
   - `agent.py`: the tool-calling chat
   - `classifier.py`: risk rules
+  - `practice.py`, `practice_helper.py`: the practice run before files are deleted or changed
   - `runner.py`: local and SSH
   - `roles.py`
   - `radio.py`, `radio_helper.py`, `radio_kb.py`
@@ -824,3 +837,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.21.7 | A checked fever card (`ember/fevercards.py`) with the Tylenol amount by a child's weight. When a model gives a child an amount of medicine in any other answer, the checked amount goes under it, or a line that there is none. Code that a model sends without marking it as code is shown as code, with its Copy button. |
 | 0.21.8 | Nothing a command started is left running (`ember/procrun.py`). At its time limit, on Stop, or when the connection to the other computer drops, the command and everything it started is ended; before, only the shell was. A command that prints more than 50 MB is ended, and only the start of its output is kept in memory. Commands that never end by themselves (`ping` without `-c`, `tail -f`, `top`, a lone `&`) ask first, and Investigate tells the model which form to use (`ember/endless.py`). Installs, builds and flashing get 15 minutes, because cutting them off halfway does harm. A sudo command is ended by its own time limit, not by Stop: only root can end it. |
 | 0.21.9 | The Code screen's helper is the fast `qwen3.5:4b`, the same as the chat default. The old one, `llama3.2-4k`, got none of four small test edits right. |
+| 0.22.0 | A practice run before files are deleted, moved, overwritten or emptied, and before any script (`ember/practice.py`). Ember does it on a throwaway copy, lists the exact files, says what looks off, and practises again right before the real run (section 6.2). `rm *.txt`, `mv`, `cp` over a file, `>` and `sed -i` in the home folder used to run without asking; now they ask when they would take something away. |

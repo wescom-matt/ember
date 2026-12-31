@@ -36,6 +36,7 @@ from ember import (
     offers,
     ollama,
     patching,
+    practice,
     printer,
     repeats,
     safety,
@@ -51,7 +52,7 @@ from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
 from ember.context import with_reference
 from ember.db import connect, now
-from ember.exec_cmd import run_on_target
+from ember.exec_cmd import run_on_target, run_plain
 from ember.gate import Cancelled, check_cancel
 from ember.httpjson import SilentError
 from ember.images import attach_latest_user, attach_to_history, strip_ids
@@ -160,7 +161,9 @@ def tool_prompt(spec: TargetSpec | None, names: dict[str, str], sheet: str = "")
         "Fixing: `journalctl -u NAME -n 100 --no-pager`, `systemctl status NAME`; to restart or install use "
         "one `sudo ...` command. If sudo needs a password, ask the user to type sudo password in chat. "
         "Change existing files with edit_file (small SEARCH/REPLACE blocks; read the file first); write_file only "
-        "for new files. The user sees a diff. Radio uploads are done on the Radio screen. "
+        "for new files. The user sees a diff. Before a script or command that deletes, moves or overwrites files, say "
+        "in one sentence which files it touches and why; Ember practises it on a copy and shows the user the list. "
+        "Radio uploads are done on the Radio screen. "
         "Flashing, installs, restarts, sudo and printer start/cancel ask the user. Never put a password "
         "in a command. Be short and plain. Never claim a command ran unless the tool result says so. "
         f"At most {config.MAX_TOOL_STEPS} steps, then summarize."
@@ -672,8 +675,39 @@ def _note_done(ctx: AgentCtx, action_id: int, status: str, code: int | None) -> 
         taskstate.record_done(conn, ctx.conversation_id, item)
 
 
-def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
-    """Classify and run (or pause on) one tool call. Returns (events, paused)."""
+def _rehearse(ctx: AgentCtx, spec: TargetSpec, command: str) -> Generator[bytes, None, dict[str, Any] | None]:
+    """A practice run of a script or of a command that can take files away. None when there is nothing to practise."""
+    ask = practice.look(command, spec.os)
+    if not ask.needed:
+        return None
+    yield _event("status", text=practice.STATUS, busy=True)
+    there, secret, err = load_target(ctx, spec.id, "command")
+    if there is None:
+        raise ValueError(err)
+    held = _held_secrets(ctx, secret)
+
+    def runner(line: str, seconds: int) -> RunResult:
+        done = run_plain(there, secret, line, seconds)
+        return RunResult(done.exit_code, redact(done.output, held), redact(done.error, held))
+
+    card = practice.run(command, ask, there.kind == "local", runner, ctx.question)
+    check_cancel()
+    return card
+
+
+def _ask_first(ctx: AgentCtx, action_id: int, card: dict[str, Any]) -> Iterator[bytes]:
+    """Show the card and wait for the user."""
+    seen = card.get("practice")
+    with connect(ctx.db_path) as conn:
+        conn.execute(
+            "UPDATE actions SET context = ?, payload = ?, status = 'pending', mode = 'none' WHERE id = ?",
+            (to_context(ctx), json.dumps({"practice": seen} if seen else card.get("payload") or {}), action_id),
+        )
+    yield _event("confirm", action={**{k: v for k, v in card.items() if k != "payload"}, "status": "pending"})
+
+
+def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
+    """Classify and run (or pause on) one tool call. True when it waits for the user."""
     name, args, parse_err = _parse_call(call)
     ctx.step += 1
     try:
@@ -684,20 +718,26 @@ def _handle_call(ctx: AgentCtx, call: Any) -> tuple[list[bytes], bool]:
             raise ValueError(followup.DEGENERATE_RETRY)
         spec, act, risk = _plan(ctx, name, args)
         ctx.bad_tools = 0
+        seen = None
+        if act["kind"] == "command" and isinstance(spec, TargetSpec):
+            seen = yield from _rehearse(ctx, spec, act["command"])
     except (ValueError, VaultError, printer.PrinterError) as exc:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})
-        return [], False
+        return False
+    if seen and seen["state"] != practice.CLEAR:
+        risk.flag(practice.REASON)
     act["reason"] = str(args.get("reason") or "").strip()[:300]
     action_id = record(ctx, spec, act, risk, "pending")
     card = {"id": action_id, "target": spec.name, "command": act["command"], "reason": act["reason"],
             "risk": risk.level, "risk_reasons": risk.reasons, "kind": act["kind"], "diff": act.get("diff", "")}
     if risk.level == RISKY:
-        with connect(ctx.db_path) as conn:
-            conn.execute("UPDATE actions SET context = ? WHERE id = ?", (to_context(ctx), action_id))
-        return [_event("confirm", action={**card, "status": "pending"})], True
+        extra = {"practice": seen} if seen else {"payload": act.get("payload")}
+        yield from _ask_first(ctx, action_id, {**card, **extra})
+        return True
     result, for_model = execute_action(ctx, action_id, "auto")
     ctx.messages.append({"role": "tool", "tool_name": name, "content": for_model})
-    return [_event("action", action={**card, **result, "mode": "auto"})], False
+    yield _event("action", action={**card, **result, "mode": "auto"})
+    return False
 
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
@@ -741,8 +781,7 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
                 if ctx.bad_tools >= config.MAX_BAD_TOOL_CALLS:
                     ctx.messages.append({"role": "user", "content": toolparse.RETRY_HINT})
                     break
-                events, paused = _handle_call(ctx, calls[0])
-                yield from events
+                paused = yield from _handle_call(ctx, calls[0])
                 if paused:
                     yield _event("paused")
                     return
@@ -855,31 +894,62 @@ def save_final(ctx: AgentCtx) -> None:
         taskstate.update_after_turn(conn, ctx.conversation_id, ctx.question, text)
 
 
-def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "") -> Iterator[bytes]:
-    """Continue a paused turn after Approve, Run edited, or Deny."""
+def _check_again(
+    ctx: AgentCtx, action_id: int, card: dict[str, Any], before: dict[str, Any] | None, target_id: int, edited: bool,
+) -> Generator[bytes, None, bool]:
+    """Practise again right before the real run. True when the user has to look again: the files are other ones."""
+    if not edited and (before is None or before["state"] == practice.CANNOT):
+        return False  # the user has said to run it as it is
+    spec, _secret, _err = load_target(ctx, target_id, "command")
+    if spec is None:
+        return False  # execute_action says why
+    after = yield from _rehearse(ctx, spec, card["command"])
+    if after is None or (after["state"] == practice.CLEAR if edited else practice.same(before or after, after)):
+        return False
+    if not edited:
+        after["since"] = practice.SINCE
+    yield from _ask_first(ctx, action_id, {**card, "practice": after})
+    return True
+
+
+def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "", wish: str | None = None) -> Iterator[bytes]:
+    """Continue a paused turn after Approve, Run edited, or Deny. wish: send it back to the model to be changed."""
     with connect(ctx.db_path) as conn:
         row = conn.execute(
-            "SELECT target_name, command, reason, risk, risk_reasons, context, kind, diff, target_id "
+            "SELECT target_name, command, reason, risk, risk_reasons, context, kind, diff, target_id, payload "
             "FROM actions WHERE id = ?",
             (action_id,),
         ).fetchone()
     from_context(ctx, row["context"])
     shown = str(row["command"])
-    if run and command.strip() and str(row["kind"] or "command") == "command":
+    is_command = str(row["kind"] or "command") == "command"
+    seen = practice.of(row["payload"]) if is_command else None
+    if run and command.strip() and is_command:
         shown = _apply_edit(ctx, action_id, command, int(row["target_id"] or 0))
     card = {"id": action_id, "target": row["target_name"], "command": shown, "reason": row["reason"],
             "risk": row["risk"], "risk_reasons": [r for r in row["risk_reasons"].split("; ") if r],
             "kind": row["kind"], "diff": row["diff"]}
     tool_name = {"write_file": "write_file", "printer": "printer", "notes": "update_notes"}.get(
         str(row["kind"]), "run_command")
+    if run and is_command:
+        try:
+            edited = bool(command.strip())
+            wait = yield from _check_again(ctx, action_id, card, seen, int(row["target_id"] or 0), edited)
+        except Cancelled:
+            run, wait = False, False
+        if wait:
+            yield _event("paused")
+            return
     if run:
         result, for_model = execute_action(ctx, action_id, "confirmed")
         yield _event("action", action={**card, **result, "mode": "confirmed"})
     else:
         finish(ctx, action_id, "cancelled", "none", None, "")
-        for_model = CANCELLED
+        for_model = CANCELLED if wish is None or seen is None else practice.SENT_BACK
         yield _event("action", action={**card, "status": "cancelled", "exit_code": None, "output": ""})
     ctx.messages.append({"role": "tool", "tool_name": tool_name, "content": for_model})
+    if for_model == practice.SENT_BACK and seen:  # as a message: after a tool result a small model only talks about it
+        ctx.messages.append({"role": "user", "content": practice.note(seen, wish or "")})
     yield from run_agent(ctx)
 
 

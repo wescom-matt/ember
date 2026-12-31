@@ -25,6 +25,7 @@ from ember import (
     memory,
     offers,
     ollama,
+    practice,
     printer,
     projects,
     records,
@@ -49,7 +50,7 @@ from ember.vault import Vault, VaultError
 LOG = logging.getLogger("ember.exec")
 ACTION_COLS = (
     "id, after_message_id, target_name, command, reason, risk, risk_reasons, status, mode, exit_code, output, "
-    "kind, diff, created_at, duration_ms, truncated"
+    "kind, diff, created_at, duration_ms, truncated, payload"
 )
 
 
@@ -88,6 +89,7 @@ class DecideIn(BaseModel):
     run: bool | None = None
     decision: str = Field(default="", max_length=16)
     command: str = Field(default="", max_length=config.MAX_COMMAND_CHARS)
+    wish: str = Field(default="", max_length=500)
 
 
 def list_actions(conn: sqlite3.Connection, conv_id: int) -> list[dict[str, Any]]:
@@ -99,6 +101,9 @@ def list_actions(conn: sqlite3.Connection, conv_id: int) -> list[dict[str, Any]]
     for r in rows:
         item = dict(r)
         item["target"] = item.pop("target_name")
+        seen = practice.of(item.pop("payload"))
+        if seen:
+            item["practice"] = seen
         item["risk_reasons"] = [x for x in str(item["risk_reasons"]).split("; ") if x]
         item["truncated"] = bool(item.get("truncated"))
         item["preview_chars"] = config.OUTPUT_PREVIEW_CHARS
@@ -314,11 +319,11 @@ def _check_edit_command(conn: sqlite3.Connection, action_id: int, user_id: int, 
 def _decide_run(body: DecideIn) -> tuple[bool, str]:
     decision = (body.decision or "").strip().lower()
     if decision:
-        if decision not in ("approve", "deny", "edit"):
-            raise HTTPException(status_code=400, detail="decision must be approve, edit, or deny")
+        if decision not in ("approve", "deny", "edit", "fix"):
+            raise HTTPException(status_code=400, detail="decision must be approve, edit, fix, or deny")
         if decision == "edit" and not body.command.strip():
             raise HTTPException(status_code=400, detail="type the command to run")
-        return decision != "deny", body.command if decision == "edit" else ""
+        return decision in ("approve", "edit"), body.command if decision == "edit" else ""
     if body.run is None:
         raise HTTPException(status_code=400, detail="run or decision is required")
     return bool(body.run), ""
@@ -387,7 +392,7 @@ def decide(action_id: int, body: DecideIn, user: User, request: Request) -> Stre
     conv_id = ctx.conversation_id
     begin_or_409(conv_id)
     try:
-        stream = resume(ctx, action_id, run, edited)
+        stream = resume(ctx, action_id, run, edited, body.wish if body.decision == "fix" else None)
     except Exception:
         GATE.release(conv_id)
         raise

@@ -1247,9 +1247,9 @@
     return btns;
   }
 
-  async function decideInvest(id, decision, command) {
+  async function decideInvest(id, decision, command, wish) {
     if (state.abort || state.sending) return;
-    var btns = document.querySelector('.act[data-id="' + id + '"] .act-btns');
+    var btns = document.querySelector('.act[data-id="' + id + '"] > .act-btns, .act[data-id="' + id + '"] > .act-ask');
     var a = addAssistant();
     a.status.textContent = "Starting…";
     state.sending = true;
@@ -1259,7 +1259,7 @@
       var res = await fetch("/api/investigate/actions/" + id, {
         method: "POST", credentials: "same-origin", signal: state.abort.signal,
         headers: { "Content-Type": "application/json", "X-Ember": "1" },
-        body: JSON.stringify({ decision: decision, command: command || "" })
+        body: JSON.stringify({ decision: decision, command: command || "", wish: wish || "" })
       });
       if (!res.ok) {
         a.row.remove();
@@ -1316,8 +1316,13 @@
       dd.appendChild(el("summary", "", "Changes"));
       dd.appendChild(window.EmberWork.diff(x.diff)); card.appendChild(dd);
     }
-    if (x.risk === "risky" && x.risk_reasons && x.risk_reasons.length) card.appendChild(el("div", "act-risk", "Needs your OK: " + x.risk_reasons.join(", ")));
-    if (x.status === "pending" && x.kind === "investigate") {
+    if (x.risk === "risky" && x.risk_reasons && x.risk_reasons.length && !(x.practice && x.status === "pending")) card.appendChild(el("div", "act-risk", "Needs your OK: " + x.risk_reasons.join(", ")));
+    if (x.status === "pending" && x.practice) {
+      card.appendChild(window.EmberPractice.body(x.practice));
+      card.appendChild(window.EmberPractice.buttons(x, function (decision, command, wish) {
+        (x.kind === "investigate" ? decideInvest : decideCmd)(x.id, decision, command, wish);
+      }));
+    } else if (x.status === "pending" && x.kind === "investigate") {
       card.appendChild(investButtons(x));
     } else if (x.status === "pending") {
       card.appendChild(commandButtons(x));
@@ -1358,11 +1363,11 @@
     return det;
   }
 
-  async function decideCmd(id, decision, command) {
+  async function decideCmd(id, decision, command, wish) {
     if (state.abort || state.sending) return;
-    var card = document.querySelector('.act[data-id="' + id + '"] .act-btns');
+    var card = document.querySelector('.act[data-id="' + id + '"] > .act-btns, .act[data-id="' + id + '"] > .act-ask');
     if (card) card.remove();
-    await streamInto("/api/actions/" + id + "/decide", { decision: decision, command: command || "" }, false);
+    await streamInto("/api/actions/" + id + "/decide", { decision: decision, command: command || "", wish: wish || "" }, false);
   }
 
   function showTab(name) {
