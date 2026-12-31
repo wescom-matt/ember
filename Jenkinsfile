@@ -34,6 +34,7 @@ spec:
       env:
         - {name: HOME, value: /tmp}
         - {name: PIP_CACHE_DIR, value: /cache/pip}
+        - {name: PIP_DISABLE_PIP_VERSION_CHECK, value: "1"}
       resources:
         requests: {cpu: 500m, memory: 512Mi}
         limits: {cpu: "2", memory: 2Gi}
@@ -76,6 +77,7 @@ pipeline {
   environment {
     IMAGE_REPO = "${registry}/ember"
   }
+  // beforeAgent: a stage that does not apply must not start a pod. Five pods per build filled the ci memory quota.
   stages {
     stage('Build and test') {
       agent { kubernetes { yaml podYaml } }
@@ -95,7 +97,7 @@ pipeline {
       }
     }
     stage('Image') {
-      when { anyOf { branch 'main'; buildingTag() } }
+      when { beforeAgent true; anyOf { branch 'main'; buildingTag() } }
       agent { kubernetes { yaml podYaml } }
       steps {
         script {
@@ -113,7 +115,7 @@ pipeline {
       }
     }
     stage('Deploy dev') {
-      when { branch 'main' }
+      when { beforeAgent true; branch 'main' }
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
@@ -122,7 +124,7 @@ pipeline {
       }
     }
     stage('Deploy staging') {
-      when { buildingTag() }
+      when { beforeAgent true; buildingTag() }
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
@@ -140,7 +142,7 @@ pipeline {
       }
     }
     stage('Deploy prod') {
-      when { buildingTag() }
+      when { beforeAgent true; buildingTag() }
       agent { kubernetes { yaml podYaml } }
       steps {
         container('kubectl') {
