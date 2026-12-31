@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.21.8** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.21.9** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -349,7 +349,7 @@ Set these once. An admin can set them in **Code → Project folder and models**.
 | Folder of projects | A folder whose immediate subfolders are git checkouts, for example `/home/matt/repos` | `EMBER_REPOS_ROOT` |
 | Git remote | The remote name that pushes to the Mint CI server, where Jenkins builds. Usually `origin` | `EMBER_GIT_REMOTE` |
 | Planner model | The model that writes the plan. `qwen3.5-9b-4k` in the shipped settings; the default chat model when it is not set | `EMBER_PLANNER_MODEL` |
-| Worker model | The small model that fills in each step. Default `llama3.2-4k`. Pick `qwen2.5-coder:7b` from the list if it is installed | `EMBER_WORKER_MODEL` |
+| Worker model | The small model that fills in each step. Default `qwen3.5:4b`, which got 4 of 4 test edits right on the P1 (`qwen2.5-coder:7b` got 1, `llama3.2-4k` none) | `EMBER_WORKER_MODEL` |
 
 How to use it:
 
@@ -823,3 +823,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.21.6 | A gauge under the chat box shows how full the context is. When a long chat has been shortened to a summary, the older messages a question is about are found again word for word (`ember/recall.py`). A checked card for building a water filter (`ember/watercards.py`) says first that a filter does not make water safe. Forum posts are marked as such, to the model and in the source list, and uploaded PDFs show a readable name. |
 | 0.21.7 | A checked fever card (`ember/fevercards.py`) with the Tylenol amount by a child's weight. When a model gives a child an amount of medicine in any other answer, the checked amount goes under it, or a line that there is none. Code that a model sends without marking it as code is shown as code, with its Copy button. |
 | 0.21.8 | Nothing a command started is left running (`ember/procrun.py`). At its time limit, on Stop, or when the connection to the other computer drops, the command and everything it started is ended; before, only the shell was. A command that prints more than 50 MB is ended, and only the start of its output is kept in memory. Commands that never end by themselves (`ping` without `-c`, `tail -f`, `top`, a lone `&`) ask first, and Investigate tells the model which form to use (`ember/endless.py`). Installs, builds and flashing get 15 minutes, because cutting them off halfway does harm. A sudo command is ended by its own time limit, not by Stop: only root can end it. |
+| 0.21.9 | The Code screen's helper is the fast `qwen3.5:4b`, the same as the chat default. The old one, `llama3.2-4k`, got none of four small test edits right. |

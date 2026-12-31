@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 ALLOWED_BACKEND_HOSTS = frozenset({"127.0.0.1", "localhost"})
 DEFAULT_MODEL = "qwen3.5:4b"  # more than twice as fast on the P1 as the 9B
-DEFAULT_WORKER_MODEL = "llama3.2-4k"
+DEFAULT_WORKER_MODEL = DEFAULT_MODEL  # 4 of 4 test edits right; llama3.2 0, qwen2.5-coder:7b 1
 DEFAULT_GIT_REMOTE = "origin"
 DEFAULT_PORT = 8600
 

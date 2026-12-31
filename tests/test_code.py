@@ -242,6 +242,12 @@ def _complete(payload: dict[str, str]) -> object:
     return complete
 
 
+def test_code_helper_is_the_fast_default_model(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EMBER_WORKER_MODEL", raising=False)
+    _enable(client)
+    assert client.get("/api/code/settings").json()["worker_model"] == "qwen3.5:4b"
+
+
 def test_api_plan_apply_and_confirm_gate(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
