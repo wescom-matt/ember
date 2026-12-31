@@ -1186,6 +1186,61 @@ _From the CDC Yellow Book (2024), VITA's Village Technology Handbook, and Ready.
 | cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | Keep the filter covered so that it is perfectly dark | yes |
 | cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | Scrape off and discard the top 1/2cm (1/4") of sand | yes |
 
+## fever
+
+**Health card: fever**
+
+1. **An emergency if they have a fever and:** cannot be woken easily, seem confused, cannot walk, have trouble breathing, blue lips, a very bad headache, a stiff neck, or a seizure. In a child also: crying that cannot be calmed, or will not move an arm or leg.
+2. **How they act tells more than the number.** A simple cold can cause 102 to 104°F. It is probably not serious if a child still plays, eats and drinks well, is alert and smiles at you.
+3. **Drink plenty:** water, soup, ice pops; breast milk or formula for a baby. Do not force food. Little or dark urine means they need a lot more.
+4. **Do not bundle them up, even with chills.** One layer of light clothing, and one light blanket for sleep. In a hot or stuffy room a fan may help.
+5. **Medicine if they are uncomfortable:** acetaminophen (Tylenol) every 4 to 6 hours, or ibuprofen every 6 to 8 hours. The goal is to lower the fever, not to end it. **No aspirin for a child. No ibuprofen at 6 months or younger.** At 3 months or younger, ask a medic before any medicine.
+6. **Then a lukewarm sponge bath may help.** Never a cold bath, ice or an alcohol rub: the shivering makes it worse.
+7. **Over 104°F (40°C), bring it down now:** a cool place, clothes off, fan them, and cloths soaked in cool water on the chest and forehead, changed often, until it is below 100.4°F (38°C).
+8. **A doctor or medic should see them, if there is one:** 3 months or younger with 100.4°F (38°C); 3 to 12 months with 102.2°F (39°C); 2 years or younger for more than 24 to 48 hours; anyone older for more than 48 to 72 hours; 105°F (40.5°C) that does not come down; or a new rash, bruises, or pain passing urine.
+
+**If nobody can come**
+
+- **Find the cause and treat that.** Look for an infected wound, a bad tooth, a sore ear or throat, or burning when they pass urine, and ask me about it.
+- **Fast, shallow breathing and a cough:** treat it as pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount. No azithromycin: for an adult, doxycycline 100 mg, 2 times a day for 5 to 7 days. Never in pregnancy or for a child under 8.
+- **Stiff neck, a very bad headache, and very sick:** this can be meningitis, and every minute counts. The book treats it with injected ampicillin: 500 mg for a child, 1 g for an adult, every 6 hours. Not if ever allergic to penicillin.
+- **A seizure:** ask me "seizure". Keep cooling them with water.
+
+_From MedlinePlus and Where There Is No Doctor (2025). If nobody can come: from MedlinePlus, Where There Is No Doctor (2025), US Army ATP 4-02.11, the Wilderness Medicine Course, Survival and Austere Medicine, and Wikibooks First Aid. If any trained help or a radio, phone or satellite contact can be reached, use it as well._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Is crying and cannot be calmed (children) Cannot be awakened easily or at all Seems confused Cannot walk Has difficulty breathing, even after the nose is cleared Has blue lips, tongue, or nails Has a very bad headache Has a stiff neck Refuses to move an arm or leg (children) Has a seizure | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | A simple cold or other viral infection can sometimes cause a high fever (102°F to 104°F or 38.9°C to 40°C). This does not mean you or your child has a serious problem. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | The illness is probably not serious if your child: Is still interested in playing Is eating and drinking well Is alert and smiling at you | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Everyone, particularly children, should drink plenty of fluids. Water, ice pops, soup, and gelatin are all good choices. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Although eating is fine, do not force foods. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Do not bundle up someone who has chills. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Try one layer of lightweight clothing, and one lightweight blanket for sleep. If the room is hot or stuffy, a fan may help. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Take steps to lower a fever if you or your child is uncomfortable | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Remember, the goal is to lower, not eliminate, the fever. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Take acetaminophen every 4 to 6 hours. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Take ibuprofen every 6 to 8 hours. Do not use ibuprofen in children 6 months or younger. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Do not give aspirin to a child unless your child's provider tells you to. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | In children 3 months or younger, call your child's provider first before giving medicines. | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | A lukewarm bath or sponge bath may help cool someone with a fever. This is effective after medicine is given | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Do not use cold baths, ice, or alcohol rubs. These cool the skin, but often make the situation worse by causing shivering | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Is 3 months or younger and has a rectal temperature of 100.4°F (38°C) or higher Is 3 to 12 months old and has a fever of 102.2°F (39°C) or higher Is 2 years or younger and has a fever that lasts longer than 24 to 48 hours Is older and has a fever for longer than 48 to 72 hours Has a fever of 105°F (40.5°C) or higher, unless it comes down readily with treatment | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/003090.htm | Has a new rash or bruises Has pain with urination | yes |
+| medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/patientinstructions/000319.htm | Babies should drink breast milk or formula. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | If she does not pass much urine, or the urine is dark, give a lot more water. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | When a fever goes very high (over 40°C), it must be lowered at once: | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Put the person in a cool place. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Remove all clothing. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Pour water over him, or put cloths soaked in cool water on his chest and forehead. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | the fever goes down (below 38°C). | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Persons over 12 years: 2 tablets every 4 to 6 hours | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Dosage for acetaminophen (using 500 mg adult tablets): | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | Do not give more than 8 tablets in 24 hours. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | newborn, this means more than 60 breaths a minute | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | and 1 year, fast breathing is more than 50 breaths a minute, and for a child between 1 and 5 years old, 40 breaths a minute. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Do not count the breaths while the child is crying | yes |
+
 ## chemicals, fuel, fumes or unknown poison: if nobody can come
 
 **If nobody can come**
@@ -1725,6 +1780,31 @@ _From the CDC Yellow Book (2024), VITA's Village Technology Handbook, and Ready.
 | medlineplus.gov_en_all_2025-01 | medlineplus.gov/ency/article/001319.htm | Common choices include doxycycline, amoxicillin, azithromycin, cefuroxime, and ceftriaxone. | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 377 | Give doxycycline by mouth 2 times each day. In each dose give: adults: 100 mg (1 tablet) children 8 to 12: 50 mg (½ tablet) children under 8: Do not use doxycycline. | yes |
 | Hesperian_Where_There_Is_No_Doctor_2025 | 236 | Do not give doxycycline to people who are pregnant or breastfeeding. | yes |
+
+## fever: if nobody can come
+
+**If nobody can come**
+
+- **Find the cause and treat that.** Look for an infected wound, a bad tooth, a sore ear or throat, or burning when they pass urine, and ask me about it.
+- **Fast, shallow breathing and a cough:** treat it as pneumonia. Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, and with it azithromycin 500 mg once a day for 3 days. Not if ever allergic to penicillin. Children: a quarter to half of the adult amount. No azithromycin: for an adult, doxycycline 100 mg, 2 times a day for 5 to 7 days. Never in pregnancy or for a child under 8.
+- **Stiff neck, a very bad headache, and very sick:** this can be meningitis, and every minute counts. The book treats it with injected ampicillin: 500 mg for a child, 1 g for an adult, every 6 hours. Not if ever allergic to penicillin.
+- **A seizure:** ask me "seizure". Keep cooling them with water.
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | When possible, find and treat the cause of the fever. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | A very sick child with fast, shallow breathing probably has pneumonia. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | give amoxicillin by mouth, 1 g, 3 times a day for 5 to 7 days | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Give small children ¼ to ½ the adult dose. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 170 | Azithromycin works best: give 500 mg once a day for 3 days. If it is not available, give doxycycline, 100 mg, 2 times a day for 5 to 7 days. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 377 | children under 8: Do not use doxycycline. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 236 | Do not give doxycycline to people who are pregnant or breastfeeding. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 184 | Severe headache. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 184 | Stiff neck. | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 184 | Get medical help fast—every minute counts! | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 184 | Inject ampicillin every 6 hours, 500 mg for children or 1 g for adults | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 75 | unconscious, or if seizures (convulsions) begin, continue cooling with water | yes |
+| Hesperian_Where_There_Is_No_Doctor_2025 | 372 | A person who has once had any allergic reaction to penicillin should never be given any kind of penicillin, ampicillin or amoxicillin again | yes |
 
 ## acetaminophen (Tylenol, paracetamol): how much is too much
 

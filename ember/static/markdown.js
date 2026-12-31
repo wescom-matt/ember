@@ -77,12 +77,29 @@
   var RE_NOTE = /^_([^\n]+)_$/;  // a whole line in italics, such as the source under a card
   var RE_TSEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
+  var RE_CODE = /^(?:def \w+\(|import [\w.]+(?: as \w+)?$|from [\w.]+ import |class \w+[(:]|#!\/|#include\s*[<"]|@echo off)/;
+  var RE_GOES_ON = /^(?:\s|$|[#@)}\]]|(?:def|class|import|from|if|elif|else|for|while|try|except|finally|with|return|print|async|echo|do|done|then|fi|set|exit)\b|[\w.[\]"']+\s*[-+*/]?=|[\w.]+\()/;
+
+  function bareCode(lines) {
+    // A small model sometimes sends code without marking it. How many lines from the top are code, or 0.
+    if (!RE_CODE.test(lines[0]) || lines.some(function (l) { return RE_FENCE.test(l); })) return 0;
+    var n = 1;
+    while (n < lines.length && RE_GOES_ON.test(lines[n])) n++;
+    while (n > 1 && !lines[n - 1].trim()) n--;
+    return n >= 3 ? n : 0;
+  }
+
   function render(text, opts) {
     var highlight = !!(opts && opts.highlight);
     var lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
     if (lines.length > MAX_LINES) lines = lines.slice(0, MAX_LINES);
     var out = [], para = [], i = 0, m;
     function flush() { if (para.length) { out.push("<p>" + para.join("<br>") + "</p>"); para = []; } }
+    var bare = bareCode(lines);
+    if (bare) {
+      out.push(codeBlock(/^(?:def|import|from|class) /.test(lines[0]) ? "python" : "", lines.slice(0, bare).join("\n"), highlight));
+      i = bare;
+    }
     while (i < lines.length) {
       var line = lines[i];
       if ((m = RE_FENCE.exec(line))) {

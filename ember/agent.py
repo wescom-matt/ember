@@ -24,6 +24,7 @@ from ember import (
     budget,
     build_errors,
     calc,
+    childdoses,
     code_index,
     config,
     credmem,
@@ -704,6 +705,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     wide = ctx.survival and not survival.against_people(asked)
     text = fieldcare.instead_of_refusal(asked, survival.last_try(ctx.text), ctx.sources, wide)
     text += fieldcare.against_the_card(ctx.lead, ctx.card_seen, ctx.text)
+    text += childdoses.after_model(asked, ctx.text.removeprefix(ctx.lead))
     text += safety.check(asked, ctx.text.removeprefix(ctx.lead)) + safety.made_up_sources(ctx.text, ctx.sources)
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:

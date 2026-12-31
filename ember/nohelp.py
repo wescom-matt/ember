@@ -17,6 +17,16 @@ _PNEUMONIA = ("Adults: amoxicillin 1 g by mouth, 3 times a day for 5 to 7 days, 
               "day for 3 days. Not if ever allergic to penicillin.")
 
 STEPS: dict[str, tuple[str, ...]] = {
+    "fever": (
+        "**Find the cause and treat that.** Look for an infected wound, a bad tooth, a sore ear or throat, or burning "
+        "when they pass urine, and ask me about it.",
+        "**Fast, shallow breathing and a cough:** treat it as pneumonia. "
+        f"{_PNEUMONIA} Children: a quarter to half of the adult amount. No azithromycin: for an adult, doxycycline 100 "
+        "mg, 2 times a day for 5 to 7 days. Never in pregnancy or for a child under 8.",
+        "**Stiff neck, a very bad headache, and very sick:** this can be meningitis, and every minute counts. The book "
+        "treats it with injected ampicillin: 500 mg for a child, 1 g for an adult, every 6 hours. Not if ever allergic "
+        "to penicillin.",
+        "**A seizure:** ask me \"seizure\". Keep cooling them with water."),
     alarm.POISON: (
         "**Nothing by mouth, and no charcoal.** The one exception is the next line. Nothing at all if they cannot "
         "swallow well, are throwing up, having a seizure, or getting sleepy.",

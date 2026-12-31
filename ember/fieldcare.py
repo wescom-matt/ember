@@ -300,6 +300,7 @@ def _flat(question: str) -> str:
 def _every_card() -> tuple[Card, ...]:
     from ember import (  # they use Card from here
         carecards,
+        fevercards,
         homecards,
         huntcards,
         shopcards,
@@ -309,7 +310,8 @@ def _every_card() -> tuple[Card, ...]:
     )
 
     return (*urgentcards.CARDS, *carecards.HEALTH, *survivalcards.CARDS, *CARDS, *urgentcards.LAST, *homecards.CARDS,
-            *carecards.FOOD, *shopcards.CARDS, *huntcards.CARDS, *watercards.CARDS)
+            *carecards.FOOD, *shopcards.CARDS, *huntcards.CARDS, *watercards.CARDS,
+            *fevercards.CARDS)
 
 
 _SMALL = frozenset(("taking out a tick",))  # gives way to any emergency in the same message
@@ -404,12 +406,14 @@ def card_text(title: str, question: str) -> str:
     card = titled(title)
     if card is None:
         raise RuntimeError(f"no card called {title}")
-    from ember import huntcards  # it uses Card from here
+    from ember import fevercards, huntcards  # they use Card from here
 
     if card in huntcards.CARDS:
         card = huntcards.only_for(card, question)
     extra = _more(card, question)
     text = show(card) + (f"{extra}\n\n" if extra else "")
+    if title == fevercards.TITLE:
+        text += fevercards.amounts(question)
     if title == alarm.POISON:
         text = text.replace(f"{_head(card)}\n\n", f"{_head(card)}\n\n{risk.sort_line(alarm.flat(question))}\n\n", 1)
     return text

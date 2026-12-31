@@ -9,7 +9,19 @@ from typing import Any
 
 import pytest
 
-from ember import carecards, fieldcare, homecards, huntcards, kb, kiwix, library, urgentcards, watercards, wikipedia
+from ember import (
+    carecards,
+    fevercards,
+    fieldcare,
+    homecards,
+    huntcards,
+    kb,
+    kiwix,
+    library,
+    urgentcards,
+    watercards,
+    wikipedia,
+)
 from ember.kiwix import Kiwix
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,7 +130,7 @@ def test_every_number_on_a_new_card_is_in_a_quoted_line() -> None:
     snake = fieldcare.titled("snakebite")
     assert snake is not None
     cards = (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS, *carecards.HEALTH, *carecards.FOOD,
-             *huntcards.CARDS, *watercards.CARDS)
+             *huntcards.CARDS, *watercards.CARDS, *fevercards.CARDS)
     assert set(sources) - {snake.title} == {card.title for card in cards}
     for card in cards:
         quoted = _numbers(" ".join(row["quote"] for row in sources[card.title]))

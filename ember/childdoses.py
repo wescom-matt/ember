@@ -257,6 +257,44 @@ def show(question: str, last_reply: str = "") -> str:
     return f"{HEAD}{' and '.join(one.name for one in found)}\n\n{also}{ask}{body}{common}{_TOO_MUCH}"
 
 
+def for_fever(said: str) -> str:
+    """Under the fever card. Takes alarm.flat() text."""
+    tylenol, ibuprofen = MEDICINES[0], MEDICINES[1]
+    weight = _weight(said)
+    if weight:
+        body = "".join(f"## {one.name}\n\n{_for_weight(one, weight)}"
+                       + "".join(f"- {line}\n" for line in one.how) + "\n" for one in (tylenol, ibuprofen))
+    else:
+        body = (f"## How much {tylenol.name}\n\n{table(tylenol)}"
+                "For ibuprofen, ask me \"how much ibuprofen for a 40 pound child\", with your child's weight.\n\n")
+    return body + "".join(f"- {line}\n" for line in _COMMON) + "\n"
+
+
+_AMOUNT = (r"(?:\d+(?:[.,/]\d+)?|[\u00bc\u00bd\u00be\u215b]|half|quarter|one|two|three)"
+           r"(?: (?:an?|of an?|and a half|half|quarter))?[ -]?(?:adult |chewable |children's |regular )?"
+           r"(?:mg|milligrams?|ml|milliliters?|cc|tablets?|pills?|capsules?|teaspoons?|tsp|tablespoons?|doses?)")
+_SAYS_AMOUNT = re.compile(rf"(?<![\w.]){_AMOUNT}\b", re.IGNORECASE)
+NOT_CHECKED = "**\u26a0 The amount above is the model's own.** "
+
+
+def after_model(question: str, own_words: str) -> str:
+    """Goes under a model's answer that gives a child an amount: the checked amount, or that there is none."""
+    said = alarm.flat(question)
+    if not about_child(said):
+        return ""
+    parts = [p for p in re.split(r"(?<=[.!?;])\s|\n", own_words[:20_000]) if _SAYS_AMOUNT.search(p)]
+    words = alarm.flat(" ".join(parts))
+    found, others = _medicines(words), re.search(rf"\b{_OTHERS}\b", words)
+    if not found and not others:
+        return ""
+    weight = _weight(said)
+    checked = "".join(f"## {one.name}\n\n" + (_for_weight(one, weight) if weight else "") + table(one)
+                      for one in found)
+    first = "Use this checked one instead:\n\n" if found else ""
+    rest = "**Ember has no checked amount of the other medicine for a child: go by its label.**\n\n" if others else ""
+    return f"\n\n{NOT_CHECKED}{first}{checked}{rest}"
+
+
 def beside(question: str) -> str:
     """For an answer about how much is too much: the right amount, when it is about a child."""
     said = alarm.flat(question)
