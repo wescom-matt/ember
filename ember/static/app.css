@@ -317,7 +317,10 @@ table.chan td, table.chan th { padding: .15rem .5rem; font-size: .85rem; }
 .history-item { display: block; width: 100%; text-align: left; margin: 4px 0; }
 
 #project-select { max-width: 11rem; }
-.budget { font-size: 0.75rem; margin: 0.25rem 0.2rem 0; min-height: 1em; }
+.budget { font-size: 0.75rem; margin: 0.25rem 0.2rem 0; min-height: 1em; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.gauge { width: 90px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: none; }
+.gauge-fill { display: block; height: 100%; background: var(--accent2); }
+.gauge.high .gauge-fill { background: var(--danger, #ff5a5a); }
 .model-warn { font-size: 0.8rem; margin: 0.35rem 0.2rem 0; padding: 0.4rem 0.6rem; border-radius: 6px; background: rgba(230, 160, 40, 0.15); }
 ol.plan { font-size: 0.85rem; margin: 0.4rem 0 0.4rem 1.2rem; }
 ol.plan li.running { font-weight: 600; }

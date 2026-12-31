@@ -26,6 +26,7 @@ from ember import (
     notes,
     offers,
     ollama,
+    recall,
     records,
     taskstate,
     wiring,
@@ -241,6 +242,11 @@ def _find_code(
         return []
 
 
+def _recall(db_path: Path, conv_id: int, question: str, room: int) -> str:
+    with connect(db_path) as conn:
+        return recall.older(conn, conv_id, question, room)
+
+
 def prepare(
     db_path: Path,
     data_dir: Path,
@@ -283,6 +289,7 @@ def prepare(
     chunks = _find_code(data_dir, ollama_url, project, question, refs_room - len(kb_text), notices)
     code_text = code_index.format_chunks(chunks)
     summary, past, did = history(db_path, ollama_url, model, conv_id, past_room, window)
+    said = _recall(db_path, conv_id, question, max(0, refs_room - len(kb_text) - len(code_text))) if summary else ""
     parts = [system]
     if note_text:
         parts.append(f"Project notes ({project}):\n{note_text}")
@@ -290,12 +297,12 @@ def prepare(
         parts.append(f"{SUMMARY_HEAD}{summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
     ask_again(messages)
-    add_reference(messages, [code_text, kb_text, found, calc.block(results), offer_note, live])
+    add_reference(messages, [code_text, kb_text, said, found, calc.block(results), offer_note, live])
     if past and len(past[-1]["content"]) < asked_chars:
         notices.append("Your message was too long for this context size, so its middle was left out. "
                        "Pick a bigger Context or send it in parts.")
     hist_text = summary + "".join(m["content"] for m in past)
     use = budget.usage(plan, {
-        "system": system + live, "notes": note_text, "refs": code_text + kb_text + found, "history": hist_text,
+        "system": system + live, "notes": note_text, "refs": code_text + kb_text + found, "history": hist_text + said,
     })
     return Prepared(messages, use, chunks, did, notices)

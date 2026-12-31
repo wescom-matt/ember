@@ -45,7 +45,7 @@ _CARD_LANES: dict[str, tuple[str, ...]] = {
     "dislocated shoulder": ("health",), "cleaning a fresh wound": ("health",),
     "making water safe": ("food", "health", "shelter"),
     "canning tomatoes": ("food",), "canning green beans": ("food",), "canning peaches": ("food",),
-    "canning safely": ("food",), "ammunition for game": ("food",),
+    "canning safely": ("food",), "ammunition for game": ("food",), "building a water filter": ("food", "shelter"),
     "taking out a tick": ("health",), "storing dry and canned food": ("food",),
     "keeping vegetables and fruit over winter": ("food",),
     "water pump on the Nissan 3.5 V6 (VQ35DE)": ("repair",),

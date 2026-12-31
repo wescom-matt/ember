@@ -15,7 +15,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ember import carecards, childdoses, doses, fieldcare, homecards, huntcards, nohelp, urgentcards  # noqa: E402
+from ember import carecards, childdoses, doses, fieldcare, homecards, huntcards, nohelp, urgentcards, watercards  # noqa: E402
 from ember.httpjson import call_text  # noqa: E402
 from ember.kiwix import plain  # noqa: E402
 
@@ -71,7 +71,7 @@ def _texts() -> list[tuple[str, str, list[dict[str, Any]]]]:
     """(heading, the text it checks, its quoted lines), for the cards and then for their steps when nobody can come."""
     out = []
     new = (*urgentcards.CARDS, *urgentcards.LAST, *homecards.CARDS, *carecards.HEALTH, *carecards.FOOD,
-           *huntcards.CARDS)
+           *huntcards.CARDS, *watercards.CARDS)
     whole = {card.title: fieldcare.show(card) for card in new}
     whole |= {card.title: fieldcare.show(card) for card in fieldcare.CARDS if card.title in OLDER}
     alone = {title: nohelp.shown(title) for title in nohelp.STEPS}

@@ -1149,6 +1149,43 @@ _From hunting guides by Washington and Rhode Island, a whitetail guide, and Wiki
 | zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_ | 21 | The projectile will most likely go through both lungs | yes |
 | zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_ | 22 | blood trail to find your big game animal. Give the animal about 30 minutes after the shot to lie | yes |
 
+## building a water filter
+
+**Water card: building a water filter**
+
+1. **A homemade filter only clears the water. It is not safe to drink yet:** viruses and some bacteria go straight through. Step 6 is what makes it safe.
+2. **Collect:** a clean 5 gallon bucket, gravel, fine sand that passes through a window screen, cotton cloth, two pieces of wire mesh, and clean covered containers for the finished water. Wash the sand and gravel.
+3. **Build:** put a small outlet hole at the bottom. Then, from the bottom up:
+   - 4 inches of gravel
+   - cotton cloth between the two pieces of wire mesh
+   - 10 inches of the fine sand
+4. **Use:** let muddy water settle first, or strain it through layers of clean cloth. Then pour it in at the top and catch what comes out in a clean container.
+5. **Charcoal** is an extra, not a must. It improves taste and takes out some chemicals and metals. It does not kill germs.
+6. **Then always boil or bleach it.** Boil: a rolling boil for 1 full minute. Or regular unscented bleach (5.25 to 6%): 1/8 teaspoon in each gallon, stir, wait 30 minutes. It should smell slightly of bleach.
+7. **How much:** at least 1 gallon a day for each person.
+8. **A bigger one,** about 1 quart a minute: a steel drum 2 feet wide with 7 cubic feet of sand over gravel and a 3/32 inch hole at the bottom. Keep the sand under water, covered and dark. When it gets too slow, scrape off the top 1/4 inch of sand.
+
+_From the CDC Yellow Book (2024), VITA's Village Technology Handbook, and Ready.gov. No filter like this takes out salt, fuel or pesticides for certain: use the cleanest water you can find._
+
+| book | page | quoted line | found |
+|---|---|---|---|
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | A gravity sand filter can remove most of this suspended organic material, but it will always let virus and some bacteria pass through. For this reason, it is necessary to boil or chlorinate water after it has been filtered. | yes |
+| wwwnc.cdc.gov_en_all_2024-11 | wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection | An emergency sand filter can be made in a 20 L (≈5 gal) bucket, composed of a 10-centimeter (≈4 inch) layer of gravel beneath a 25-centimeter (≈10 inch) layer of sand; a layer of cotton cloth, sandwiched between two layers of wire mesh, separates the sand and gravel layers. | yes |
+| wwwnc.cdc.gov_en_all_2024-11 | wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection | from very fine sand at the top to large gravel at the bottom near the exit port. | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | The sand used should be fine enough to pass through a window screen. It should also be clean; it is best to wash it. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/water | Before treating, let any suspended particles settle to the bottom or strain them through coffee filters or layers of clean cloth. | yes |
+| wwwnc.cdc.gov_en_all_2024-11 | wwwnc.cdc.gov/travel/yellowbook/2024/preparing/water-disinfection | which further treats water by adsorbing organic and inorganic chemicals, including chlorine and iodine compounds, and most heavy metals, thereby improving odor, taste, and safety. GAC filters trap, but do not kill, microorganisms | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/water | bring water to a rolling boil for one full minute | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/water | Use only regular household liquid bleach that contains 5.25 to 6.0 percent sodium hypochlorite. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/water | Add 1/8 teaspoon of bleach per gallon of water, stir and let stand for 30 minutes. The water should have a slight bleach odor. | yes |
+| www.ready.gov_en_2024-12 | www.ready.gov/water | Store at least one gallon of water per person per day | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | should deliver 1 liter (1 quart) per minute of clear water, ready for boiling or chlorinating. Tools and Materials Steel drum: at least 60cm wide by 75cm (2' x 29 1/2") | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | Sand: 0.2 cubic meter (7 cubic feet) | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | The 2mm (3/32") hole at the bottom regulates the flow: it must not be made larger. | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | The water level must always be kept above the sand to protect this film. | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | Keep the filter covered so that it is perfectly dark | yes |
+| cd3wdproject.org_en_all_2025-11 | www.cd3wdproject.org/VITAHTML/SUBLEV/EN1/WTRRES.HTM | Scrape off and discard the top 1/2cm (1/4") of sand | yes |
+
 ## chemicals, fuel, fumes or unknown poison: if nobody can come
 
 **If nobody can come**

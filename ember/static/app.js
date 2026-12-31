@@ -201,10 +201,20 @@
   }
 
   function showBudget(u, code) {
-    if (!u) { $("budget").textContent = ""; return; }
+    var box = $("budget");
+    box.textContent = "";
+    if (!u || !u.ctx) return;
     var k = function (n) { return n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n); };
     var parts = [["sys", u.system], ["notes", u.notes], ["code/refs", u.refs], ["history", u.history], ["reply", u.reply]];
-    $("budget").textContent = "Context ~" + k(u.total) + " / " + k(u.ctx) + " tokens: " +
+    var used = Math.max(0, u.total - (u.reply || 0)), full = Math.min(100, Math.round(100 * used / u.ctx));
+    var bar = el("span", "gauge" + (full >= 75 ? " high" : ""));
+    var fill = el("span", "gauge-fill");
+    fill.style.width = Math.max(2, full) + "%";
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    box.appendChild(document.createTextNode("Context " + full + "% of " + ctxLabel(u.ctx) + " used"));
+    box.title = "About " + k(used) + " of " + k(u.ctx) + " tokens, with room kept for the reply. When it fills up, older messages are " +
+      "shortened to a summary and looked up again when you ask about them. " +
       parts.filter(function (p) { return p[1]; }).map(function (p) { return p[0] + " " + k(p[1]); }).join(" · ") +
       (code && code.length ? " · code: " + code.map(function (c) { return c.path.split("/").pop() + ":" + c.start; }).join(", ") : "");
   }

@@ -124,9 +124,22 @@ class NomadKB:
             direct = [h for h in self._library.direct(clean) if lanes.book_allowed(lane, _book(h))]
             paths = {h["path"] for h in direct}  # first, so a small window holds the right article
             hits = direct + [h for h in hits if h.get("path") not in paths]
-        best = [{**h, "path": _page(h)} for h in _dedupe(hits, k)]
+        best = [{**h, "path": _page(h)} | ({"forum": True} if _FORUM.search(_book(h)) else {})
+                for h in _dedupe(hits, k)]
         _mark_near(clean, best)
         return [{key: v for key, v in h.items() if key not in ("lift", "file")} for h in best]
+
+
+_FORUM = re.compile(r"stackexchange|stackoverflow|superuser|serverfault|askubuntu|\bQ&A\b", re.IGNORECASE)
+_UPLOAD_NAME = re.compile(r"\.pdf(?:-[0-9a-f]{12}\.pdf)?$", re.IGNORECASE)
+
+
+def _file_title(name: str) -> str:
+    """'zimgit-post-disaster_-_deer_hunt_basics_Hunting_Trapping__4_.pdf-9d97....pdf' -> 'deer hunt basics'."""
+    plain = _UPLOAD_NAME.sub("", name)
+    plain = re.sub(r"^zimgit-[a-z-]+_-_", "", plain)
+    plain = re.sub(r"(?:_[A-Z][A-Za-z]+)+__\d+_$", "", plain)
+    return " ".join(re.sub(r"[_+]+|(?<=[a-z])-(?=[A-Za-z])", " ", plain).split())[:200]
 
 
 def _page(item: dict[str, Any]) -> str:
@@ -274,6 +287,9 @@ def _snippet(hit: dict[str, Any]) -> dict[str, Any]:
     )
     source_path = _text(payload.get("source"))
     source = _text(payload.get("archive_title")) or source_path.rstrip("/").rsplit("/", 1)[-1] or "unknown source"
+    if _UPLOAD_NAME.search(source):
+        source = _file_title(source) or source
+        title = source if title == "Untitled" else title
     text = _text(payload.get("text"))
     if len(text) > MAX_SNIPPET_CHARS:
         text = text[:MAX_SNIPPET_CHARS].rstrip() + "..."
@@ -318,9 +334,10 @@ def format_context(hits: list[dict[str, Any]]) -> str:
         return "No matching passages were found in the knowledge base. Say so if it matters."
     lines = [config.PASSAGES_HEAD, "These are from books and from other people's questions. Their cars, boards, "
              "readings, weather and places are not the user's: never say the user has or did something that only a "
-             "passage says. Skip any passage about a different situation."]
+             "passage says. Skip any passage about a different situation. A forum post is one stranger's "
+             "question or opinion: never the only ground for anything that could hurt someone."]
     for h in hits:
-        lines.append(f"[{h['rank']}] {h['source']} — {h['title']}")
+        lines.append(f"[{h['rank']}] {h['source']}{' (forum post)' if h.get('forum') else ''} — {h['title']}")
         lines.append(h["text"])
         lines.append("")
     return "\n".join(lines).rstrip()

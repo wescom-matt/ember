@@ -234,7 +234,9 @@ CARDS: tuple[Card, ...] = (
                 "teaspoon; 55 gallons, about 4 1/2 teaspoons. Twice that if it is cloudy. Some official sheets use "
                 "up to "
                 "twice as much; it tastes stronger.")),
-         unless=r"\b(pool|hot tub|laundry|aquarium|fish tank|swim\w*)\b"),
+         unless=r"\b(pool|hot tub|laundry|aquarium|fish tank|swim\w*)\b"
+                r"|\b(?:build|make|making|scrounge|home ?-?made)\b.{0,80}\bfilt(?:er|ration)"
+                r"|\bfiltration system\b"),
     Card("hypothermia",
          r"\bhypotherm\w*\b|\b(too cold|freezing|cold)\b.{0,50}\b(shivering|confus\w*|slurr\w*|stumbl\w*"
          r"|unconscious)\b",
@@ -296,10 +298,18 @@ def _flat(question: str) -> str:
 
 
 def _every_card() -> tuple[Card, ...]:
-    from ember import carecards, homecards, huntcards, shopcards, survivalcards, urgentcards  # they use Card from here
+    from ember import (  # they use Card from here
+        carecards,
+        homecards,
+        huntcards,
+        shopcards,
+        survivalcards,
+        urgentcards,
+        watercards,
+    )
 
     return (*urgentcards.CARDS, *carecards.HEALTH, *survivalcards.CARDS, *CARDS, *urgentcards.LAST, *homecards.CARDS,
-            *carecards.FOOD, *shopcards.CARDS, *huntcards.CARDS)
+            *carecards.FOOD, *shopcards.CARDS, *huntcards.CARDS, *watercards.CARDS)
 
 
 _SMALL = frozenset(("taking out a tick",))  # gives way to any emergency in the same message

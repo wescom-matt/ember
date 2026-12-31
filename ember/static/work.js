@@ -43,7 +43,7 @@
     var head = el("div", "h", "[" + s.rank + "] ");
     head.appendChild(pageLink(s, s.title) || document.createTextNode(s.title));
     box.appendChild(head);
-    box.appendChild(el("div", "m", s.source + (s.section && s.section !== s.title ? " · " + s.section : "") +
+    box.appendChild(el("div", "m", s.source + (s.forum ? " · forum post" : "") + (s.section && s.section !== s.title ? " · " + s.section : "") +
       " · score " + Number(s.score).toFixed(3)));
     box.appendChild(el("div", "x", s.text));
     return box;
