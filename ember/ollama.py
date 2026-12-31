@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from ember import budget, config, patience
+from ember import budget, card, config, patience
 from ember.gate import GATE, check_cancel, current_window, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
@@ -181,6 +181,7 @@ def stream_chat(
         "keep_alive": config.OLLAMA_KEEP_ALIVE,
         "options": _chat_options(base_url, model, bool(tools) or _exacting(messages), _has_long_text(messages)),
     }
+    payload["options"].update(card_options(base_url, model, payload["options"]["num_ctx"], messages))
     if tools:
         payload["tools"] = tools
         if forced_json_template(base_url, model):
@@ -188,16 +189,36 @@ def stream_chat(
                 payload["options"]["num_predict"], config.MAX_LLAMA_TOOL_TOKENS)
     limits = _patience(base_url, model)
     with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
-        stream = stream_ndjson(
-            f"{base_url}/api/chat", payload, min(silent, limits.silent) if silent else limits.silent,
-            config.OLLAMA_MAX_STREAM_LINES, limits.turn,
-        )
+        wait = min(silent, limits.silent) if silent else limits.silent
+        started = False
         try:
-            yield from _read_chat(stream)
-        finally:
-            closer = getattr(stream, "close", None)
-            if closer is not None:
-                closer()
+            for part in _stream_once(base_url, payload, wait, limits.turn):
+                started = True
+                yield part
+            return
+        except RuntimeError as exc:
+            if started or not card.step_back(payload, exc):
+                raise
+        yield from _stream_once(base_url, payload, wait, limits.turn)
+
+
+def _stream_once(base_url: str, payload: dict[str, Any], silent: int, turn: int) -> Iterator[tuple[str, Any]]:
+    stream = stream_ndjson(f"{base_url}/api/chat", payload, silent, config.OLLAMA_MAX_STREAM_LINES, turn)
+    try:
+        yield from _read_chat(stream)
+    finally:
+        closer = getattr(stream, "close", None)
+        if closer is not None:
+            closer()
+
+
+def card_options(
+    base_url: str, model: str, window: int, messages: list[dict[str, Any]] | None = None,
+) -> dict[str, int]:
+    """Where the model goes. Every call must agree on this, or Ollama loads the model again."""
+    params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
+    pictures = any(m.get("images") for m in messages or [])
+    return card.options(model, show_model(base_url, model).get("details"), params, window, pictures)
 
 
 def complete(
@@ -218,13 +239,19 @@ def complete(
         "model": model, "messages": messages, "stream": False, "think": False,
         "keep_alive": config.OLLAMA_KEEP_ALIVE, "options": options,
     }
+    options.update(card_options(base_url, model, options["num_ctx"], messages))
     if schema is not None:
         options["temperature"] = 0
         payload["format"] = schema
     limits = _patience(base_url, model)
     with ollama_slot(), patience.watched(lambda: loaded_models(base_url) is not None):
         check_cancel()
-        data = call_json(f"{base_url}/api/chat", payload, limits.silent, limits.turn)
+        try:
+            data = call_json(f"{base_url}/api/chat", payload, limits.silent, limits.turn)
+        except RuntimeError as exc:
+            if not card.step_back(payload, exc):
+                raise
+            data = call_json(f"{base_url}/api/chat", payload, limits.silent, limits.turn)
     msg = data.get("message")
     text = msg.get("content") if isinstance(msg, dict) else None
     if not isinstance(text, str):

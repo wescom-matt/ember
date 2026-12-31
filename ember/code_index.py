@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ember import config, projects
+from ember import card, config, projects
 from ember.httpjson import call_json
 
 LOG = logging.getLogger("ember.code_index")
@@ -219,7 +219,8 @@ def source_files(bare: Path) -> list[tuple[str, str]]:
 # ---------- embeddings ----------
 def embed(ollama_url: str, texts: list[str]) -> list[list[float]]:
     data = call_json(
-        f"{ollama_url}/api/embed", {"model": EMBED_MODEL, "input": texts, "keep_alive": "5m"}, EMBED_TIMEOUT
+        f"{ollama_url}/api/embed",
+        {"model": EMBED_MODEL, "input": texts, "keep_alive": "5m", "options": card.SEARCH}, EMBED_TIMEOUT,
     )
     vecs = data.get("embeddings")
     if not isinstance(vecs, list) or len(vecs) != len(texts):

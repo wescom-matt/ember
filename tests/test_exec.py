@@ -255,14 +255,14 @@ def test_step_limit(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) ->
 
 def test_model_without_tools_falls_back(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ollama, "model_capabilities", lambda base, model: {"completion"})
-    events = _send(exec_client, "hi", exec_client.target_id, model="llama3.2-4k")  # type: ignore[attr-defined]
+    events = _send(exec_client, "disk?", exec_client.target_id, model="llama3.2-4k")  # type: ignore[attr-defined]
     assert events[0]["type"] == "notice" and "can't run commands" in events[0]["text"]
     assert events[-1]["type"] == "done"
 
 
 def test_master_off_falls_back(exec_client: TestClient) -> None:
     exec_client.put("/api/admin/exec", json={"exec_enabled": False})
-    events = _send(exec_client, "hi", exec_client.target_id)  # type: ignore[attr-defined]
+    events = _send(exec_client, "check the disk", exec_client.target_id)  # type: ignore[attr-defined]
     assert events[0]["type"] == "notice" and "off" in events[0]["text"]
 
 
@@ -271,7 +271,7 @@ def test_user_needs_can_exec(exec_client: TestClient) -> None:
     exec_client.post("/api/logout")
     login(exec_client, "rain", USER_PW)
     assert exec_client.get("/api/targets").json()["targets"] == []
-    events = _send(exec_client, "hi", exec_client.target_id)  # type: ignore[attr-defined]
+    events = _send(exec_client, "check the disk", exec_client.target_id)  # type: ignore[attr-defined]
     assert events[0]["type"] == "notice"
     exec_client.post("/api/logout")
     login(exec_client, "matt", ADMIN_PW)

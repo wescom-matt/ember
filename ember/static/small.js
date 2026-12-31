@@ -85,5 +85,8 @@
   fitViewport();
   render();
   check();
-  window.EmberSmall = { phase: setPhase, check: check, ollamaUp: function () { return ollamaUp; } };
+  window.EmberSmall = {
+    phase: setPhase, check: check, ollamaUp: function () { return ollamaUp; },
+    has: function (model) { return loaded.indexOf(model) >= 0; },
+  };
 })();

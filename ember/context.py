@@ -44,6 +44,14 @@ MAX_SUMMARY_TOKENS = 900  # writing is the slow part on a big model
 SUMMARY_INPUT_CHARS = 6000
 SUMMARY_ROW_CHARS = 800  # these three, and the token cap, are for 4k and grow with the window
 MAX_SUMMARY_CHARS = 900
+# Outside a project there is often no task at all, and the summary must not make one up from old advice.
+TALK_SUMMARY_PROMPT = (
+    "Summarize this earlier part of a chat, briefly, as notes about the past. Say what the user asked about and told "
+    "you, with names, numbers and choices, and the main point of each answer. If the subject changed, say so and keep "
+    "the older subject to one sentence. Do not write a to-do list, an active task or remaining steps. "
+    "Plain sentences, no preamble."
+)
+SUMMARY_HEAD = "Earlier in this chat, for background only; answer the newest message: "
 SUMMARY_PROMPT = (
     "Summarize this earlier part of a chat for the assistant's memory, briefly. "
     "Keep the active task goal, the open question, key decisions, files written, commands run, "
@@ -109,12 +117,13 @@ def _summarize(
     transcript = "\n".join(f"{r['role']}: {r['content'][:per_row]}" for r in rows)
     transcript = transcript[-budget.scale(SUMMARY_INPUT_CHARS, ctx):]
     head = f"Active task:\n{scratch}\n\n" if scratch else ""
+    prompt = SUMMARY_PROMPT if scratch else TALK_SUMMARY_PROMPT
     user = head + (f"Summary so far: {old_summary}\n\n" if old_summary else "") + f"New messages:\n{transcript}"
     try:
         text = ollama.complete(
             ollama_url,
             model,
-            [{"role": "system", "content": SUMMARY_PROMPT}, {"role": "user", "content": user}],
+            [{"role": "system", "content": prompt}, {"role": "user", "content": user}],
             min(MAX_SUMMARY_TOKENS, budget.scale(SUMMARY_TOKENS, ctx)),
         )
     except Cancelled:
@@ -146,7 +155,8 @@ def history(
         summary, upto = (str(conv["summary"]), int(conv["summary_upto"])) if conv else ("", 0)
         raw_rows = _rows(conn, conv_id, upto)
         rows = _with_actions(conn, conv_id, upto, raw_rows)
-        scratch = taskstate.render_for(conn, conv_id)
+        newest = next((str(r["content"]) for r in reversed(raw_rows) if r["role"] == "user"), "")
+        scratch = taskstate.for_summary(conn, conv_id, newest)
     size = len(summary) + sum(len(r["content"]) for r in rows)
     did = False
     keep = _keep_count(rows, max_chars, ctx)
@@ -277,7 +287,7 @@ def prepare(
     if note_text:
         parts.append(f"Project notes ({project}):\n{note_text}")
     if summary:
-        parts.append(f"Earlier in this chat (summary): {summary}")
+        parts.append(f"{SUMMARY_HEAD}{summary}")
     messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
     ask_again(messages)
     add_reference(messages, [code_text, kb_text, found, calc.block(results), offer_note, live])

@@ -46,7 +46,7 @@ def test_turn_uses_the_chosen_size(client: TestClient, monkeypatch: pytest.Monke
     monkeypatch.setattr("ember.chat.stream_chat", stream)
     conv = _chat(client)
     for ctx in (12288, None, 0):  # None keeps the saved choice; 0 goes back to automatic
-        body = {"content": "hi", "model": MODEL, "kb": "none", "ctx": ctx}
+        body = {"content": "why is the sky blue", "model": MODEL, "kb": "none", "ctx": ctx}
         reply = client.post(f"/api/conversations/{conv}/messages", json=body)
         assert [json.loads(x)["type"] for x in reply.text.splitlines()][-1] == "done"
     assert seen == [12288, 12288, 4096]

@@ -45,6 +45,7 @@ OLLAMA_CONNECT_TIMEOUT_SEC = 30
 OLLAMA_STREAM_IDLE_TIMEOUT_SEC = 300
 OLLAMA_STREAM_WALL_TIMEOUT_SEC = 600
 OLLAMA_SLOT_WAIT_SEC = 20
+MODEL_LOAD_SEC = 300  # the 26B is read from disk in one to two minutes
 OLLAMA_MAX_STREAM_LINES = 50_000
 MAX_HTTP_BYTES = 2_000_000
 STREAM_QUEUE_MAX = 32
@@ -107,6 +108,8 @@ def keep_alive(raw: str) -> str | int:
 
 
 OLLAMA_KEEP_ALIVE = keep_alive(os.environ.get("EMBER_KEEP_ALIVE", ""))
+# Off on a computer whose card is not the P1's: Ollama then places every model itself.
+FILL_CARD = os.environ.get("EMBER_FILL_CARD", "1").strip() != "0"
 
 
 def _env(name: str, default: str) -> str:

@@ -57,7 +57,7 @@ def test_chat_stream_carries_load_status(
     monkeypatch.setattr(ollama, "is_loaded", lambda url, model: loaded)
     login(client, "rain", USER_PW)
     conv = client.post("/api/conversations", json={"kb": "none"}).json()["id"]
-    body = {"content": "hi there", "model": "qwen3.5-9b-4k:latest", "kb": "none"}
+    body = {"content": "why is the sky blue", "model": "qwen3.5-9b-4k:latest", "kb": "none"}
     reply = client.post(f"/api/conversations/{conv}/messages", json=body)
     events = [json.loads(line) for line in reply.text.splitlines()]
     status = [e for e in events if e["type"] == "status"][-1]

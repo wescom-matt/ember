@@ -131,6 +131,7 @@ def _close_quietly(closer: Callable[[], None] | None) -> None:
 
 GATE = TurnGate()
 _SLOT = threading.Lock()
+_LOADING = threading.Event()
 _TLS = threading.local()
 
 
@@ -172,18 +173,33 @@ def check_cancel(cancel: threading.Event | None = None) -> None:
 
 
 @contextmanager
+def loading_model() -> Iterator[None]:
+    """While this is held, a question waits for the model to finish loading instead of giving up."""
+    _LOADING.set()
+    try:
+        yield
+    finally:
+        _LOADING.clear()
+
+
+def slot_busy() -> bool:
+    """Whether a model is being used right now."""
+    return _SLOT.locked()
+
+
+@contextmanager
 def ollama_slot(cancel: threading.Event | None = None) -> Iterator[None]:
     """Hold the single local Ollama slot, or fail after a bounded wait."""
     event = cancel if cancel is not None else current_cancel()
     deadline = time.monotonic() + config.OLLAMA_SLOT_WAIT_SEC
     acquired = False
-    steps = int(config.OLLAMA_SLOT_WAIT_SEC / SLOT_POLL_SEC) + 2
+    steps = int((config.OLLAMA_SLOT_WAIT_SEC + config.MODEL_LOAD_SEC) / SLOT_POLL_SEC) + 2
     for _ in range(steps):
         check_cancel(event)
         if _SLOT.acquire(timeout=SLOT_POLL_SEC):
             acquired = True
             break
-        if time.monotonic() >= deadline:
+        if time.monotonic() >= deadline and not _LOADING.is_set():
             break
     if not acquired:
         raise RuntimeError(

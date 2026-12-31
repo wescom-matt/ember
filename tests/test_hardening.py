@@ -249,7 +249,7 @@ def test_hung_turn_releases_lock(client: TestClient, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr("ember.chat.stream_chat", boom)
     conv = _conv(client)
     r = client.post(
-        f"/api/conversations/{conv}/messages", json={"content": "hello", "model": "llama3.2-4k", "kb": "none"}
+        f"/api/conversations/{conv}/messages", json={"content": "why?", "model": "llama3.2-4k", "kb": "none"}
     )
     assert r.status_code == 200
     kinds = [e["type"] for e in _events(r.text)]

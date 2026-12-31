@@ -8,7 +8,7 @@ import sqlite3
 from typing import Any
 
 from ember.db import now
-from ember.followup import is_greeting, is_short_followup
+from ember.followup import earlier, is_greeting, is_short_followup, leans_back
 
 MAX_GOAL = 200
 MAX_CONSTRAINTS = 200
@@ -130,8 +130,10 @@ def for_question(state: dict[str, Any], question: str, project: str) -> str:
     return render({"done_items": state.get("done_items") or []})
 
 
-def render_for(conn: sqlite3.Connection, conv_id: int) -> str:
-    return render(load(conn, conv_id))
+def for_summary(conn: sqlite3.Connection, conv_id: int, newest: str) -> str:
+    """The job in hand, for whoever shortens the chat: only a project's, or one the newest message goes on with."""
+    project = "yes" if _in_project(conn, conv_id) else ""
+    return for_question(load(conn, conv_id), newest, project)
 
 
 def update_after_turn(
@@ -140,7 +142,10 @@ def update_after_turn(
     state = load(conn, conv_id)
     user = " ".join((user_text or "").split())
     reply = (assistant_text or "").strip()
-    if (not state["goal"] or not _in_project(conn, conv_id)) and _is_goal(user):
+    in_project = _in_project(conn, conv_id)
+    if not in_project and _new_subject(conn, conv_id, user):
+        state.update(goal="", constraints="", plan=[], open_question="", decisions=[])  # what was done stays
+    if (not state["goal"] or not in_project) and _is_goal(user):
         state["goal"] = clip(user, MAX_GOAL)
     if is_short_followup(user) and state["open_question"]:
         _push(state["decisions"], f"{clip(user, 40)} -> {clip(state['open_question'], 80)}", MAX_DECISIONS)
@@ -153,6 +158,15 @@ def update_after_turn(
         state["plan"] = plan
     save(conn, conv_id, state)
     return state
+
+
+def _new_subject(conn: sqlite3.Connection, conv_id: int, user: str) -> bool:
+    """Whether a message leaves the last subject behind. Its steps would otherwise be passed on as the job in hand:
+    a chat about a water filter still had "find coarse sand" on its list when asked about a computer."""
+    if not user or is_short_followup(user) or is_greeting(user) or _CONTINUES.search(user):
+        return False
+    before = earlier(conn, conv_id)
+    return bool(before) and not leans_back(user, before[0])
 
 
 def _is_goal(user: str) -> bool:

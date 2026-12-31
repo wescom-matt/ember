@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ember import packs, wikipedia
+from ember import card, packs, wikipedia
 from ember.gate import ollama_slot
 from ember.httpjson import call_json
 from ember.kiwix import Kiwix, overlap, words
@@ -94,7 +94,8 @@ class Library:
         texts = [f"{PASSAGE_PREFIX}{i['title']}\n{i['text'][:SCORED_CHARS]}" for i in items]
         with ollama_slot():
             data = call_json(f"{self._ollama}/api/embed",
-                             {"model": EMBED_MODEL, "input": texts, "keep_alive": "5m"}, EMBED_SEC)
+                             {"model": EMBED_MODEL, "input": texts, "keep_alive": "5m", "options": card.SEARCH},
+                             EMBED_SEC)
         rows = data.get("embeddings")
         if not isinstance(rows, list) or len(rows) != len(items):
             raise RuntimeError("the embedding model returned the wrong number of results")

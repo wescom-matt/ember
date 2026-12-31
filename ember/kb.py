@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from ember import config, lanes
+from ember import card, config, lanes
 from ember.dev_kb import DevKB
 from ember.gate import ollama_slot
 from ember.httpjson import call_json
@@ -66,7 +66,8 @@ class NomadKB:
         self._books_at = 0.0
 
     def _embed(self, query: str) -> list[float]:
-        payload = {"model": NOMAD_EMBED_MODEL, "prompt": NOMAD_QUERY_PREFIX + query, "keep_alive": "5m"}
+        payload = {"model": NOMAD_EMBED_MODEL, "prompt": NOMAD_QUERY_PREFIX + query, "keep_alive": "5m",
+                   "options": card.SEARCH}
         with ollama_slot():
             data = call_json(f"{self._ollama}/api/embeddings", payload, KB_TIMEOUT_SEC)
         vector = data.get("embedding")

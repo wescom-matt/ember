@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import math
 
-from ember import alarm, lanes
+from ember import alarm, card, lanes
 from ember.httpjson import call_json
 
 LOG = logging.getLogger("ember.meaning")
@@ -24,7 +24,8 @@ KEEP = "5m"
 
 def vectors(ollama_url: str, lines: list[str], wait: int = WAIT_SEC) -> list[list[float]]:
     """One list of numbers for each line, all of length 1. RuntimeError or OSError when that does not work."""
-    asked = {"model": MODEL, "input": [PREFIX + line for line in lines], "keep_alive": KEEP}
+    asked = {"model": MODEL, "input": [PREFIX + line for line in lines], "keep_alive": KEEP,
+             "options": card.SEARCH}
     found = call_json(f"{ollama_url}/api/embed", asked, wait).get("embeddings")
     if not isinstance(found, list) or len(found) != len(lines):
         raise RuntimeError("the embedder did not answer for every line")

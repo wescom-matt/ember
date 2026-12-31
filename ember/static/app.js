@@ -86,7 +86,8 @@
     $("app-view").classList.remove("hidden");
     $("me-name").textContent = me.username;
     $("admin-btn").classList.toggle("hidden", !me.is_admin);
-    await Promise.all([loadModels(), loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey(), loadMemory()]);
+    var models = loadModels().then(function () { window.EmberReady.warm(); });
+    await Promise.all([models, loadKbs(), loadChats(), loadTargets(), loadProjectPicker(), loadSshKey(), loadMemory()]);
     newChat();
     window.EmberHome.prefetch();
   }
@@ -275,6 +276,7 @@
     closeSidebar();
     loadDraft();
     $("input").focus();
+    window.EmberReady.warm();
   }
 
   async function openChat(id) {
@@ -283,6 +285,7 @@
     if (window.EmberCode) window.EmberCode.close();
     var d = await api("GET", "/api/conversations/" + id);
     state.current = id;
+    window.EmberReady.clear();
     $("chat-title").textContent = d.conversation.title;
     if (state.models.some(function (m) { return m.name === d.conversation.model; })) $("model-select").value = d.conversation.model;
     showModel();
@@ -697,6 +700,7 @@
     else if (ev.type === "action" || ev.type === "confirm") { setStatus(a, ""); placeAction(a, ev.action); }
     else if (ev.type === "paused") { a.paused = true; setStatus(a, ""); }
     else if (ev.type === "budget") showBudget(ev.usage, ev.code);
+    else if (ev.type === "small_talk") window.EmberReady.warm(true);
     else if (ev.type === "record_offer") window.EmberRecords.place(a.extra, ev.offer);
     else if (ev.type === "plan") {
       a.plan = el("ol", "plan");
@@ -878,6 +882,7 @@
 
   function setSending(on) {
     var b = $("send-btn");
+    if (on) window.EmberReady.clear();
     b.classList.toggle("stop", on);
     b.title = on ? "Stop" : "Send (Enter)";
     b.setAttribute("aria-label", on ? "Stop the answer" : "Send");

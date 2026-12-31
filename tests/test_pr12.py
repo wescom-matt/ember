@@ -90,7 +90,7 @@ def test_llama_plain_chat_does_not_attach_tools(
     monkeypatch.setattr(ollama, "forced_json_template", lambda *_a: True)
     script = Script(["Hello. How can I help?"])
     monkeypatch.setattr(agent, "stream_chat", script)
-    events = _plain(exec_client, _conv(exec_client), "hello?")
+    events = _plain(exec_client, _conv(exec_client), "why is the sky blue?")
     assert script.tools_offered == [False]
     assert not any(e["type"] == "action" for e in events)
     system = script.seen[0][0]["content"]
@@ -104,7 +104,7 @@ def test_commands_toggle_keeps_tools_on_llama(
     script = Script(["Hi."])
     monkeypatch.setattr(agent, "stream_chat", script)
     _plain(
-        exec_client, _conv(exec_client), "hello?", exec=True,
+        exec_client, _conv(exec_client), "why is the sky blue?", exec=True,
         target_id=exec_client.target_id,  # type: ignore[attr-defined]
     )
     assert script.tools_offered[0] is True
@@ -328,7 +328,7 @@ def test_summarization_keeps_task_and_latest_turns(settings: Any, monkeypatch: p
         for i in range(10):
             conn.execute(
                 "INSERT INTO messages(conversation_id, role, content, created_at) VALUES (1, ?, ?, 0)",
-                ("user" if i % 2 == 0 else "assistant", f"message {i} " + "x" * 600),
+                ("user" if i % 2 == 0 else "assistant", f"message {i} " + ("go on " if i == 8 else "") + "x" * 600),
             )
         taskstate.update_after_turn(conn, 1, "Keep the valley radio net running overnight", "Working on it.")
     seen: dict[str, str] = {}

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ember import alarm, nohelp, risk
+from ember.followup import about_computers
 
 HELP = "If any trained help or a radio, phone or satellite contact can be reached, use it as well."
 
@@ -531,6 +532,8 @@ def seen(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
     text = show(card)
     known = {w for w in re.findall(r"[a-z]{4,}", f"{text} {card.title}".lower())} - _COMMON
     asked = set(re.findall(r"[a-z]{4,}", _flat(question).lower()))
+    if not known & asked and about_computers(question) and not poisoning(text):
+        return ""
     return text if known & asked or len(asked) <= 6 else ""
 
 

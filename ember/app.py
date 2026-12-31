@@ -31,9 +31,11 @@ from ember import (
     offers,
     ollama,
     projects,
+    smalltalk,
     taskstate,
     tools,
     trash,
+    warmup,
 )
 from ember.chat import Turn, run_turn
 from ember.config import Settings
@@ -84,6 +86,11 @@ def _ctx_choice(value: int | None) -> int | None:
 
 
 ContextSize = Annotated[int | None, AfterValidator(_ctx_choice)]
+
+
+class LoadIn(BaseModel):
+    ctx: ContextSize = None
+    model: str = Field(min_length=1, max_length=100)
 
 
 class ConversationIn(BaseModel):
@@ -216,6 +223,12 @@ def models(user: User, request: Request) -> dict[str, Any]:
     names = {m["name"] for m in items}
     default = ollama.normalize_model(settings.default_model, names) or (items[0]["name"] if items else "")
     return {"models": ollama.enrich_models(settings.ollama_url, items), "default": default}
+
+
+@CHAT.post("/api/models/load")
+def load_model(body: LoadIn, user: User, request: Request) -> dict[str, Any]:
+    """Bring a model into memory when it is picked."""
+    return warmup.load(request.app.state.settings.ollama_url, _check_model(request, body.model), body.ctx or 0)
 
 
 @CHAT.get("/api/status")
@@ -376,7 +389,7 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
                 conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
         if body.replace_from is not None:
             _rewind(request, user["id"], conv_id, body.replace_from)
-        if not body.raw:
+        if not body.raw and not smalltalk.kind(content):
             meaning.listen(settings.ollama_url, gist(content))
         if body.raw:
             stream = _raw_turn(request, user["id"], conv_id, body, content, model, think, records, vision)
@@ -405,7 +418,9 @@ def _note_home(request: Request, user_id: int, conv_id: int, body: MessageIn, co
 
 def _guess(body: MessageIn, content: str) -> str:
     """The lane a question looks like, when none was picked."""
-    return "" if body.raw or lanes.clean(body.lane) else lanes.guess(gist(content))
+    if body.raw or lanes.clean(body.lane) or smalltalk.kind(content):
+        return ""
+    return lanes.guess(gist(content))
 
 
 def _message_limit(request: Request, user_id: int, conv_id: int, body: MessageIn) -> int:
@@ -465,12 +480,9 @@ def _start_turn(
 ) -> Any:
     settings: Settings = request.app.state.settings
     pics = records or []
-    if body.investigate and not (alarm.crisis(gist(content)) or _dose_text(request, conv_id, gist(content))):
-        _require_room(request, conv_id, user["id"])
-        _save_survival(request, conv_id, user["id"], body.survival)
-        return start_invest(
-            settings.db_path, settings.ollama_url, request.app.state.vault, user["id"], conv_id, model, content,
-        )
+    chatter = "" if pics else smalltalk.answer(content, model)
+    if body.investigate and not (chatter or alarm.crisis(gist(content)) or _dose_text(request, conv_id, gist(content))):
+        return _invest_turn(request, user["id"], conv_id, body, content, model)
     answer = None
     with connect(_db(request)) as conn:
         _own_conversation(conn, conv_id, user["id"])
@@ -495,6 +507,8 @@ def _start_turn(
         return _card_alone(settings.db_path, turn_of(conv_id, body, stored, model, "", support=False), amounts)
     with connect(_db(request)) as conn:
         card = fieldcare.lead(conn, conv_id, gist(stored))
+        if chatter and not card:
+            return _small_talk(settings, conv_id, model, chatter)
         seen = fieldcare.seen(conn, conv_id, gist(stored))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
@@ -510,6 +524,29 @@ def _start_turn(
             request, user["id"], turn, kb, body.target_id, user_msg_id, body.host_pin, body.exec,
         ))
     return offers.ahead(events, run_turn(settings.db_path, settings.ollama_url, kb, turn))
+
+
+def _invest_turn(request: Request, user_id: int, conv_id: int, body: MessageIn, content: str, model: str) -> Any:
+    settings: Settings = request.app.state.settings
+    _require_room(request, conv_id, user_id)
+    _save_survival(request, conv_id, user_id, body.survival)
+    return start_invest(
+        settings.db_path, settings.ollama_url, request.app.state.vault, user_id, conv_id, model, content,
+    )
+
+
+def _small_talk(settings: Settings, conv_id: int, model: str, text: str) -> Any:
+    """One line from Ember itself. The library, the model and the chat's notes are left alone."""
+    if ollama.loaded_models(settings.ollama_url) is None:
+        text = smalltalk.NO_OLLAMA
+    with connect(settings.db_path) as conn:
+        conn.execute(
+            "INSERT INTO messages(conversation_id, role, content, thinking, sources, model, created_at) "
+            "VALUES (?, 'assistant', ?, '', '[]', ?, ?)", (conv_id, text, model, now()),
+        )
+    yield _event_line("token", t=text)
+    yield _event_line("small_talk")  # the page loads the model now, so that it really is ready
+    yield _event_line("done")
 
 
 def _raw_turn(

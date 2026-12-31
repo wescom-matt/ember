@@ -141,6 +141,7 @@
         <h2>What do you need?</h2>
       </div>
       <div id="messages" class="messages"></div>
+      <div id="ready-note" class="ready-note hidden" role="status"></div>
     </div>
     <div id="sos-bar" class="sos-bar">
       <span class="sos-pill"><button id="sos-open" type="button">Emergency · someone is hurt or in danger</button><button id="sos-x" type="button" class="sos-x" title="Hide" aria-label="Hide the emergency button">×</button></span>
@@ -436,6 +437,7 @@
   <h3>Keyboard shortcuts</h3>
   <ul class="help-list">
     <li><kbd>Enter</kbd> send, <kbd>Shift</kbd> + <kbd>Enter</kbd> new line</li>
+    <li>Type <kbd>1.</kbd> or <kbd>-</kbd> and a space to start a numbered list or bullets. <kbd>Shift</kbd> + <kbd>Enter</kbd> adds the next item, <kbd>Tab</kbd> moves an item in, <kbd>Shift</kbd> + <kbd>Tab</kbd> moves it out, and an empty item ends the list.</li>
     <li><kbd>/</kbd> write a message</li>
     <li><kbd>Alt</kbd> + <kbd>N</kbd> new chat</li>
     <li><kbd>Ctrl</kbd> + <kbd>K</kbd> search chats</li>
@@ -468,5 +470,7 @@
 <script src="/static/records.js"></script>
 <script src="/static/extras.js"></script>
 <script src="/static/modelpicker.js"></script>
+<script src="/static/ready.js"></script>
+<script src="/static/typing.js"></script>
 </body>
 </html>
