@@ -100,9 +100,9 @@ def _user_id(conn: sqlite3.Connection, conv_id: int) -> int:
 
 
 def _with_actions(
-    conn: sqlite3.Connection, conv_id: int, after: int, rows: list[sqlite3.Row],
+    conn: sqlite3.Connection, conv_id: int, after: int, rows: list[sqlite3.Row], window: int = 4096,
 ) -> list[dict[str, str]]:
-    notes_map = actnotes.notes_by_message(conn, conv_id, after, _user_id(conn, conv_id))
+    notes_map = actnotes.notes_by_message(conn, conv_id, after, _user_id(conn, conv_id), window)
     out: list[dict[str, str]] = []
     for row in rows:
         text = actnotes.attach(str(row["content"]), notes_map.get(int(row["id"]), ""))
@@ -148,14 +148,21 @@ def _keep_count(rows: list[dict[str, str]], max_chars: int, ctx: int) -> int:
 
 
 def history(
-    db_path: Path, ollama_url: str, model: str, conv_id: int, max_chars: int, ctx: int = 4096
+    db_path: Path, ollama_url: str, model: str, conv_id: int, max_chars: int, ctx: int = 4096,
+    fresh: bool = False,
 ) -> tuple[str, list[dict[str, str]], bool]:
-    """(summary, recent turns, summarized_now). Compresses older turns when they don't fit."""
+    """(summary, recent turns, summarized_now). Compresses older turns when they don't fit.
+
+    fresh: the newest message starts a subject of its own, so only it is sent. The older turns stay in the
+    database and in the summary; they come back as soon as a message belongs with them again.
+    """
+    if fresh:
+        return "", _newest_turn(db_path, conv_id, ctx), False
     with connect(db_path) as conn:
         conv = conn.execute("SELECT summary, summary_upto FROM conversations WHERE id = ?", (conv_id,)).fetchone()
         summary, upto = (str(conv["summary"]), int(conv["summary_upto"])) if conv else ("", 0)
         raw_rows = _rows(conn, conv_id, upto)
-        rows = _with_actions(conn, conv_id, upto, raw_rows)
+        rows = _with_actions(conn, conv_id, upto, raw_rows, ctx)
         newest = next((str(r["content"]) for r in reversed(raw_rows) if r["role"] == "user"), "")
         scratch = taskstate.for_summary(conn, conv_id, newest)
     size = len(summary) + sum(len(r["content"]) for r in rows)
@@ -185,6 +192,17 @@ def history(
     return summary, picked, did
 
 
+def _newest_turn(db_path: Path, conv_id: int, window: int = 4096) -> list[dict[str, str]]:
+    """The user's newest message by itself, with what its own commands did."""
+    with connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 1", (conv_id,),
+        ).fetchone()
+        if row is None or str(row["role"]) != "user":
+            return []
+        return _with_actions(conn, conv_id, int(row["id"]) - 1, [row], window)
+
+
 REFERENCE_HEAD = "[Notes and reference material added by Ember for this reply, not typed by the user]"
 REFERENCE_END = "[End of Ember's notes. The user's message follows.]"
 
@@ -204,6 +222,21 @@ def with_reference(text: str, blocks: list[str]) -> str:
     return f"{REFERENCE_HEAD}\n{body}\n{REFERENCE_END}\n\n{text}" if body else text
 
 
+def without_reference(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The same messages with Ember's notes and passages taken out of the newest one.
+
+    A model that has refused often hides behind the library: asked again with the passages gone, it answers from
+    what it knows instead of quoting a fence-post table.
+    """
+    if not messages or messages[-1].get("role") != "user":
+        return messages
+    text = str(messages[-1].get("content") or "")
+    head, mark, rest = text.partition(REFERENCE_END)
+    if not mark or REFERENCE_HEAD not in head:
+        return messages
+    return [*messages[:-1], {**messages[-1], "content": rest.lstrip()}]
+
+
 def add_reference(messages: list[dict[str, Any]], blocks: list[str]) -> None:
     if messages and messages[-1].get("role") == "user":
         messages[-1] = {**messages[-1], "content": with_reference(str(messages[-1].get("content") or ""), blocks)}
@@ -218,6 +251,15 @@ def ask_again(messages: list[dict[str, Any]]) -> None:
     asked, mark, _ = text[:MAX_ASKED_CHARS + 10].partition(followup.FILE_MARK)
     question = asked.strip() if mark else ""
     messages[-1] = {**messages[-1], "content": f"{text}\n\n{BRIEF}" + (f"\n{question}" if question else "")}
+
+
+def _last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
+    """Ember's newest answer, to see whether the new message carries on from it."""
+    row = conn.execute(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
+        (conv_id,),
+    ).fetchone()
+    return str(row["content"]) if row else ""
 
 
 def _earlier_question(conn: sqlite3.Connection, conv_id: int) -> str:
@@ -263,10 +305,11 @@ def prepare(
     mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
     notices: list[str] = []
     with connect(db_path) as conn:
+        fresh = followup.turned_page(question, followup.earlier(conn, conv_id), _last_reply(conn, conv_id))
         refs_room, past_room = budget.split_refs(plan, _chat_chars(conn, conv_id))
         asked_chars = _newest_chars(conn, conv_id)
         state = taskstate.load(conn, conv_id)
-        scratch = taskstate.for_question(state, question, project)
+        scratch = taskstate.for_question(state, question, project, fresh)
         mem = memory.for_conversation(conn, conv_id, mem_room)
         mem_left = memory.left_out(conn, conv_id, mem_room)
         prior = _earlier_question(conn, conv_id)
@@ -288,7 +331,7 @@ def prepare(
     kb_text = budget.fit(kb_context, refs_room // 2 if project else refs_room) if kb_context else ""
     chunks = _find_code(data_dir, ollama_url, project, question, refs_room - len(kb_text), notices)
     code_text = code_index.format_chunks(chunks)
-    summary, past, did = history(db_path, ollama_url, model, conv_id, past_room, window)
+    summary, past, did = history(db_path, ollama_url, model, conv_id, past_room, window, fresh)
     said = _recall(db_path, conv_id, question, max(0, refs_room - len(kb_text) - len(code_text))) if summary else ""
     parts = [system]
     if note_text:

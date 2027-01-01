@@ -21,6 +21,7 @@ from ember import (
     alarm,
     auth,
     budget,
+    cando,
     childdoses,
     config,
     credmem,
@@ -34,6 +35,7 @@ from ember import (
     ollama,
     projects,
     smalltalk,
+    survival,
     taskstate,
     tools,
     trash,
@@ -499,7 +501,7 @@ def _start_turn(
 ) -> Any:
     settings: Settings = request.app.state.settings
     pics = records or []
-    chatter = "" if pics else smalltalk.answer(content, model)
+    chatter = "" if pics else (smalltalk.answer(content, model) or cando.answer(gist(content)))
     if body.investigate and not (chatter or alarm.crisis(gist(content)) or _dose_text(request, conv_id, gist(content))):
         return _invest_turn(request, user["id"], conv_id, body, content, model)
     answer = None
@@ -529,9 +531,11 @@ def _start_turn(
         if chatter and not card:
             return _small_talk(settings, conv_id, model, chatter)
         seen = fieldcare.seen(conn, conv_id, gist(stored))
+        hard = survival.in_the_words(gist(stored), followup.earlier(conn, conv_id))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
-                project=body.project, small_steps=body.small_steps, survival=body.survival, lane=lanes.clean(body.lane),
+                project=body.project, small_steps=body.small_steps, lane=lanes.clean(body.lane),
+                survival=body.survival or hard,
                 guess=_guess(body, stored), data_dir=settings.data_dir, vision=vision)
     if refused:
         return _refuse_secret(settings.db_path, turn, stored, content, warning)

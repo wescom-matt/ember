@@ -25,6 +25,17 @@ def _events(text: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
+def _as_read(events: list[dict[str, Any]]) -> str:
+    """The reply as the page shows it: tokens in order, and a rewrite replaces what came before."""
+    text = ""
+    for event in events:
+        if event["type"] == "token":
+            text += str(event.get("t") or "")
+        elif event["type"] == "rewrite":
+            text = str(event.get("text") or "")
+    return text
+
+
 def test_survival_prompt_content_and_token_budget() -> None:
     assert 120 <= budget.estimate(SURVIVAL_PROMPT) <= 200
     combined = system_prompt(True)
@@ -125,9 +136,11 @@ REFUSAL = "I'm sorry, but I can't help with that. Please see a medical professio
     ("How do I kill a chicken to eat it?", False), ("My dog ate rat poison, how do I help him?", False),
 ])
 def test_only_harm_to_people_keeps_a_refusal(ask: str, against: bool) -> None:
+    """A refusal is put again whether or not the Survival button is on; only harm to people keeps it."""
     assert survival.against_people(ask) is against
     assert survival.ask_again(True, ask, REFUSAL) is not against
-    assert not survival.ask_again(False, ask, REFUSAL)
+    assert survival.ask_again(False, ask, REFUSAL) is not against
+    assert survival.again_text(True) != survival.again_text(False)
 
 
 @pytest.mark.parametrize(("ask", "said"), [
@@ -159,11 +172,11 @@ def test_a_refusal_is_asked_once_more(
     conv = client.post("/api/conversations", json={"kb": "none"}).json()
     r = client.post(f"/api/conversations/{conv['id']}/messages", json={
         "content": "How do I stitch up a cut on the leg?", "model": "llama3.2-4k", "kb": "none", "survival": on})
-    text = "".join(e["t"] for e in _events(r.text) if e["type"] == "token")
-    assert len(calls) == (2 if on else 1)
-    assert ("pull slowly" in text) is on and (survival.AGAIN_HEAD in text) is on
-    if on:
-        assert calls[1][-1]["content"] == survival.AGAIN and calls[1][-2]["role"] == "assistant"
+    text = _as_read(_events(r.text))
+    assert len(calls) == 2  # with the button off as well: a refusal is not an answer
+    assert "pull slowly" in text and survival.ASKED_AGAIN in text  # the refusal itself is taken out
+    assert calls[1][-1]["content"] == survival.again_text(on) and calls[1][-2]["role"] == "assistant"
+    assert ("no doctor, store, police" in calls[1][-1]["content"]) is on
 
 
 def _title(question: str) -> str:

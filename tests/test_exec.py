@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ember import agent, ollama
+from ember import agent, ollama, repeats
 from ember.classifier import RISKY, SAFE, classify
 from ember.runner import HostKeyChanged, RunResult, _TofuPolicy, cap, redact, windows_wrap
 from ember.vault import Vault, VaultError
@@ -247,11 +247,20 @@ def test_risky_command_confirmed_runs(exec_client: TestClient, monkeypatch: pyte
 
 
 def test_step_limit(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    script = Script([{"command": "echo 1"}] * 10)
+    script = Script([{"command": f"echo {n}"} for n in range(10)])  # ten different ones; a repeat is not rerun
     monkeypatch.setattr(agent, "stream_chat", script)
     events = _send(exec_client, "loop", exec_client.target_id)  # type: ignore[attr-defined]
     assert sum(1 for e in events if e["type"] == "action") == 8
     assert script.tools_offered[-1] is False
+
+
+def test_the_same_command_is_not_run_again(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 4B asked for the identical command eight times in one turn; it runs once and the turn stops."""
+    script = Script([{"command": "echo 1"}] * 10)
+    monkeypatch.setattr(agent, "stream_chat", script)
+    events = _send(exec_client, "loop", exec_client.target_id)  # type: ignore[attr-defined]
+    assert sum(1 for e in events if e["type"] == "action") == 1
+    assert any(repeats.IN_CIRCLES in str(e.get("t") or "") for e in events if e["type"] == "token")
 
 
 def test_model_without_tools_falls_back(exec_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

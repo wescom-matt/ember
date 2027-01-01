@@ -19,11 +19,14 @@ _SKIP = frozenset({
     "required", "please", "this", "that", "it", "one", "password", "secret", "here",
     "chat", "again", "redacted",
 })
+# The value has to sit right after the label on the same line. A pasted terminal prompt ("[sudo] password for
+# matt:" and then the command's own output) named the next word as Matt's password and accused him of sending it.
 _OFFER = re.compile(
     r"(?i)\b(?P<label>sudo\s+password|sudo\s+passwd|ssh\s+password|password|passwd|passphrase|credentials?|secret)"
-    r"\s*(?:is|are|=|:)\s*"
+    r"[ \t]*(?:is|are|=|:)[ \t]{0,3}"
     r"(?P<value>[^\s\"'`]{1,256})"
 )
+
 _PEM_START = re.compile(r"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----")
 _PEM_END = re.compile(r"-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
 _MAX_SCRUB = 200  # every password after a label is removed; this many are also removed elsewhere in the text

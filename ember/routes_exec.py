@@ -23,6 +23,7 @@ from ember import (
     lookback,
     machines,
     memory,
+    netfacts,
     offers,
     ollama,
     practice,
@@ -34,9 +35,27 @@ from ember import (
     taskstate,
     tools,
 )
-from ember.agent import AgentCtx, begin_small_steps, resume, run_agent, tool_prompt
+from ember.agent import (
+    WANTED_OUTPUT,
+    AgentCtx,
+    begin_small_steps,
+    resume,
+    run_agent,
+    tool_prompt,
+    wants_output,
+)
 from ember.budget import fit, plan, scale
-from ember.chat import Turn, _chunk_ref, _event, _retrieve, attach_and_strip, kb_query_for, on_the_bench, run_turn
+from ember.chat import (
+    Turn,
+    _chunk_ref,
+    _event,
+    _retrieve,
+    about_machines,
+    attach_and_strip,
+    kb_query_for,
+    on_the_bench,
+    run_turn,
+)
 from ember.context import pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
@@ -141,7 +160,8 @@ def start_exec_turn(
         sheet, machine_names = machines.sheet(conn, picked_id), machines.names(conn)
         to_check = [] if turn.lead or turn.small_steps else machines.to_check(
             conn, turn.question, followup.earlier(conn, turn.conversation_id))
-        if machines.is_about_one(conn, turn.question):
+        asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
+        if machines.is_about_one(conn, asked):  # "and the other one?" is still about the machine
             kb = None  # books about the mint plant only get in the way
     host = {"pin": used, "target_id": spec.id if spec else 0, "label": label, "choices": pills}
     if not allowed:
@@ -170,6 +190,10 @@ def start_exec_turn(
     if use_tools:
         prompt = tool_prompt(spec, names, sheet) + projects.prompt_text(settings.data_dir, turn.project)
         prompt = f"{prompt}\n{followup.OPTIONAL_TOOLS_NOTE}"
+        if netfacts.named_loosely(turn.question):  # "the 10 network" is not 192.168.10.0/24 until a computer says
+            prompt += netfacts.ASK_FIRST
+        if wants_output(turn.question):  # "the complete list" is the list, not "14 hosts and several others"
+            prompt += f"\n{WANTED_OUTPUT}"
         if not turn.small_steps:
             errands.run_that(ctx)
         if ctx.first_call is not None:
@@ -185,6 +209,8 @@ def _names_machine(db_path: Any, question: str) -> bool:
 def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool) -> bool:
     """No commands beside a checked card, or when Ember has already worked out the answer itself."""
     if turn.lead not in ("", fieldcare.UNCHECKED):
+        return False
+    if followup.asks_nothing(turn.question):  # a pasted window with nothing asked: read it, run nothing
         return False
     with connect(db_path) as conn:
         owned = records.owned_by_conversation(conn, turn.conversation_id)
@@ -243,7 +269,8 @@ def _exec_stream(
     if kb is not None:
         yield _event("sources", sources=hits)
     ctx.sources = hits
-    system = system_prompt(turn.survival, bool(prompt) or on_the_bench(ctx.db_path, turn)) + prompt
+    system = system_prompt(turn.survival, bool(prompt) or on_the_bench(ctx.db_path, turn),
+                           about_machines(ctx.db_path, turn)) + prompt
     if turn.small_steps:
         yield from _small_steps(ctx, turn, system, facts)
     else:

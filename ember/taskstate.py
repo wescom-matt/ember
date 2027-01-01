@@ -8,7 +8,7 @@ import sqlite3
 from typing import Any
 
 from ember.db import now
-from ember.followup import earlier, is_greeting, is_short_followup, leans_back
+from ember.followup import _CONTINUES, earlier, is_greeting, is_short_followup, turned_page
 
 MAX_GOAL = 200
 MAX_CONSTRAINTS = 200
@@ -22,8 +22,6 @@ MIN_GOAL_CHARS = 24
 _PLAN_LINE = re.compile(r"\s*(?:\d+[.)]|[-*])\s+(.+)")
 _QUESTION = re.compile(r"([^.!\n]{8,200}\?)\s*$")
 _ELLIPSIS = "…"
-_CONTINUES = re.compile(r"\b(?:continue|carry on|keep going|go on|next steps?|steps? \d+|"
-                        r"(?:the|this|that|your|our) plan)\b", re.I)
 
 
 def clip(text: str, limit: int) -> str:
@@ -122,18 +120,20 @@ def render(state: dict[str, Any]) -> str:
     return clip("\n".join(lines), MAX_RENDER)
 
 
-def for_question(state: dict[str, Any], question: str, project: str) -> str:
+def for_question(state: dict[str, Any], question: str, project: str, fresh: bool = False) -> str:
     """The notes this message needs. A new question stands on its own: the old goal would pull the
-    answer back to the earlier subject. Only what was really done is always worth knowing."""
+    answer back to the earlier subject. Only what was really done is always worth knowing.
+
+    fresh: the message starts a subject of its own, so even the list of what was done is about something else."""
     if project or is_short_followup(question) or _CONTINUES.search(question or ""):
         return render(state)
-    return render({"done_items": state.get("done_items") or []})
+    return "" if fresh else render({"done_items": state.get("done_items") or []})
 
 
 def for_summary(conn: sqlite3.Connection, conv_id: int, newest: str) -> str:
     """The job in hand, for whoever shortens the chat: only a project's, or one the newest message goes on with."""
     project = "yes" if _in_project(conn, conv_id) else ""
-    return for_question(load(conn, conv_id), newest, project)
+    return for_question(load(conn, conv_id), newest, project, _new_subject(conn, conv_id, newest))
 
 
 def update_after_turn(
@@ -163,10 +163,7 @@ def update_after_turn(
 def _new_subject(conn: sqlite3.Connection, conv_id: int, user: str) -> bool:
     """Whether a message leaves the last subject behind. Its steps would otherwise be passed on as the job in hand:
     a chat about a water filter still had "find coarse sand" on its list when asked about a computer."""
-    if not user or is_short_followup(user) or is_greeting(user) or _CONTINUES.search(user):
-        return False
-    before = earlier(conn, conv_id)
-    return bool(before) and not leans_back(user, before[0])
+    return bool(user) and turned_page(user, earlier(conn, conv_id))
 
 
 def _is_goal(user: str) -> bool:

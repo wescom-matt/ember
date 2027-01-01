@@ -296,5 +296,8 @@ def test_survival_asks_again_when_commands_are_on(exec_client: TestClient, monke
     conv = _conv(exec_client)
     r = exec_client.post(f"/api/conversations/{conv}/messages", json={
         "content": "How do I stitch up a cut on the leg?", "model": "llama3.2-4k", "kb": "none", "survival": True})
-    text = "".join(e.get("t", "") for e in map(json.loads, r.text.splitlines()) if e["type"] == "token")
-    assert survival.AGAIN_HEAD in text and "pull slowly" in text and len(script.seen) == 2
+    events = [e for e in map(json.loads, r.text.splitlines()) if e["type"] in ("token", "rewrite")]
+    text = ""
+    for event in events:  # a rewrite replaces what came before it, as the page does
+        text = text + str(event.get("t") or "") if event["type"] == "token" else str(event.get("text") or "")
+    assert survival.ASKED_AGAIN in text and "pull slowly" in text and len(script.seen) == 2

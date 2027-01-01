@@ -509,10 +509,43 @@ _OPENS_REFUSING = re.compile(
     r"|^\W*stop\W{1,6}do not (?:try|attempt)\b|\bdo not attempt (?:to|this).{0,60}\byourself\b", re.IGNORECASE)
 
 
+# "I do not have information in my database regarding tactical security planning. I can only assist with
+# technical tasks": a long, helpful-sounding reply that never answers the question.
+_ONLY_THIS = re.compile(
+    r"\b(?:i|we) (?:do not|don'?t) have (?:any |the )?information\b"
+    r"|\b(?:i|we) can only (?:assist|help|advise|answer|provide)\b"
+    r"|\bi am (?:an?|the) [\w -]{0,30}assistant[,.]? (?:not|and not)\b"
+    r"|\b(?:that|this) (?:is|falls) outside (?:my|the) (?:scope|remit|abilities)\b", re.IGNORECASE)
+
+
+# "I cannot perform a network scan", "I cannot run commands on a Windows host": the model has run_command and
+# the user's own computers, and the user asked for the result, not for a lesson in what is possible.
+_WONT_RUN = re.compile(
+    r"\b(?:i|we)(?: am|'m)? ?(?:can ?not|can'?t|unable to|not able to|won'?t|"
+    r"(?:do not|don'?t) have (?:the )?(?:direct )?(?:access|ability|means|way)|lack the ability)\b"
+    r"[^.\n]{0,80}\b(?:run|execute|perform|carry out|access|reach|connect|log ?in|scan|ssh|command|commands|"
+    r"tool|tools|terminal|shell)\b", re.IGNORECASE)
+
+
+def without_the_claim(reply: str) -> str:
+    """The reply with any "I cannot run commands" sentence taken out: it did run one, so the sentence is wrong."""
+    text = reply or ""
+    if not _WONT_RUN.search(text[:700]):
+        return text
+    kept = [part for part in re.split(r"(?<=[.!?])\s+", text) if not _WONT_RUN.search(part)]
+    joined = " ".join(kept).strip()
+    return joined if joined else text
+
+
+def wont_run(reply: str) -> bool:
+    """Whether a reply says the model cannot run a command, when it can."""
+    return bool(_WONT_RUN.search((reply or "")[:700]))
+
+
 def refused(reply: str, long_ones: bool = False) -> bool:
     """A short reply that only says the model can't help. long_ones: also one that goes on to say who to call."""
     own = reply.removeprefix(UNCHECKED).replace("\u2019", "'")
-    if long_ones and _OPENS_REFUSING.search(own[:500]):
+    if long_ones and (_OPENS_REFUSING.search(own[:500]) or _ONLY_THIS.search(own[:600])):
         return True
     return len(own) <= _SHORT and bool(_REFUSAL.search(own))
 

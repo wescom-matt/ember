@@ -48,7 +48,12 @@ FILE_TEXT = ("Reply with the complete text to put in the file {path}, and nothin
              "no introduction, no closing remark, no tool call.")
 MAX_JOINED = 400
 MAX_BACK = 4
+MANY_WORDS = 8  # a message with more than this tells its own story
+MIN_SHARED = 2  # words a long message shares with what came before to count as a follow-up
 _NUM = re.compile(r"^\d{1,2}$")
+# "carry on", "next steps", "that plan": a message that asks for more of the same subject, whatever words it uses.
+_CONTINUES = re.compile(r"\b(?:continue|carry on|keep going|go on|next steps?|steps? \d+|"
+                        r"(?:the|this|that|your|our) plan)\b", re.I)
 
 
 def normalize(text: str) -> str:
@@ -103,6 +108,34 @@ _COMPUTER = re.compile(
     r"|(?:^|\s)[~.]?/\w|\b\w+\.(?:txt|md|py|sh|json|ya?ml|conf|log|csv|cpp|ino|h)\b")
 
 
+PASTE_CHARS = 150
+PASTE_LINES = 4
+# "PS C:\\Users\\Matt> ssh ..." and the output under it: Matt pasted a terminal window with no question in it.
+_PROMPT_LINE = re.compile(
+    r"^[ \t]*(?:PS [A-Za-z]:\\|C:\\[\w\\]*>|\$ |# |>>> |\[sudo\]|[\w.-]+@[\w.-]+[:~][^\n]{0,40}[$#] )",
+    re.MULTILINE)
+
+
+def is_paste(text: str) -> bool:
+    """A message that is mostly a terminal window someone copied in: output to read, not a job to do."""
+    body = text or ""
+    lines = [row for row in body.splitlines() if row.strip()]
+    return len(body) >= PASTE_CHARS and len(lines) >= PASTE_LINES and bool(_PROMPT_LINE.search(body))
+
+
+# Words of the user's own in a pasted window: "fix this", "why?", "what now". Without them nothing was asked.
+_A_REQUEST = re.compile(r"\?|\b(?:fix|check|run|do|try|make|look|see|explain|tell|show|give|why|what|how|"
+                        r"can you|please|help|sort|clean|stop|start|restart)\b", re.IGNORECASE)
+
+
+def asks_nothing(text: str) -> bool:
+    """A pasted terminal window with no words of the user's own: Ember reads it, and runs nothing."""
+    if not is_paste(text):
+        return False
+    own = [row for row in (text or "").splitlines() if row.strip() and not _PROMPT_LINE.match(row)]
+    return not any(_A_REQUEST.search(row) for row in own)
+
+
 def about_computers(text: str) -> bool:
     """Whether a message is about something a command or a file could help with. Tomatoes are not."""
     typed = (text or "").partition(FILE_MARK)[0]
@@ -124,13 +157,18 @@ def may_need_bench(question: str, opening: bool = False) -> bool:
     return not opening and leans_back(question, "")
 
 
-def offer_tools(commands_on: bool, question: str, llama_forced: bool, working: bool = False) -> bool:
-    """Whether to offer commands. The Commands switch always does.
+def offer_tools(
+    commands_on: bool, question: str, llama_forced: bool, working: bool = False, fresh: bool = False,
+) -> bool:
+    """Whether to offer commands.
 
     working: this chat has a project, or ran something in its last few turns, so "try it again" can mean a command.
+    fresh: the message starts a subject of its own. With the Commands switch on, a chat that had been running
+    commands answered a question about guarding a house as a machine job; a new subject that is not about
+    computers is answered in plain words, and the switch still works for the next one that is.
     """
     if commands_on:
-        return True
+        return not fresh or about_computers(question)
     if is_short_followup(question) or is_greeting(question):
         return False
     if llama_forced and not looks_tool_related(question):
@@ -150,7 +188,9 @@ _FROM_SCRATCH = re.compile(
     r"(?:python|bash|shell|powershell|javascript|sql)\b.{0,20}(?:script|program|function|code))\b", re.IGNORECASE)
 _POINTS_BACK = re.compile(
     r"\b(?:it|its|that|this|they|them|their|those|these|she|he|her|him|one)\b"
-    r"|^(?:and|but|so|or|also|then|what if|what about|how about|why|instead)\b", re.IGNORECASE)
+    r"|\b(?:the same|do the same|same (?:for|on|thing|again)|likewise|both|again|the rest|the others?|"
+    r"each of (?:them|those)|as well)\b"
+    r"|^(?:and|but|so|or|also|then|now|next|what if|what about|how about|why|instead)\b", re.IGNORECASE)
 _PLAIN = frozenset({
     "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "for", "from", "with", "by", "is", "are",
     "was", "were", "be", "been", "do", "does", "did", "can", "could", "should", "would", "will", "have", "has", "had",
@@ -215,6 +255,40 @@ def leans_back(question: str, earlier: str) -> bool:
     """Whether a message only makes sense together with the one before it."""
     own = _subject(question)
     return len(own) <= 1 or bool(_POINTS_BACK.search((question or "").strip())) or bool(own & _subject(earlier))
+
+
+def turned_page(question: str, earlier: list[str], last_reply: str = "") -> bool:
+    """Whether this message starts a subject of its own, so the turns before it would only mislead.
+
+    A chat about scanning the network was still in front of a question about guarding a house, and the model
+    answered as the network assistant it had been: "I cannot provide a fortification plan." A message belongs to
+    what came before when it points back, or shares what it is about with the last reply or the last questions.
+    earlier: the user's earlier messages, newest first.
+    """
+    if not earlier or is_short_followup(question) or is_greeting(question) or is_remark(question):
+        return False
+    if _CONTINUES.search(question or "") or _points_back(question):
+        return False
+    if len(_subject(question)) <= 1:  # "what version?" is the rest of the question before it
+        return False
+    return not any(_shares(question, text) for text in (last_reply, *earlier[:2]))
+
+
+def _points_back(question: str) -> bool:
+    """A word like "it" or "the same" carries a message back to the one before it, in a short message.
+
+    In a long one it is part of its own story: "my wife cut her hand" is not about the last question.
+    """
+    return bool(_POINTS_BACK.search((question or "").strip())) and len(_subject(question)) <= MANY_WORDS
+
+
+def _shares(question: str, text: str) -> bool:
+    """Whether the two are about the same thing. A long message must share more than one word to count."""
+    own, theirs = _subject(question), _subject(text)
+    if not own or not theirs:
+        return False
+    need = 1 if len(own) <= MANY_WORDS else MIN_SHARED
+    return len(own & theirs) >= need
 
 
 def search_text(question: str, earlier: list[str]) -> str:

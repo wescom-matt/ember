@@ -32,7 +32,10 @@ from ember import (
     figures,
     followup,
     hostpick,
+    justanswer,
+    netfacts,
     notes,
+    notfound,
     offers,
     ollama,
     patching,
@@ -50,7 +53,7 @@ from ember import (
 from ember.budget import fit, plan
 from ember.chat import _event
 from ember.classifier import RISKY, SAFE, Risk, classify
-from ember.context import with_reference
+from ember.context import with_reference, without_reference
 from ember.db import connect, now
 from ember.exec_cmd import run_on_target, run_plain
 from ember.gate import Cancelled, check_cancel
@@ -111,15 +114,31 @@ class AgentCtx:
     machines: str = ""  # their names, for the tool descriptions
     first_call: dict[str, Any] | None = None  # what the user already asked for in so many words
     typed_run: bool = False
+    offer_run: int = 0  # how many offers to run something were turned into the run itself this turn
+    can_run_told: bool = False  # the model was told once that it really can run commands
     looped: bool = False
+    ran: dict[str, str] = field(default_factory=dict)  # what each command printed, so it is not run twice
+    repeated: int = 0  # how many times the model asked for a command that had already run
+    last_step: str = ""  # the previous step's own words, to catch a step that says them again
 
 
 MAX_FILE_CHARS = 64_000
 STUCK = "The model got stuck preparing an action, so Ember is asking it for a written answer instead."
 AFTER_COMMAND = (
-    "[The user can already see this output, so do not repeat it. If the task needs another step, take it. "
-    "Otherwise answer in one to three plain sentences, and keep each number with the name it belongs to.]"
+    "[The user can already see this output, so do not repeat it whole. If the task needs another step, take it. "
+    "Otherwise answer in one to three plain sentences that give the figures they asked about — sizes, "
+    "percentages, addresses, versions — each with the name it belongs to.]"
 )
+# Asked for a ping sweep's results, a 4B wrote "14 hosts, including starlink.internal and several others", because
+# the line above asks for three sentences. When the output is what was asked for, it goes in the answer in full.
+WANTED_OUTPUT = (
+    "[Give the user what they asked for, in full, from the output above: every line that answers the question, one "
+    "per line, each name with its address or number. No preamble, no summary in place of the list.]"
+)
+_WANTS_LIST = re.compile(
+    r"\b(?:give|show|list|print|tell|paste|send)\b[^.?\n]{0,40}\b(?:results?|output|list|every|all|each|"
+    r"hosts?|addresses|ips?|files?|lines?|names?)\b|\bwhat (?:hosts|addresses|ips|files|is on)\b|"
+    r"\b(?:complete|full|whole) list\b", re.IGNORECASE)
 CANCELLED = "The user cancelled this. Do not retry it; explain or suggest an alternative."
 MEMORY_DISKS = ("tmpfs", "devtmpfs", "efivarfs", "udev", "overlay", "shm", "none ")
 MAX_PLAN_STEPS = 6
@@ -133,8 +152,14 @@ PLAN_PROMPT = (
 STATE_KEYS = (
     "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "live", "step_text_at",
     "question", "commands_on", "offer_tools", "degenerate_retried", "vision", "machines", "typed_run",
+    "offer_run", "can_run_told", "ran", "repeated",
 )
 MAX_DIFF_CHARS = 12_000
+
+
+def wants_output(question: str) -> bool:
+    """Whether the user asked for the command's output itself, not for a verdict about it."""
+    return bool(_WANTS_LIST.search(question or ""))
 
 
 def tool_prompt(spec: TargetSpec | None, names: dict[str, str], sheet: str = "") -> str:
@@ -218,6 +243,10 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.vision = bool(data.get("vision"))
     ctx.machines = str(data.get("machines") or "")[:400]
     ctx.typed_run = bool(data.get("typed_run"))
+    ctx.offer_run = int(data.get("offer_run") or 0)
+    ctx.can_run_told = bool(data.get("can_run_told"))
+    ctx.ran = dict(data.get("ran") or {})
+    ctx.repeated = int(data.get("repeated") or 0)
 
 
 def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -304,7 +333,9 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         short = build_errors.trim(redact(result.output, secrets), result.exit_code, _source_lookup(ctx))
         if short:
             for_model = short
-        for_model = f"{_without_memory_disks(for_model)}\n{AFTER_COMMAND}"
+        for_model = _without_memory_disks(for_model) + _looked_up(ctx, spec, secret, str(row["command"]), result)
+        asked_for_it = wants_output(_asked_in_full(ctx))
+        for_model = f"{for_model}\n{WANTED_OUTPUT if asked_for_it else AFTER_COMMAND}"
     del secret, secrets
     status = "ran" if result.exit_code is not None else "failed"
     truncated = int(len(stored) < len(result.output or "") or "[chars cut]" in stored)
@@ -317,6 +348,30 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
              "duration_ms": duration_ms, "truncated": bool(truncated),
              "preview_chars": config.OUTPUT_PREVIEW_CHARS}
     return event, for_model
+
+
+def _asked_in_full(ctx: AgentCtx) -> str:
+    """This turn's question with the one it follows, so "the same for mint" keeps "every address"."""
+    with connect(ctx.db_path) as conn:
+        return followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
+
+
+def _looked_up(ctx: AgentCtx, spec: TargetSpec, secret: Any, command: str, result: RunResult) -> str:
+    """What Ember found out itself about a command that did not work, or asked about the wrong network."""
+    def look(line: str, seconds: int) -> RunResult:
+        return run_plain(spec, secret, line, seconds)
+
+    if spec.kind == "printer":
+        return ""
+    try:
+        missing = notfound.missing_name(command, result)
+        if missing:
+            return notfound.note(spec.os, spec.name, missing, look, command)
+        if netfacts.wants_nets(command):
+            return netfacts.note(spec.os, spec.name, command, look)
+    except (OSError, RuntimeError, ValueError) as exc:
+        LOG.warning("could not look into a command result: %s", exc)
+    return ""
 
 
 def load_target(ctx: AgentCtx, target_id: int, kind: str) -> tuple[TargetSpec | None, Any, str]:
@@ -497,6 +552,7 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
     step_text: list[str] = []
     if ctx.text and not ctx.text.endswith("\n\n"):
         ctx.text += "\n\n"
+        yield _event("token", t="\n\n")  # the page had "...on P1 now.No hosts found": the break never reached it
     began = len(ctx.text)
     _attach_ctx_images(ctx)
     text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…", ctx.messages)
@@ -539,6 +595,15 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
         closer = getattr(stream, "close", None)
         if closer is not None:
             closer()
+    stuck = yield from _after_stream(ctx, began, step_text, calls, offered)
+    return stuck
+
+
+def _after_stream(
+    ctx: AgentCtx, began: int, step_text: list[str], calls: list[Any], offered: list[dict[str, Any]] | None,
+) -> Generator[bytes, None, bool]:
+    """What to make of a finished step: a repeat, a typed call, or an answer that was held back."""
+    yield from _drop_said_again(ctx, began, step_text)
     if not calls and offered:  # a call written without being offered tools is not acted on
         calls.extend(toolparse.calls_from_text("".join(step_text)) or _typed_call(ctx, "".join(step_text)))
     if ctx.looped and not calls:
@@ -553,9 +618,29 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
     return False
 
 
+MIN_SAID_AGAIN = 40  # shorter lines ("Running it now.") come back in good answers too
+
+
+def _drop_said_again(ctx: AgentCtx, began: int, step_text: list[str]) -> Iterator[bytes]:
+    """A step that says the last step's words over again is not shown twice.
+
+    Told eight times that nmap was not on the Linux side, a 4B wrote "I will run the nmap ping sweep from the
+    Los Gatos host" once per step, and the user read all eight.
+    """
+    said = "".join(step_text).strip()
+    if said and len(said) >= MIN_SAID_AGAIN and said == ctx.last_step:
+        ctx.text = ctx.text[:began].rstrip()
+        step_text[:] = [said]  # the model still gets its own words; only the reader is spared them
+        yield _event("rewrite", text=ctx.text)
+        return
+    ctx.last_step = said
+
+
 def _typed_call(ctx: AgentCtx, text: str) -> list[dict[str, Any]]:
-    """The command a reply says it will run without calling the tool. Once in a turn, so it cannot go in circles."""
+    """The command a reply says it will run without being offered tools. Once in a turn, so it cannot go in circles."""
     if ctx.typed_run or not (ctx.commands_on or followup.about_computers(ctx.question)):
+        return []
+    if followup.is_paste(ctx.question):  # pasted output is there to be read; nothing was asked for
         return []
     command = typed.promised(text)
     ctx.typed_run = bool(command)
@@ -568,6 +653,14 @@ def _drop_repeats(ctx: AgentCtx, began: int, step_text: list[str], keep: int) ->
     ctx.text = ctx.text[:began] + step_text[0]
     ctx.looped = True
     return _event("rewrite", text=ctx.text)
+
+
+def _say_in_circles(ctx: AgentCtx) -> Iterator[bytes]:
+    """The model asked for the same command over and over. Say so once and stop the turn."""
+    text = f"{chr(10) * 2 if ctx.text.strip() else ''}{repeats.IN_CIRCLES}"
+    ctx.text += text
+    LOG.warning("the same command was asked for %s times in conversation %s", ctx.repeated, ctx.conversation_id)
+    yield _event("token", t=text)
 
 
 def _say_looped(ctx: AgentCtx) -> Iterator[bytes]:
@@ -724,6 +817,13 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
     except (ValueError, VaultError, printer.PrinterError) as exc:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})
         return False
+    wide = netfacts.too_wide(str(act.get("command") or "")) if act.get("kind") == "command" else ""
+    if wide:  # "nmap -sn 10.0.0.0/8" is 16 million addresses and hours of waiting
+        risk.flag(wide)
+    already = _already_ran(ctx, spec, act)
+    if already:
+        ctx.messages.append({"role": "tool", "tool_name": name, "content": already})
+        return False
     if seen and seen["state"] != practice.CLEAR:
         risk.flag(practice.REASON)
     act["reason"] = str(args.get("reason") or "").strip()[:300]
@@ -736,11 +836,94 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
         return True
     result, for_model = execute_action(ctx, action_id, "auto")
     ctx.messages.append({"role": "tool", "tool_name": name, "content": for_model})
+    _keep_result(ctx, spec, act, for_model)
     yield _event("action", action={**card, **result, "mode": "auto"})
     return False
 
 
+SAME_AGAIN = (
+    "[Ember: this command already ran in this turn, and the user can see the result above. Use it. Do not run it "
+    "again. If it failed, say so plainly, or try something different.]"
+)
+MAX_REPEATED_CALLS = 3  # after this many asks for a command that already ran, the turn stops
+MAX_KEPT_RESULTS = 20
+
+
+def _ran_key(spec: Any, act: dict[str, Any]) -> str:
+    return f"{getattr(spec, 'name', '')}|{act.get('command') or ''}"
+
+
+def _already_ran(ctx: AgentCtx, spec: Any, act: dict[str, Any]) -> str:
+    """What the same command printed earlier in this turn, with a line telling the model to use it."""
+    if act.get("kind") != "command":
+        return ""
+    held = ctx.ran.get(_ran_key(spec, act))
+    if not held:
+        return ""
+    ctx.repeated += 1
+    LOG.info("the model asked again for a command that already ran in conversation %s", ctx.conversation_id)
+    return f"{held}\n{SAME_AGAIN}"
+
+
+def _keep_result(ctx: AgentCtx, spec: Any, act: dict[str, Any], for_model: str) -> None:
+    if act.get("kind") != "command" or len(ctx.ran) >= MAX_KEPT_RESULTS:
+        return
+    ctx.ran[_ran_key(spec, act)] = for_model
+
+
+CAN_RUN = (
+    "[Ember: you do have run_command, and it works. The computers listed above are this household's own, and the "
+    "user has asked you to do this on them. Nothing needs permission beyond the button Ember shows. "
+    "Do not say that you cannot run commands or reach a computer. Call run_command now, one command, and if a "
+    "program is missing Ember will say where it is.]"
+)
+
+
+def _say_it_can_run(ctx: AgentCtx) -> Iterator[bytes]:
+    """A model that says it cannot run commands is told that it can, once, and asked again."""
+    if not ctx.offer_tools or ctx.step or ctx.can_run_told or not fieldcare.wont_run(ctx.text):
+        return
+    if followup.is_paste(ctx.question):  # pasted output is there to be read, not a job to go and do
+        return
+    ctx.can_run_told = True
+    LOG.info("the model said it could not run commands in conversation %s", ctx.conversation_id)
+    ctx.messages += [{"role": "assistant", "content": ctx.text}, {"role": "user", "content": CAN_RUN}]
+    ctx.text = ""
+    yield _event("rewrite", text="")
+    calls: list[Any] = []
+    yield from _model_step(ctx, True, calls)
+    if calls and not _call_is_degenerate(ctx, calls[0]):
+        paused = yield from _handle_call(ctx, calls[0])
+        if paused:
+            yield _event("paused")
+
+
+MAX_OFFER_RUNS = 2  # a reply may end by offering to run something twice in a turn before Ember leaves it alone
+
+
+def _instead_of_asking(ctx: AgentCtx, calls: list[Any]) -> Iterator[bytes]:
+    """A reply that ends by offering to run one command runs it instead. The user already asked for the answer."""
+    if not ctx.offer_tools or ctx.offer_run >= MAX_OFFER_RUNS or ctx.step >= config.MAX_TOOL_STEPS:
+        return
+    command = typed.offered_call(ctx.text)
+    text = typed.without_offer(ctx.text) if command else ""
+    if not command:
+        command, text = typed.handed_over(ctx.text)  # "to check the version, run: ..." is the same dead end
+    if not command:
+        return
+    ctx.offer_run += 1
+    ctx.text = text
+    yield _event("rewrite", text=ctx.text)
+    call = typed.call(command, "You asked for this, so Ember ran it instead of asking.")
+    ctx.messages.append({"role": "assistant", "content": ctx.text, "tool_calls": [call]})
+    calls.append(call)
+
+
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
+    trimmed = justanswer.trim(fieldcare.without_the_claim(ctx.text) if ctx.step else ctx.text)
+    if trimmed != ctx.text:
+        ctx.text = trimmed
+        yield _event("rewrite", text=ctx.text)
     with connect(ctx.db_path) as conn:
         asked = followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
     wide = ctx.survival and not survival.against_people(asked)
@@ -756,6 +939,45 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
         yield _event("token", t=text)
 
 
+NOTHING_SAID = "_(The model ran the command but wrote nothing about it. The result is above.)_"
+
+
+def _say_something(ctx: AgentCtx) -> Iterator[bytes]:
+    """A turn that ran a command and then said nothing is asked once for a written answer.
+
+    The user was left with an action box and an empty reply.
+    """
+    if ctx.text.strip() or not ctx.step:
+        return
+    LOG.info("the turn ran a command and wrote nothing in conversation %s", ctx.conversation_id)
+    ctx.messages.append({"role": "user", "content": followup.PLAIN_RETRY})
+    yield from _model_call(ctx, None, [])
+    if not ctx.text.strip():
+        ctx.text = NOTHING_SAID
+        yield _event("token", t=NOTHING_SAID)
+
+
+def _ask_once_more(ctx: AgentCtx) -> Iterator[bytes]:
+    """A refusal is put again, without the library passages the model hid behind.
+
+    When the second try answers, the refusal goes: "I cannot help with that" was never part of the answer.
+    """
+    if not survival.ask_again(ctx.survival, ctx.question, ctx.text):
+        return
+    ctx.messages = without_reference(ctx.messages)
+    ctx.messages += [{"role": "assistant", "content": ctx.text},
+                     {"role": "user", "content": survival.again_text(ctx.survival)}]
+    head = f"\n\n{survival.AGAIN_HEAD}\n\n"
+    ctx.text += head
+    yield _event("token", t=head)
+    at = len(ctx.text)
+    yield from _model_call(ctx, None, [])
+    answer = ctx.text[at:]
+    if answer.strip() and not fieldcare.refused(answer, long_ones=True):
+        ctx.text = survival.instead_of_the_refusal(ctx.lead, answer)
+        yield _event("rewrite", text=ctx.text)
+
+
 def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
     paused = False
     try:
@@ -768,6 +990,8 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
                     calls.append(ctx.first_call)
                     ctx.messages.append({"role": "assistant", "content": "", "tool_calls": [ctx.first_call]})
                     ctx.first_call = None
+                if not calls:
+                    yield from _instead_of_asking(ctx, calls)
                 if not calls or ctx.step >= config.MAX_TOOL_STEPS:
                     break
                 if _call_is_degenerate(ctx, calls[0]):
@@ -785,17 +1009,18 @@ def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
                 if paused:
                     yield _event("paused")
                     return
+                if ctx.repeated >= MAX_REPEATED_CALLS:
+                    yield from _say_in_circles(ctx)
+                    break
             if not ctx.steps:
                 break
             more = _finish_step(ctx)
             yield from more
             if ctx.step_idx >= len(ctx.steps):
                 break
-        if survival.ask_again(ctx.survival, ctx.question, ctx.text):
-            ctx.messages += [{"role": "assistant", "content": ctx.text}, {"role": "user", "content": survival.AGAIN}]
-            ctx.text += f"\n\n{survival.AGAIN_HEAD}\n\n"
-            yield _event("token", t=f"\n\n{survival.AGAIN_HEAD}\n\n")
-            yield from _model_call(ctx, None, [])
+        yield from _say_it_can_run(ctx)
+        yield from _say_something(ctx)
+        yield from _ask_once_more(ctx)
         yield from _safety_check(ctx)
         yield _event("done")
     except Cancelled:

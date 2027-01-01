@@ -18,7 +18,9 @@ from ember import (
     figures,
     followup,
     images,
+    justanswer,
     lanes,
+    machines,
     offers,
     ollama,
     repeats,
@@ -28,7 +30,7 @@ from ember import (
     taskstate,
     toolparse,
 )
-from ember.context import add_reference, pin_system, prepare
+from ember.context import add_reference, pin_system, prepare, without_reference
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, NomadKB, format_context
@@ -99,6 +101,15 @@ def on_the_bench(db_path: Any, turn: Turn) -> bool:
     return followup.may_need_bench(turn.question, opening)
 
 
+def about_machines(db_path: Any, turn: Turn) -> bool:
+    """Whether getting onto a computer could be part of this answer. It is not, in advice on guarding a house."""
+    if turn.project:
+        return True
+    with connect(db_path) as conn:
+        asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
+        return followup.about_computers(asked) or bool(machines.named(conn, asked))
+
+
 def kb_query_for(db_path: Any, turn: Turn) -> str | None:
     if followup.is_remark(turn.question) and not followup.is_short_followup(turn.question):
         return None
@@ -155,11 +166,7 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
-        if survival.ask_again(turn.survival, turn.question, "".join(reply)):
-            messages += [{"role": "assistant", "content": "".join(reply)}, {"role": "user", "content": survival.AGAIN}]
-            reply.append(f"\n\n{survival.AGAIN_HEAD}\n\n")
-            yield _event("token", t=reply[-1])
-            yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
+        yield from _ask_once_more(ollama_url, turn, messages, reply, thinking)
         yield from _safety_check(db_path, turn, reply, hits, messages)
         yield _event("done")
     except Cancelled:
@@ -176,12 +183,35 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         LOG.info("chat turn saved for conversation %s stopped=%s", turn.conversation_id, stopped)
 
 
+def _ask_once_more(
+    ollama_url: str, turn: Turn, messages: list[dict[str, Any]], reply: list[str], thinking: list[str]
+) -> Iterator[bytes]:
+    """A refusal is put again. When the second try answers, the refusal itself goes."""
+    if not survival.ask_again(turn.survival, turn.question, "".join(reply)):
+        return
+    messages = without_reference(messages)  # the passages are what it hid behind
+    messages += [{"role": "assistant", "content": "".join(reply)},
+                 {"role": "user", "content": survival.again_text(turn.survival)}]
+    reply.append(f"\n\n{survival.AGAIN_HEAD}\n\n")
+    yield _event("token", t=reply[-1])
+    at = len("".join(reply))
+    yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
+    answer = "".join(reply)[at:]
+    if answer.strip() and not fieldcare.refused(answer, long_ones=True):
+        reply[:] = [survival.instead_of_the_refusal(turn.lead, answer)]
+        yield _event("rewrite", text=reply[0])
+
+
 def _safety_check(
     db_path: Any, turn: Turn, reply: list[str], hits: list[dict[str, Any]], messages: list[dict[str, Any]]
 ) -> Iterator[bytes]:
     """Add a warning to the reply itself, so it is saved and read with it."""
     if turn.support:
         return
+    trimmed = justanswer.trim("".join(reply))
+    if trimmed != "".join(reply):
+        reply[:] = [trimmed]
+        yield _event("rewrite", text=trimmed)
     with connect(db_path) as conn:
         asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
     wide = turn.survival and not survival.against_people(asked)
@@ -224,7 +254,9 @@ def _prepare_turn(
     if turn.project:
         events.append(_event("status", text=f"Loading {turn.project} notes and code…"))
     prep = prepare(db_path, turn.data_dir, ollama_url, turn.model, turn.conversation_id, turn.project,
-                   turn.question, system_prompt(turn.survival, on_the_bench(db_path, turn)), context)
+                   turn.question,
+                   system_prompt(turn.survival, on_the_bench(db_path, turn),
+                                 about_machines(db_path, turn)), context)
     for text in prep.notices:
         events.append(_event("notice", text=text))
     if prep.summarized:
@@ -258,8 +290,9 @@ def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
     if row:
         prior = str(row["content"])
     anchor = followup.anchor_line(turn.question, str(state.get("open_question") or prior), str(state.get("goal") or ""))
+    fresh = followup.turned_page(turn.question, followup.earlier(conn, turn.conversation_id), prior)
     messages[0]["content"] = pin_system(messages[0]["content"], for_conversation(conn, turn.conversation_id))
-    add_reference(messages, [taskstate.for_question(state, turn.question, turn.project), anchor])
+    add_reference(messages, [taskstate.for_question(state, turn.question, turn.project, fresh), anchor])
 
 
 def _stream_reply(

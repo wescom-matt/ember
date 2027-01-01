@@ -1,0 +1,119 @@
+"""Which networks a computer is actually on.
+
+Asked to scan "the 10 network", a model wrote 192.168.10.0/24, scanned it, found nothing, and the summary
+carried the made-up network into the next turn. A computer knows its own addresses, so Ember asks it.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import logging
+import re
+from collections.abc import Callable
+
+from ember.runner import RunResult
+
+Look = Callable[[str, int], RunResult]
+
+LOG = logging.getLogger("ember.netfacts")
+LOOK_SEC = 20
+MAX_NETS = 4
+MAX_SHOWN = 6
+LOOK = ("ip -o -4 addr show scope global 2>/dev/null | awk '{print $4}'; "
+        "test -x /mnt/c/Windows/System32/ipconfig.exe && /mnt/c/Windows/System32/ipconfig.exe 2>/dev/null "
+        "| grep -i 'IPv4' | awk -F: '{print $2}'")
+WIN_LOOK = "ipconfig | Select-String IPv4"
+_CIDR = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3}/\d{1,2})(?![\w.])")
+_ADDR = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?:/(\d{1,2}))?(?![\w.])")
+_SCANS = re.compile(r"\b(?:nmap|arp-scan|fping|masscan|ping)\b", re.IGNORECASE)
+
+
+def _network(text: str) -> ipaddress.IPv4Network | None:
+    try:
+        return ipaddress.ip_network(text, strict=False)  # type: ignore[return-value]
+    except ValueError:
+        return None
+
+
+def asked_nets(command: str) -> list[ipaddress.IPv4Network]:
+    """The whole networks a command names, such as 192.168.1.0/24. A single address is not one."""
+    out: list[ipaddress.IPv4Network] = []
+    for text in _CIDR.findall(command or "")[:MAX_NETS]:
+        net = _network(text)
+        if net is not None and net.num_addresses > 1 and net not in out:
+            out.append(net)
+    return out
+
+
+def wants_nets(command: str) -> bool:
+    """Whether this command is worth checking: it sweeps a whole network it named."""
+    return bool(_SCANS.search(command or "")) and bool(asked_nets(command))
+
+
+# "both the 192 and the 10 network": a network named by part of its address. The model guessed 192.168.10.0/24.
+_LOOSE = re.compile(r"\b(?:the\s+)?(\d{1,3})(?:\.x{1,3}|\.\*)?\s*(?:network|net|subnet|range|side)\b",
+                    re.IGNORECASE)
+_LOOSE_PAIR = re.compile(r"\bboth\s+(?:the\s+)?(\d{1,3})\s+and\s+(?:the\s+)?(\d{1,3})\b", re.IGNORECASE)
+ASK_FIRST = (
+    "\n[Ember: the user named a network by part of its address. Do not guess the rest of it. Run "
+    "`ip -o -4 addr show scope global` on that computer first (and ipconfig.exe if it has a Windows side), and "
+    "use the networks it really has.]"
+)
+
+
+def named_loosely(text: str) -> bool:
+    """Whether a message names a network by part of its address, such as "the 10 network"."""
+    body = text or ""
+    if asked_nets(body):
+        return False
+    return bool(_LOOSE.search(body) or _LOOSE_PAIR.search(body))
+
+
+MAX_SWEEP = 1024  # addresses a sweep may cover before Ember asks first: a /22
+TOO_WIDE = "sweeps {count:,} addresses ({nets}); a house network is 256"
+
+
+def too_wide(command: str) -> str:
+    """Why a sweep needs asking first: it covers far more than any network here, or "" when it is ordinary."""
+    if not _SCANS.search(command or ""):
+        return ""
+    big = [net for net in asked_nets(command) if net.num_addresses > MAX_SWEEP]
+    if not big:
+        return ""
+    return TOO_WIDE.format(count=sum(net.num_addresses for net in big),
+                           nets=", ".join(str(net) for net in big[:2]))
+
+
+def own_nets(output: str) -> list[ipaddress.IPv4Network]:
+    """The networks a computer's own addresses sit on, from `ip -o -4 addr` or ipconfig."""
+    out: list[ipaddress.IPv4Network] = []
+    for addr, bits in _ADDR.findall(output or "")[:2 * MAX_SHOWN]:
+        if addr.startswith("127."):
+            continue
+        net = _network(f"{addr}/{bits or 24}")
+        if net is not None and net not in out:
+            out.append(net)
+    return out[:MAX_SHOWN]
+
+
+def note(spec_os: str, spec_name: str, command: str, look: Look) -> str:
+    """A line for the model when a command sweeps a network the computer is not on, else ""."""
+    asked = asked_nets(command)
+    if not asked:
+        return ""
+    try:
+        result = look(WIN_LOOK if spec_os == "windows" else LOOK, LOOK_SEC)
+    except (OSError, RuntimeError) as exc:  # a lookup must never cost the user their answer
+        LOG.warning("could not read the networks of %s: %s", spec_name, exc)
+        return ""
+    mine = own_nets(result.output or "")
+    if not mine:
+        return ""
+    stray = [net for net in asked if not any(net.overlaps(own) for own in mine)]
+    if not stray:
+        return ""
+    names = ", ".join(str(net) for net in mine)
+    missed = ", ".join(str(net) for net in stray)
+    return (f"\n[ember: {spec_name} is on {names}, and on nothing else. {missed} is not one of its networks, so "
+            "nothing there can answer. Use one of the networks above, or ask the user which one they mean. "
+            "Do not repeat the made-up one.]")

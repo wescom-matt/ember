@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 STOPPED = "_(Ember stopped the answer here, because the model began repeating itself.)_"
+IN_CIRCLES = "_(Ember stopped here: the model kept asking for a command that had already run.)_"
 LOOK_EVERY = 200  # characters
 LOOK_BACK = 6_000
 MIN_UNIT = 25  # shorter sentences and lines come back in good answers too

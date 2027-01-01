@@ -36,9 +36,16 @@ _OFFER = re.compile(r"\b(?:want|like|shall|should|may|can)\b[^?\n]{0,200}\b(?:ru
                     re.IGNORECASE)
 
 
+# A program given by its full path: "/mnt/c/Tools/ffmpeg/bin/ffmpeg.exe -version". Only where programs live, so
+# that `/etc/fstab` in a sentence is never taken for a command.
+_PROGRAM_PATH = re.compile(r"^(?:/mnt/[a-z]/|/usr/(?:local/)?s?bin/|/bin/|/sbin/|/opt/|~/bin/)[\w./ ()+-]{1,160}$")
+
+
 def _is_command(text: str) -> bool:
     words = text.strip().removeprefix("$ ").split()
-    return bool(words) and len(text) <= config.MAX_COMMAND_CHARS and words[0].lower() in _KNOWN
+    if not words or len(text) > config.MAX_COMMAND_CHARS:
+        return False
+    return words[0].lower() in _KNOWN or bool(_PROGRAM_PATH.match(words[0]))
 
 
 def _found(text: str) -> list[tuple[int, int, str]]:
@@ -75,6 +82,51 @@ def asked_to_run(question: str, last_reply: str) -> tuple[str, str]:
         return "", ""
     command = only_command(last_reply)
     return (command, (asked.group("on") or "").strip() if asked else "") if command else ("", "")
+
+
+def offered_call(reply: str) -> str:
+    """The command a reply ends by offering to run, or "".
+
+    "Would you like me to run `nmap -sn ...`?" is a dead end: the user said what they wanted one message ago.
+    Ember runs it instead, and a command that changes anything still waits for the Approve button.
+    """
+    tail = reply.rstrip()[-600:]
+    if not tail.endswith("?") or not _OFFER.search(tail):
+        return ""
+    return only_command(reply)
+
+
+# "To check its version, run:" and then the command: the user asked Ember for the answer, not for the command.
+# Never run what the reply warns against.
+_NOT_OURS = re.compile(r"\b(?:never|do not|don't|avoid|would (?:destroy|wipe|erase)|dangerous|careful)\b"
+                       r"[^.\n]{0,100}$", re.IGNORECASE)
+_HANDS_OVER = re.compile(
+    r"\b(?:run|execute|try(?: running)?|check(?: it)?(?: with)?|use|get it with)\b[^.\n`]{0,60}:?\s*$",
+    re.IGNORECASE)
+
+
+def handed_over(reply: str) -> tuple[str, str]:
+    """(command, the reply without the hand-over) when a reply ends by giving the user one command to run."""
+    found = _found(reply)
+    if not found or reply.rstrip().endswith("?"):
+        return "", ""
+    start, end, command = found[-1]
+    if reply[end:].strip():  # the command has to be the last thing in the reply, the thing handed over
+        return "", ""
+    before = reply[:start].rstrip()
+    tail = before[-200:]
+    # "Scanning 10.0.0.0/24 on Los Gatos:" introduces the command just as "run:" does.
+    if not (_HANDS_OVER.search(tail) or tail.endswith(":")) or _NOT_OURS.search(tail):
+        return "", ""
+    cut = max(before.rfind(". "), before.rfind("\n\n"), before.rfind("! "), before.rfind("? "))
+    return command, (before[:cut + 1].strip() if cut > 0 else before.strip())
+
+
+def without_offer(reply: str) -> str:
+    """The reply without the question at the end that Ember is about to answer by running the command."""
+    body = reply.rstrip()
+    cut = max(body.rfind(". "), body.rfind("\n"), body.rfind("! "))
+    return (body[:cut + 1].rstrip() if cut > 0 else body).rstrip()
 
 
 def call(command: str, reason: str, on: str = "") -> dict[str, object]:
