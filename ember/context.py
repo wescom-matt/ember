@@ -262,6 +262,12 @@ def _last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
     return str(row["content"]) if row else ""
 
 
+def _new_subject(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
+    """Whether this message leaves the chat behind, so its turns would only mislead."""
+    return followup.turned_page(question, followup.earlier(conn, conv_id), _last_reply(conn, conv_id),
+                                followup.ran_commands(conn, conv_id))
+
+
 def _earlier_question(conn: sqlite3.Connection, conv_id: int) -> str:
     row = conn.execute(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET 1",
@@ -305,7 +311,7 @@ def prepare(
     mem_room = budget.scale(memory.MAX_PROMPT_CHARS, window)
     notices: list[str] = []
     with connect(db_path) as conn:
-        fresh = followup.turned_page(question, followup.earlier(conn, conv_id), _last_reply(conn, conv_id))
+        fresh = _new_subject(conn, conv_id, question)
         refs_room, past_room = budget.split_refs(plan, _chat_chars(conn, conv_id))
         asked_chars = _newest_chars(conn, conv_id)
         state = taskstate.load(conn, conv_id)

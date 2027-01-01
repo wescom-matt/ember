@@ -56,6 +56,7 @@ from ember.classifier import RISKY, SAFE, Risk, classify
 from ember.context import with_reference, without_reference
 from ember.db import connect, now
 from ember.exec_cmd import run_on_target, run_plain
+from ember.followup import wants_output
 from ember.gate import Cancelled, check_cancel
 from ember.httpjson import SilentError
 from ember.images import attach_latest_user, attach_to_history, strip_ids
@@ -123,6 +124,7 @@ class AgentCtx:
 
 
 MAX_FILE_CHARS = 64_000
+MAX_FOUND_CHARS = 600  # what Ember found out about one command, kept with it for the turns after this one
 STUCK = "The model got stuck preparing an action, so Ember is asking it for a written answer instead."
 AFTER_COMMAND = (
     "[The user can already see this output, so do not repeat it whole. If the task needs another step, take it. "
@@ -135,10 +137,6 @@ WANTED_OUTPUT = (
     "[Give the user what they asked for, in full, from the output above: every line that answers the question, one "
     "per line, each name with its address or number. No preamble, no summary in place of the list.]"
 )
-_WANTS_LIST = re.compile(
-    r"\b(?:give|show|list|print|tell|paste|send)\b[^.?\n]{0,40}\b(?:results?|output|list|every|all|each|"
-    r"hosts?|addresses|ips?|files?|lines?|names?)\b|\bwhat (?:hosts|addresses|ips|files|is on)\b|"
-    r"\b(?:complete|full|whole) list\b", re.IGNORECASE)
 CANCELLED = "The user cancelled this. Do not retry it; explain or suggest an alternative."
 MEMORY_DISKS = ("tmpfs", "devtmpfs", "efivarfs", "udev", "overlay", "shm", "none ")
 MAX_PLAN_STEPS = 6
@@ -155,11 +153,6 @@ STATE_KEYS = (
     "offer_run", "can_run_told", "ran", "repeated",
 )
 MAX_DIFF_CHARS = 12_000
-
-
-def wants_output(question: str) -> bool:
-    """Whether the user asked for the command's output itself, not for a verdict about it."""
-    return bool(_WANTS_LIST.search(question or ""))
 
 
 def tool_prompt(spec: TargetSpec | None, names: dict[str, str], sheet: str = "") -> str:
@@ -324,6 +317,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         finish(ctx, action_id, status, mode, None, text)
         return {"id": action_id, "status": status, "exit_code": None, "output": text}, f"error: {text}"
     payload = json.loads(row["payload"] or "{}")
+    found = ""
     started = time.monotonic()
     result = _run_kind(ctx, spec, secret, kind, str(row["command"]), payload)
     duration_ms = int((time.monotonic() - started) * 1000)
@@ -333,7 +327,8 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
         short = build_errors.trim(redact(result.output, secrets), result.exit_code, _source_lookup(ctx))
         if short:
             for_model = short
-        for_model = _without_memory_disks(for_model) + _looked_up(ctx, spec, secret, str(row["command"]), result)
+        found = _looked_up(ctx, spec, secret, str(row["command"]), result)
+        for_model = _without_memory_disks(for_model) + found
         asked_for_it = wants_output(_asked_in_full(ctx))
         for_model = f"{for_model}\n{WANTED_OUTPUT if asked_for_it else AFTER_COMMAND}"
     del secret, secrets
@@ -342,7 +337,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
     with connect(ctx.db_path) as conn:
         if result.new_fingerprint and spec.id:
             targets.remember_fingerprint(conn, spec.id, result.new_fingerprint)
-    finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated)
+    finish(ctx, action_id, status, mode, result.exit_code, stored, duration_ms, truncated, found)
     _note_done(ctx, action_id, status, result.exit_code)
     event = {"id": action_id, "status": status, "exit_code": result.exit_code, "output": stored,
              "duration_ms": duration_ms, "truncated": bool(truncated),
@@ -477,13 +472,14 @@ def file_diff(spec: TargetSpec, secret: Any, path: str, content: str) -> str:
 
 def finish(
     ctx: AgentCtx, action_id: int, status: str, mode: str, code: int | None, output: str,
-    duration_ms: int | None = None, truncated: int = 0,
+    duration_ms: int | None = None, truncated: int = 0, found: str = "",
 ) -> None:
+    """Record how an action ended. found: what Ember looked up about it, kept so later turns still have it."""
     with connect(ctx.db_path) as conn:
         conn.execute(
             "UPDATE actions SET status = ?, mode = ?, exit_code = ?, output = ?, context = '', finished_at = ?, "
-            "duration_ms = ?, truncated = ? WHERE id = ?",
-            (status, mode, code, output, now(), duration_ms, truncated, action_id),
+            "duration_ms = ?, truncated = ?, found = ? WHERE id = ?",
+            (status, mode, code, output, now(), duration_ms, truncated, found[:MAX_FOUND_CHARS], action_id),
         )
 
 
@@ -799,6 +795,39 @@ def _ask_first(ctx: AgentCtx, action_id: int, card: dict[str, Any]) -> Iterator[
     yield _event("confirm", action={**{k: v for k, v in card.items() if k != "payload"}, "status": "pending"})
 
 
+GUESSED_NET = "Ember put the real network in place of {was}: {now} is what {host} is on."
+
+
+def _real_network(ctx: AgentCtx, spec: TargetSpec, act: dict[str, Any]) -> Iterator[bytes]:
+    """A network the user named by part of its address is read off the computer, not guessed by the model.
+
+    Told "both the 192 and the 10 network", a model wrote 192.168.10.0/24 and swept nothing. The computer knows
+    its own addresses, so Ember asks it and corrects the command before it runs.
+    """
+    command = str(act.get("command") or "")
+    numbers = netfacts.loose_numbers(_asked_in_full(ctx))
+    if not numbers or not netfacts.wants_nets(command):
+        return
+    there, secret, err = load_target(ctx, spec.id, "command")
+    if there is None or err:
+        return
+    try:
+        result = run_plain(there, secret, netfacts.WIN_LOOK if there.os == "windows" else netfacts.LOOK,
+                           netfacts.LOOK_SEC)
+    except (OSError, RuntimeError) as exc:  # a lookup must never cost the user their answer
+        LOG.warning("could not read the networks of %s: %s", spec.name, exc)
+        return
+    finally:
+        del secret
+    fixed = netfacts.instead_of_the_guess(command, netfacts.own_nets(result.output or ""), numbers)
+    if not fixed:
+        return
+    act["command"] = fixed
+    said = GUESSED_NET.format(was=command[:80], now=fixed[:80], host=spec.name)
+    LOG.info("corrected a guessed network on %s in conversation %s", spec.name, ctx.conversation_id)
+    yield _event("notice", text=said)
+
+
 def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
     """Classify and run (or pause on) one tool call. True when it waits for the user."""
     name, args, parse_err = _parse_call(call)
@@ -817,6 +846,8 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
     except (ValueError, VaultError, printer.PrinterError) as exc:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})
         return False
+    if act.get("kind") == "command" and isinstance(spec, TargetSpec):
+        yield from _real_network(ctx, spec, act)
     wide = netfacts.too_wide(str(act.get("command") or "")) if act.get("kind") == "command" else ""
     if wide:  # "nmap -sn 10.0.0.0/8" is 16 million addresses and hours of waiting
         risk.flag(wide)
@@ -910,6 +941,8 @@ def _instead_of_asking(ctx: AgentCtx, calls: list[Any]) -> Iterator[bytes]:
     if not command:
         command, text = typed.handed_over(ctx.text)  # "to check the version, run: ..." is the same dead end
     if not command:
+        command, text = _what_was_found(ctx), ctx.text
+    if not command:
         return
     ctx.offer_run += 1
     ctx.text = text
@@ -917,6 +950,31 @@ def _instead_of_asking(ctx: AgentCtx, calls: list[Any]) -> Iterator[bytes]:
     call = typed.call(command, "You asked for this, so Ember ran it instead of asking.")
     ctx.messages.append({"role": "assistant", "content": ctx.text, "tool_calls": [call]})
     calls.append(call)
+
+
+def _what_was_found(ctx: AgentCtx) -> str:
+    """The command Ember left ready after looking a missing program up, when the reply ran nothing.
+
+    Told "nmap is 100% installed on los gatos", a model offered to add it to the PATH. Ember had already found
+    the real path and written the whole command out; it runs that instead of offering again.
+    """
+    if not ctx.commands_on or ctx.step or ctx.ran:
+        return ""
+    with connect(ctx.db_path) as conn:
+        row = conn.execute(
+            "SELECT found FROM actions WHERE conversation_id = ? AND found != '' ORDER BY id DESC LIMIT 1",
+            (ctx.conversation_id,),
+        ).fetchone()
+    if not row:
+        return ""
+    note = str(row["found"])
+    name = notfound.found_name(note)
+    if not name or name.lower() not in ctx.question.lower():  # a later question about something else is not this
+        return ""
+    command = notfound.ready_command(note)
+    if command:
+        LOG.info("running what Ember found earlier in conversation %s", ctx.conversation_id)
+    return command
 
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:

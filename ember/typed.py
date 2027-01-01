@@ -100,8 +100,11 @@ def offered_call(reply: str) -> str:
 # Never run what the reply warns against.
 _NOT_OURS = re.compile(r"\b(?:never|do not|don't|avoid|would (?:destroy|wipe|erase)|dangerous|careful)\b"
                        r"[^.\n]{0,100}$", re.IGNORECASE)
+# The sentence may end in a full stop and then hand the command over on the next line: "I will try to locate
+# the binary to run it directly." and under it `which nmap`.
 _HANDS_OVER = re.compile(
-    r"\b(?:run|execute|try(?: running)?|check(?: it)?(?: with)?|use|get it with)\b[^.\n`]{0,60}:?\s*$",
+    r"\b(?:run|execute|try(?: running)?|check(?: it)?(?: with)?|use|locate|find|get it with)\b"
+    r"[^.\n`]{0,60}[.:]?\s*$",
     re.IGNORECASE)
 
 

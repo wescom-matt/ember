@@ -8,7 +8,7 @@ import sqlite3
 from typing import Any
 
 from ember.db import now
-from ember.followup import _CONTINUES, earlier, is_greeting, is_short_followup, turned_page
+from ember.followup import _CONTINUES, earlier, is_greeting, is_short_followup, ran_commands, turned_page
 
 MAX_GOAL = 200
 MAX_CONSTRAINTS = 200
@@ -163,7 +163,7 @@ def update_after_turn(
 def _new_subject(conn: sqlite3.Connection, conv_id: int, user: str) -> bool:
     """Whether a message leaves the last subject behind. Its steps would otherwise be passed on as the job in hand:
     a chat about a water filter still had "find coarse sand" on its list when asked about a computer."""
-    return bool(user) and turned_page(user, earlier(conn, conv_id))
+    return bool(user) and turned_page(user, earlier(conn, conv_id), "", ran_commands(conn, conv_id))
 
 
 def _is_goal(user: str) -> bool:

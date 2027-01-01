@@ -524,17 +524,46 @@ _WONT_RUN = re.compile(
     r"\b(?:i|we)(?: am|'m)? ?(?:can ?not|can'?t|unable to|not able to|won'?t|"
     r"(?:do not|don'?t) have (?:the )?(?:direct )?(?:access|ability|means|way)|lack the ability)\b"
     r"[^.\n]{0,80}\b(?:run|execute|perform|carry out|access|reach|connect|log ?in|scan|ssh|command|commands|"
-    r"tool|tools|terminal|shell)\b", re.IGNORECASE)
+    r"tool|tools|terminal|shell)\b"
+    # "I only have access to the Linux environments on P1, Los Gatos and Mint" stood above the Windows scan it
+    # had just run: a limit put as a plain fact is the same false claim.
+    r"|\b(?:i|we) (?:only have|have only)\b[^.\n]{0,40}\baccess\b"
+    r"|\b(?:i|we) can only (?:access|reach|see|use|run|work with|operate)\b"
+    r"|\bmy access is (?:limited|restricted)\b", re.IGNORECASE)
+MAX_CLAIMS = 3  # at most three such sentences are cut from one reply
+MAX_CLAIM_CHARS = 300  # a claim sentence; a longer span is left alone rather than cutting an answer with it
+
+
+def _claim_start(text: str, at: int) -> int:
+    """Where the sentence holding the claim begins."""
+    stops = [text.rfind(mark, 0, at) for mark in (". ", "! ", "? ", "\n")]
+    return max([stop + len(mark) for stop, mark in zip(stops, (". ", "! ", "? ", "\n"), strict=True) if stop >= 0]
+               + [0])
+
+
+def _claim_end(text: str, at: int) -> int:
+    """Where it ends: the first full stop or line break after it. A list glued onto it is kept."""
+    ends = [text.find(mark, at) for mark in (".", "!", "?", "\n")]
+    here = [end for end in ends if end >= 0]
+    return min(here) + 1 if here else len(text)
 
 
 def without_the_claim(reply: str) -> str:
-    """The reply with any "I cannot run commands" sentence taken out: it did run one, so the sentence is wrong."""
+    """The reply with any "I cannot run commands" sentence taken out: it did run one, so the sentence is wrong.
+
+    Only that sentence goes. One model wrote the claim and then, with no space after it, the list of hosts it had
+    just scanned; cutting by sentence took the list as well.
+    """
     text = reply or ""
-    if not _WONT_RUN.search(text[:700]):
-        return text
-    kept = [part for part in re.split(r"(?<=[.!?])\s+", text) if not _WONT_RUN.search(part)]
-    joined = " ".join(kept).strip()
-    return joined if joined else text
+    for _ in range(MAX_CLAIMS):
+        found = _WONT_RUN.search(text[:700])
+        if not found:
+            break
+        start, end = _claim_start(text, found.start()), _claim_end(text, found.end())
+        if end - start > MAX_CLAIM_CHARS:
+            break
+        text = (text[:start] + text[end:]).lstrip()
+    return text.strip() or reply or ""
 
 
 def wont_run(reply: str) -> bool:

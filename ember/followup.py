@@ -54,6 +54,17 @@ _NUM = re.compile(r"^\d{1,2}$")
 # "carry on", "next steps", "that plan": a message that asks for more of the same subject, whatever words it uses.
 _CONTINUES = re.compile(r"\b(?:continue|carry on|keep going|go on|next steps?|steps? \d+|"
                         r"(?:the|this|that|your|our) plan)\b", re.I)
+# "give me the complete list of hosts and ip addresses": the output itself is what was asked for, not a verdict
+# about it. Asked for a ping sweep's results, a 4B wrote "14 hosts, including starlink.internal and several others".
+_WANTS_OUTPUT = re.compile(
+    r"\b(?:give|show|list|print|tell|paste|send)\b[^.?\n]{0,40}\b(?:results?|output|list|every|all|each|"
+    r"hosts?|addresses|ips?|files?|lines?|names?)\b|\bwhat (?:hosts|addresses|ips|files|is on)\b|"
+    r"\b(?:complete|full|whole|entire) (?:list|output|results?)\b", re.IGNORECASE)
+
+
+def wants_output(question: str) -> bool:
+    """Whether the user asked for the command's output itself, not for a verdict about it."""
+    return bool(_WANTS_OUTPUT.search(question or ""))
 
 
 def normalize(text: str) -> str:
@@ -99,11 +110,11 @@ _COMPUTER = re.compile(
     r"\b(?:computers?|laptop|pc|servers?|p1|t480s?|zorin|los[- ]gatos|"
     r"mint (?:box|laptop|machine|host)|on (?:the )?mint|"
     r"raspberry pi|jetson|ember|ollama|nomad|docker|k3s|kubernetes|jenkins|linux|ubuntu|powershell|windows 1[01]|"
-    r"disk|ssd|cpu|gpu|uptime|(?:free|much|of) (?:ram|memory)|network|wi-?fi|ip address|ping|usb|"
+    r"disk|ssd|cpu|gpu|uptime|(?:free|much|of) (?:ram|memory)|network|wi-?fi|ip addresses?|ping|usb|"
     r"serial (?:port|monitor|console)|firmware|flash (?:the|my|it|this|a)|compile|sketch|esp32|arduino|git|repo|python|"
     r"npm|pip|(?:the|my|source|this) code|scripts?|programs?|apps?|software|config\w*|database|sqlite|"
     r"(?:the|a|an|this|that|my|new|text|log) files?|files|folders?|director(?:y|ies)|logs|"
-    r"shell|bash|sudo|ssh|commands?|reboot|systemctl|journalctl|hostname|printer|chirp|codeplug|"
+    r"shell|bash|sudo|ssh|commands?|reboot|systemctl|journalctl|hostnames?|hosts|printer|chirp|codeplug|"
     r"(?:the|my) radio(?:'s)? (?:channels|memory)|df|ls|uname|mkdir|pio)\b"
     r"|(?:^|\s)[~.]?/\w|\b\w+\.(?:txt|md|py|sh|json|ya?ml|conf|log|csv|cpp|ino|h)\b")
 
@@ -251,23 +262,36 @@ def earlier(conn: sqlite3.Connection, conv_id: int) -> list[str]:
     return [str(row[0]) for row in rows]
 
 
+def ran_commands(conn: sqlite3.Connection, conv_id: int) -> bool:
+    """Whether this chat has run a command. Then a message still about computers carries the same job on."""
+    row = conn.execute(
+        "SELECT 1 FROM actions WHERE conversation_id = ? AND status = 'ran' LIMIT 1", (conv_id,),
+    ).fetchone()
+    return row is not None
+
+
 def leans_back(question: str, earlier: str) -> bool:
     """Whether a message only makes sense together with the one before it."""
     own = _subject(question)
     return len(own) <= 1 or bool(_POINTS_BACK.search((question or "").strip())) or bool(own & _subject(earlier))
 
 
-def turned_page(question: str, earlier: list[str], last_reply: str = "") -> bool:
+def turned_page(question: str, earlier: list[str], last_reply: str = "", working: bool = False) -> bool:
     """Whether this message starts a subject of its own, so the turns before it would only mislead.
 
     A chat about scanning the network was still in front of a question about guarding a house, and the model
     answered as the network assistant it had been: "I cannot provide a fortification plan." A message belongs to
     what came before when it points back, or shares what it is about with the last reply or the last questions.
     earlier: the user's earlier messages, newest first.
+    working: this chat has run commands, so a message still about computers, or asking for output, is the same
+    job carried on. "Give me the complete list of hosts and ip addresses" shares no word with the sweep that
+    found them, and the list was thrown away with the rest of the chat.
     """
     if not earlier or is_short_followup(question) or is_greeting(question) or is_remark(question):
         return False
     if _CONTINUES.search(question or "") or _points_back(question):
+        return False
+    if working and (about_computers(question) or wants_output(question)):
         return False
     if len(_subject(question)) <= 1:  # "what version?" is the rest of the question before it
         return False

@@ -407,6 +407,7 @@ ADDED_COLUMNS = (
     ("messages", "raw", "INTEGER NOT NULL DEFAULT 0"),  # went straight to the model, or came straight back
     ("messages", "lane", "TEXT NOT NULL DEFAULT ''"),  # whose books came first for this question
     ("messages", "guess", "TEXT NOT NULL DEFAULT ''"),  # the same, when Ember worked the lane out itself
+    ("actions", "found", "TEXT NOT NULL DEFAULT ''"),  # what Ember found out about this command, kept for later turns
 )
 
 

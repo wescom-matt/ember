@@ -290,7 +290,8 @@ def _pin_plain(conn: Any, turn: Turn, messages: list[dict[str, Any]]) -> None:
     if row:
         prior = str(row["content"])
     anchor = followup.anchor_line(turn.question, str(state.get("open_question") or prior), str(state.get("goal") or ""))
-    fresh = followup.turned_page(turn.question, followup.earlier(conn, turn.conversation_id), prior)
+    fresh = followup.turned_page(turn.question, followup.earlier(conn, turn.conversation_id), prior,
+                                 followup.ran_commands(conn, turn.conversation_id))
     messages[0]["content"] = pin_system(messages[0]["content"], for_conversation(conn, turn.conversation_id))
     add_reference(messages, [taskstate.for_question(state, turn.question, turn.project, fresh), anchor])
 

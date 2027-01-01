@@ -69,6 +69,38 @@ def named_loosely(text: str) -> bool:
     return bool(_LOOSE.search(body) or _LOOSE_PAIR.search(body))
 
 
+def loose_numbers(text: str) -> list[str]:
+    """The numbers a message names a network by: "both the 192 and the 10 network" gives ["192", "10"]."""
+    out: list[str] = []
+    pair = _LOOSE_PAIR.search(text or "")
+    for number in ([*pair.groups()] if pair else []) + _LOOSE.findall(text or ""):
+        if number not in out:
+            out.append(str(number))
+    return out[:MAX_NETS]
+
+
+def meant_nets(mine: list[ipaddress.IPv4Network], numbers: list[str]) -> list[ipaddress.IPv4Network]:
+    """The computer's own networks that start with one of those numbers: what the user was pointing at."""
+    return [net for net in mine if str(net).split(".", 1)[0] in numbers]
+
+
+def instead_of_the_guess(command: str, mine: list[ipaddress.IPv4Network], numbers: list[str]) -> str:
+    """The same command with a guessed network swapped for the real one, or "" when nothing needs changing.
+
+    Asked for "the 10 network", a model wrote 192.168.10.0/24. The computer is on 10.0.0.0/24, and says so.
+    """
+    stray = [net for net in asked_nets(command) if not any(net.overlaps(own) for own in mine)]
+    meant = meant_nets(mine, numbers)
+    if not stray or not meant:
+        return ""
+    fixed = command or ""
+    spare = [net for net in meant if not any(net.overlaps(asked) for asked in asked_nets(command))]
+    for net in stray:
+        put = spare.pop(0) if spare else meant[0]
+        fixed = fixed.replace(str(net), str(put))
+    return fixed if fixed != command else ""
+
+
 MAX_SWEEP = 1024  # addresses a sweep may cover before Ember asks first: a /22
 TOO_WIDE = "sweeps {count:,} addresses ({nets}); a house network is 256"
 
