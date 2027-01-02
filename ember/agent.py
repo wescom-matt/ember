@@ -915,6 +915,7 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
         ctx.bad_tools = 0
         seen = None
         if act["kind"] == "command" and isinstance(spec, TargetSpec):
+            act["command"] = netfacts.tidy_targets(act["command"])
             seen = yield from _rehearse(ctx, spec, act["command"])
     except (ValueError, VaultError, printer.PrinterError) as exc:
         ctx.messages.append({"role": "tool", "tool_name": name or "tool", "content": f"error: {str(exc)[:200]}"})

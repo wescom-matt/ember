@@ -190,6 +190,31 @@ def test_both_networks_are_scanned(command: str, want: str) -> None:
     assert netfacts.instead_of_the_guess(command, MINE, ["192", "10"]) == want
 
 
+@pytest.mark.parametrize(
+    ("command", "want"),
+    [
+        ("nmap -sn 192.168.1.1-254,10.0.0.1-254", "nmap -sn 192.168.1.0/24 10.0.0.0/24"),  # nmap scans nothing
+        (f"'{NMAP}' -sn 192.168.1.1/24", f"'{NMAP}' -sn 192.168.1.0/24"),
+        ("nmap -sn 192.168.1.0/24,10.0.0.5", "nmap -sn 192.168.1.0/24 10.0.0.5"),
+        ("nmap -sn 192.168.1.*", "nmap -sn 192.168.1.0/24"),
+        ("nmap -p 22,80 192.168.1.1,5,9", "nmap -p 22,80 192.168.1.1,5,9"),  # a list nmap does take
+        ("nmap -sn 192.168.1.10-20", "nmap -sn 192.168.1.10-20"),
+        ("nmap 10.0.0.0/24 --exclude 10.0.0.1,10.0.0.2", "nmap 10.0.0.0/24 --exclude 10.0.0.1,10.0.0.2"),
+        ("nmap 10.0.0.0/24 --exclude=10.0.0.1,10.0.0.2", "nmap 10.0.0.0/24 --exclude=10.0.0.1,10.0.0.2"),
+        ("ip addr add 192.168.1.5/24 dev eth0; nmap -sn 10.0.0.1/24",
+         "ip addr add 192.168.1.5/24 dev eth0; nmap -sn 10.0.0.0/24"),
+        ("df -h", "df -h"),
+    ],
+)
+def test_scan_targets_are_written_so_nmap_takes_them(command: str, want: str) -> None:
+    assert netfacts.tidy_targets(command) == want
+
+
+def test_an_oddly_written_network_still_gets_its_missing_partner() -> None:
+    command = netfacts.tidy_targets(f"'{NMAP}' -sn 192.168.1.1/24")
+    assert netfacts.instead_of_the_guess(command, MINE, ["192", "10"]) == f"'{NMAP}' -sn 192.168.1.0/24 10.0.0.0/24"
+
+
 def test_the_reply_names_only_what_was_scanned() -> None:
     said = "I will scan both the 192.168.1.0/24 and 192.168.10.0/24 networks.\n\n192.168.1.1\n10.0.0.24"
     ran = [f"'{NMAP}' -sn 192.168.1.0/24 10.0.0.0/24"]

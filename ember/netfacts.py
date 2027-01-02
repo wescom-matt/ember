@@ -45,6 +45,31 @@ def asked_nets(command: str) -> list[ipaddress.IPv4Network]:
     return out
 
 
+_NMAP_PART = re.compile(r"\bnmap\b[^;|&\n]*", re.IGNORECASE)
+_WHOLE_RANGE = re.compile(r"(?<![\w.,/-])(\d{1,3}(?:\.\d{1,3}){2})\.(?:[01]-25[45]|\*)(?![\w.,/*-])")
+_JOINED = re.compile(r"(?<=[\d*]),(?=\d{1,3}(?:\.[\d*-]+){3}(?![\w.]))")
+_LIST_OPTION = re.compile(r"(?:--[\w-]+|-[DSbe])[ =]$")  # "--exclude 192.168.1.1,192.168.1.2" takes commas
+
+
+def _tidy_part(part: str) -> str:
+    words = re.split(r"(\s+)", part)
+    for at, word in enumerate(words):
+        before = "".join(words[max(0, at - 2):at])
+        if not word.startswith("-") and not _LIST_OPTION.search(before):
+            words[at] = _JOINED.sub(" ", word)
+    text = _WHOLE_RANGE.sub(r"\1.0/24", "".join(words))
+    return _CIDR.sub(lambda found: str(_network(found.group(1)) or found.group(1)), text)
+
+
+def tidy_targets(command: str) -> str:
+    """The same nmap scan with its networks written the ordinary way.
+
+    "192.168.1.1-254,10.0.0.1-254" is no target to nmap: it scans nothing and reports "0 hosts up", which a model
+    read as an empty network. 192.168.1.1/24 does work, but hid the network from the checks below.
+    """
+    return _NMAP_PART.sub(lambda found: _tidy_part(found.group(0)), command or "")
+
+
 def wants_nets(command: str) -> bool:
     """Whether this command is worth checking: it sweeps a whole network it named."""
     return bool(_SCANS.search(command or "")) and bool(asked_nets(command))
