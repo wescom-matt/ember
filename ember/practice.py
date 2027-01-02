@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ember import invest_classify
+from ember import invest_classify, winside
 from ember.classifier import WIN_DELETE, _linux_segments
 from ember.runner import RunResult
 
@@ -48,7 +48,7 @@ _BUILDERS = frozenset({
     "curl", "wget", "avrdude", "dfu-util", "openocd", "st-flash", "picotool", "systemctl", "service", "kill", "pkill",
     "killall", "reboot", "shutdown", "poweroff", "halt", "init", "mount", "umount", "ufw", "iptables", "crontab",
     "mkdir", "touch", "chmod", "chown", "chgrp", "chattr", "passwd", "useradd", "userdel", "visudo", "su", "doas",
-    "pkexec", "nc", "netcat", "docker-compose",
+    "pkexec", "nc", "netcat", "docker-compose", "ember",
 })
 _DATABASES = frozenset({"psql", "mysql", "mariadb", "redis-cli", "mongosh"})
 _CONTAINERS = frozenset({"rm", "rmi", "prune", "down", "volume", "system", "exec", "run"})
@@ -129,7 +129,7 @@ def _bare(segment: list[str], ask: Ask) -> list[str]:
 
 def _one(words: list[str], folder: str, ask: Ask) -> None:
     name, args = words[0].rsplit("/", 1)[-1].lower(), words[1:]
-    if args in _ONLY_ASKS:
+    if args in _ONLY_ASKS or (winside.is_powershell(words[0]) and winside.only_reads(args)):
         return
     if name in _SHELLS or name in _LANGUAGES or re.fullmatch(r"python3\.\d+", name):
         ask.needed = ask.chosen = True

@@ -75,3 +75,31 @@ class Watch:
             return -1
         self._looked = len(self._text)
         return loops_at(self._text)
+
+
+# A form's empty line, "\\_\\_\\_...", went on until Ollama broke the reply off.
+_RULER = re.compile(r"(?P<mark>\\?[_.])(?P=mark){39,}")
+RULER = 12
+
+
+def short_rulers(text: str) -> str:
+    """The text with every endless line of underscores or dots cut to a normal length."""
+    return _RULER.sub(lambda m: m.group("mark") * RULER, text)
+
+
+MIN_REPEATED_PART = 60
+
+
+def without_last_reply(text: str, last: str) -> str:
+    """The reply without the paragraphs at its top that are the previous reply word for word.
+
+    A 4B put its whole last answer in front of the new one. Only for a turn that ran something: a document that is
+    being reworked is meant to come back with most of its words the same.
+    """
+    old = {" ".join(part.split()) for part in (last or "").split("\n\n") if len(part.strip()) >= MIN_REPEATED_PART}
+    parts = text.split("\n\n")
+    drop = 0
+    while drop < len(parts) and " ".join(parts[drop].split()) in old:
+        drop += 1
+    left = "\n\n".join(parts[drop:]).strip()
+    return left if drop and left else text

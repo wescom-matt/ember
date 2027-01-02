@@ -10,11 +10,12 @@ import argparse
 import getpass
 import logging
 import os
+import subprocess  # nosec B404  # only its error type
 import sys
 import threading
 from pathlib import Path
 
-from ember import __version__, auth, backups, packs
+from ember import __version__, auth, backups, packs, shelf, webget
 from ember.config import load_settings
 from ember.db import audit, connect, init_db
 
@@ -131,6 +132,39 @@ def cmd_index_packs() -> int:
     return 0
 
 
+def cmd_library(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    try:
+        if args.what == "find":
+            said = shelf.find(settings, " ".join(args.words))
+        elif args.what == "add":
+            said = shelf.add(settings, args.source, args.name, args.topic, args.whole, args.wait)
+        elif args.what == "add-folder":
+            said = shelf.add_folder(settings, args.folder)
+        else:
+            said = shelf.status(settings)
+    except (shelf.ShelfError, webget.WebError, subprocess.SubprocessError, RuntimeError, OSError, ValueError) as exc:
+        print(f"Not done: {exc}")
+        return 1
+    print("\n".join(said))
+    return 0
+
+
+def _library_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    what = sub.add_parser("library", help="find, check and add manuals").add_subparsers(dest="what", required=True)
+    p = what.add_parser("find", help="look in the library, on USB sticks and on the internet")
+    p.add_argument("words", nargs="+")
+    p = what.add_parser("add", help="add one PDF, web page or text file, from its address or path")
+    p.add_argument("source")
+    p.add_argument("--name", default="", help="what to call it, with maker and model")
+    p.add_argument("--topic", default="", help="the folder it goes in, such as radio or power")
+    p.add_argument("--whole", action="store_true", help="a manual spread over several web pages: take them all")
+    p.add_argument("--wait", type=int, default=shelf.WAIT_SEC, help="seconds to wait for the index")
+    p = what.add_parser("add-folder", help="add everything in a folder, such as a USB stick")
+    p.add_argument("folder", nargs="?", default="", help="left out: the USB stick that is plugged in")
+    what.add_parser("status", help="what is being indexed, and what failed")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ember", description="Ember offline chat")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -145,8 +179,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("index-packs", help="index the PDF books in Nomad's packs now (Ember also does this itself)")
     p = sub.add_parser("restore", help="put a backup back (stop Ember first)")
     p.add_argument("file", help="a name from the backups folder, or a path")
+    _library_parser(sub)
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "library":
+            return cmd_library(args)
         if args.cmd == "serve":
             return cmd_serve()
         if args.cmd == "create-admin":

@@ -148,6 +148,8 @@ class Settings:
     secret_key_file: Path
     kiwix_url: str = ""  # empty: only the Qdrant index is searched
     uploads_dir: Path = Path("/opt/project-nomad/storage/kb_uploads")  # the PDFs in the index
+    nomad_url: str = "http://127.0.0.1:8080"  # takes new documents for the index
+    shelf_dir: Path = Path.home() / "nomad-manuals"  # Ember's own copies of them, with where each came from
 
     @property
     def db_path(self) -> Path:
@@ -161,6 +163,8 @@ def load_settings() -> Settings:
         ollama_url=require_loopback_url(_env("EMBER_OLLAMA_URL", "http://127.0.0.1:11434"), "EMBER_OLLAMA_URL"),
         qdrant_url=require_loopback_url(_env("EMBER_QDRANT_URL", "http://127.0.0.1:6333"), "EMBER_QDRANT_URL"),
         kiwix_url=require_loopback_url(_env("EMBER_KIWIX_URL", "http://127.0.0.1:8090"), "EMBER_KIWIX_URL"),
+        nomad_url=require_loopback_url(_env("EMBER_NOMAD_URL", "http://127.0.0.1:8080"), "EMBER_NOMAD_URL"),
+        shelf_dir=Path(_env("EMBER_SHELF_DIR", str(Path.home() / "nomad-manuals"))).expanduser(),
         default_model=_env("EMBER_DEFAULT_MODEL", DEFAULT_MODEL),
         host=_env("EMBER_HOST", "127.0.0.1"),
         port=_env_int("EMBER_PORT", DEFAULT_PORT, 1024, 65535),

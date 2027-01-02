@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ember import classifier, config
+from ember import classifier, config, winside
 from ember.followup import normalize
 
 _SHELLS = r"(?:bash|sh|shell|console|zsh|powershell|ps1|terminal|cmd)?"
@@ -45,7 +45,7 @@ def _is_command(text: str) -> bool:
     words = text.strip().removeprefix("$ ").split()
     if not words or len(text) > config.MAX_COMMAND_CHARS:
         return False
-    return words[0].lower() in _KNOWN or bool(_PROGRAM_PATH.match(words[0]))
+    return words[0].lower() in _KNOWN or bool(_PROGRAM_PATH.match(words[0])) or winside.is_cmdlet(words[0])
 
 
 def _found(text: str) -> list[tuple[int, int, str]]:
@@ -108,13 +108,17 @@ _HANDS_OVER = re.compile(
     re.IGNORECASE)
 
 
+_WILL_SHOW = re.compile(r"^(?:this|it|that) (?:will|should|command)\b[^\n]{0,200}$", re.IGNORECASE)
+
+
 def handed_over(reply: str) -> tuple[str, str]:
     """(command, the reply without the hand-over) when a reply ends by giving the user one command to run."""
     found = _found(reply)
     if not found or reply.rstrip().endswith("?"):
         return "", ""
     start, end, command = found[-1]
-    if reply[end:].strip():  # the command has to be the last thing in the reply, the thing handed over
+    after = reply[end:].strip()
+    if after and not _WILL_SHOW.match(after):  # the command has to be the last thing, the thing handed over
         return "", ""
     before = reply[:start].rstrip()
     tail = before[-200:]
@@ -125,11 +129,75 @@ def handed_over(reply: str) -> tuple[str, str]:
     return command, (before[:cut + 1].strip() if cut > 0 else before.strip())
 
 
+# "Please run this command on Los Gatos and paste the output" and "here is what I need you to do": the user asked
+# Ember to do the work, and gets it handed back.
+_YOU_DO_IT = re.compile(
+    r"\bhere(?:'s| is) what (?:i need )?you(?: need)? to do\b|\b(?:please|you can|you need to|you should|then)\s+"
+    r"(?:run|execute)\b|(?:^|[\n.:*]\s*)(?:run|execute)\s+(?:this|these|the following)\b", re.IGNORECASE)
+_TELL_ME = re.compile(r"\b(?:paste|share|send|post|tell|give|show|let)\b[^.\n]{0,40}\b(?:me|output|result|here|back)\b",
+                      re.IGNORECASE)
+# "Please run this command on Los Gatos to get the full names:" is an order to the user, whatever follows it.
+_ORDERS = re.compile(r"\bplease (?:run|execute) (?:this|these|the following|it)\b", re.IGNORECASE)
+_HOW_TO = re.compile(r"\bhow (?:do|can|would|should|to)\b|\b(?:what(?:'s| is)|give me|show me|tell me|write)\b[^?.\n]"
+                     r"{0,40}\bcommands?\b", re.IGNORECASE)
+
+
+def wants_to_be_told(question: str) -> bool:
+    """Whether the user asks for the command itself and not for the work to be done."""
+    return bool(_HOW_TO.search(question))
+
+
+def passed_back(reply: str) -> tuple[str, str]:
+    """(command, the reply up to there) when a reply gives the user a command to run and wants the output back."""
+    asks = _ORDERS.search(reply) or _YOU_DO_IT.search(reply)
+    if not asks or not (_ORDERS.search(reply) or _TELL_ME.search(reply)):
+        return "", ""
+    for start, _end, command in _found(reply):
+        if start > asks.start() and not _NOT_OURS.search(reply[max(0, start - 200):start]):
+            head = reply[:asks.start()]
+            cut = max(head.rfind("\n\n"), head.rfind(". ") + 1)
+            return command, head[:cut].strip() if cut > 0 else ""
+    return "", ""
+
+
+# Gemma's own marks for its thoughts, which Ollama sometimes lets through: "thought", a blank line, "<channel|>".
+_MARKS = re.compile(r"(?:(?:^|\n)\s{0,8}thought[ \t]*(?=\n)){0,8}\s{0,8}<\|?channel\|?>(?:thought\b)?")
+
+
+_LONE_MARK = re.compile(r"(?:^|\n\n)thought[ \t]*(?:\n\n|$)")
+
+
+def without_marks(reply: str) -> str:
+    """The reply without the marks a model puts around its thoughts."""
+    text = _MARKS.sub("\n\n", reply).strip() if "channel" in reply else reply
+    return _LONE_MARK.sub("\n\n", text).strip() if "thought" in text else text
+
+
 def without_offer(reply: str) -> str:
     """The reply without the question at the end that Ember is about to answer by running the command."""
     body = reply.rstrip()
     cut = max(body.rfind(". "), body.rfind("\n"), body.rfind("! "))
     return (body[:cut + 1].rstrip() if cut > 0 else body).rstrip()
+
+
+# "sudo apt update && apt install -y zeek": sudo covers the first half only, and the install fails.
+_NEEDS_ROOT = re.compile(r"(&&|;)(\s*)(?=(?:apt|apt-get|dpkg|snap|dnf|yum|pacman)\s+(?!list\b|show\b|search\b))")
+
+
+def sudo_throughout(command: str) -> str:
+    """A line that starts as sudo keeps it for the package commands after it."""
+    if not command.lstrip().startswith("sudo "):
+        return command
+    return _NEEDS_ROOT.sub(lambda m: f"{m.group(1)}{m.group(2) or ' '}sudo ", command)
+
+
+def sudo_in_text(text: str) -> str:
+    """The same for each command a reply shows, since the user copies it."""
+    for _start, _end, command in _found(text):
+        fixed = sudo_throughout(command)
+        if fixed != command:
+            text = text.replace(command, fixed)
+    return text
 
 
 def call(command: str, reason: str, on: str = "") -> dict[str, object]:

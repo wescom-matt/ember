@@ -113,6 +113,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
 .codehead { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #16161a; color: #a0a0aa; font-size: 12px; font-family: var(--mono); }
 .codehead button { border: 0; background: transparent; color: #a0a0aa; cursor: pointer; font-size: 12px; }
 .codehead button:hover { color: #fff; }
+.cmd button { margin-left: 6px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+.cmd button:hover { border-color: currentColor; }
 .codeblock pre { margin: 0; padding: 12px 14px; overflow-x: auto; }
 .codeblock pre code { background: transparent; padding: 0; font-size: 13px; line-height: 1.55; }
 .cite { display: inline-block; min-width: 18px; padding: 0 5px; margin: 0 1px; border-radius: 6px; background: var(--cite); color: var(--accent2);

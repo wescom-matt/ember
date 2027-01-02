@@ -80,25 +80,67 @@ def loose_numbers(text: str) -> list[str]:
 
 
 def meant_nets(mine: list[ipaddress.IPv4Network], numbers: list[str]) -> list[ipaddress.IPv4Network]:
-    """The computer's own networks that start with one of those numbers: what the user was pointing at."""
-    return [net for net in mine if str(net).split(".", 1)[0] in numbers]
+    """For each number, the first ordinary-sized network of the computer's own that starts with it."""
+    out: list[ipaddress.IPv4Network] = []
+    for number in numbers:
+        own = [net for net in mine if str(net).split(".", 1)[0] == number and net.num_addresses <= MAX_SWEEP]
+        out += own[:1]
+    return out
+
+
+def _put(text: str, old: ipaddress.IPv4Network, new: str) -> str:
+    """The text with one network written differently, and no other address touched."""
+    return re.sub(rf"(?<![\w.]){re.escape(str(old))}(?!\d)", new, text)
 
 
 def instead_of_the_guess(command: str, mine: list[ipaddress.IPv4Network], numbers: list[str]) -> str:
-    """The same command with a guessed network swapped for the real one, or "" when nothing needs changing.
+    """The same scan over the networks the user meant, or "" when it already covers them.
 
-    Asked for "the 10 network", a model wrote 192.168.10.0/24. The computer is on 10.0.0.0/24, and says so.
+    Asked for "both the 192 and the 10 network", a model wrote 192.168.10.0/24 for the second one, or all sixteen
+    million addresses of 10.0.0.0/8, or left it out. The computer is on 10.0.0.0/24, and says so.
     """
-    stray = [net for net in asked_nets(command) if not any(net.overlaps(own) for own in mine)]
     meant = meant_nets(mine, numbers)
-    if not stray or not meant:
-        return ""
     fixed = command or ""
-    spare = [net for net in meant if not any(net.overlaps(asked) for asked in asked_nets(command))]
-    for net in stray:
-        put = spare.pop(0) if spare else meant[0]
-        fixed = fixed.replace(str(net), str(put))
-    return fixed if fixed != command else ""
+    for net in asked_nets(fixed):
+        real = any(net.overlaps(own) for own in mine)
+        if not meant or (real and net.num_addresses <= MAX_SWEEP):
+            continue
+        inside = [own for own in meant if own.subnet_of(net)]
+        missing = [own for own in meant if not any(own.overlaps(done) for done in asked_nets(fixed))]
+        fixed = _put(fixed, net, str((inside or missing or meant)[0]))
+    left_out = [own for own in meant if not any(own.overlaps(done) for done in asked_nets(fixed))]
+    if left_out and len(numbers) > 1 and asked_nets(fixed) and re.search(r"\bnmap\b", fixed, re.IGNORECASE):
+        last = asked_nets(fixed)[-1]  # nmap takes several networks in one command
+        fixed = _put(fixed, last, " ".join(str(net) for net in [last, *left_out]))
+    return fixed if fixed != (command or "") else ""
+
+
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)|\n")  # not the full stops inside an address
+MAX_CUT = 400
+
+
+def only_what_was_scanned(reply: str, commands: list[str]) -> str:
+    """The reply without a network that no command scanned.
+
+    The name usually stands in the sentence the model wrote before Ember corrected its scan, so it becomes the
+    network that was scanned in its place. When there is none to put there, that sentence goes.
+    """
+    done = [net for command in commands if wants_nets(command) for net in asked_nets(command)]
+    text = reply or ""
+    for net in asked_nets(text):
+        if any(net.overlaps(own) for own in done):
+            continue
+        unsaid = [own for own in done if str(own) not in text]
+        if len(unsaid) == 1:
+            text = _put(text, net, str(unsaid[0]))
+            continue
+        at = text.find(str(net))
+        ends = [found.end() for found in _SENTENCE_END.finditer(text, 0, at)]
+        after = _SENTENCE_END.search(text, at)
+        begin, stop = ends[-1] if ends else 0, after.end() if after else len(text)
+        if at >= 0 and stop - begin <= MAX_CUT:
+            text = text[:begin] + text[stop:]
+    return text.strip() or (reply or "")
 
 
 MAX_SWEEP = 1024  # addresses a sweep may cover before Ember asks first: a /22

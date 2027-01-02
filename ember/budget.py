@@ -20,6 +20,7 @@ MIN_CTX = 2048
 MAX_CTX = 131072
 MIN_REPLY_TOKENS = 4_096
 MAX_REPLY_TOKENS = 16_384
+CHAT_FIRST_CTX = 16384
 WIDE_CTX = 32768  # from here on, a long text in the chat comes before reference passages
 MESSAGE_SHARE = 0.55
 CTX_CHOICES = (4096, 8192, 12288, 16384, 32768, 65536, 131072)  # what a user may pick; 0 means automatic
@@ -164,12 +165,17 @@ def reply_tokens(window: int) -> int:
     return max(MIN_REPLY_TOKENS, min(MAX_REPLY_TOKENS, window // 2))
 
 
-def split_refs(plan: Budget, chat_chars: int) -> tuple[int, int]:
-    """(references, history) in characters. In a wide context, what is said in the chat comes first."""
-    refs, past = plan.chars("refs"), plan.chars("history")
-    if plan.ctx < WIDE_CTX:
+def split_refs(plan: Budget, chat_chars: int, no_notes: bool = False) -> tuple[int, int]:
+    """(references, history) in characters. From 16K up, what is said in the chat comes first.
+
+    At 16K a chat was shortened when it filled 30% of the window, while library pages could take 34% and 6% was
+    kept for project notes that did not exist. no_notes: there is no project, so the chat gets that share.
+    """
+    refs, past = plan.chars("refs"), plan.chars("history") + (plan.chars("notes") if no_notes else 0)
+    if plan.ctx < CHAT_FIRST_CTX:
         return refs, past
-    kept = max(refs // 8, min(refs, refs + past - chat_chars))
+    least = refs // (8 if plan.ctx >= WIDE_CTX else 4)
+    kept = max(least, min(refs, refs + past - chat_chars))
     return kept, refs + past - kept
 
 

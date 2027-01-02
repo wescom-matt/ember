@@ -677,8 +677,17 @@
     return c.id;
   }
 
+  function clock(s) { return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s"; }
+
+  /* "about 3 min. 34s" was a fixed guess with the seconds waited behind it, and looked stuck. */
+  function waiting(text, waited, eta) {
+    if (!eta || /from disk/.test(text)) return text + " " + clock(waited) + " so far";
+    if (waited < eta) return "Reading the chat. First words in about " + clock(eta - waited);
+    return "Still reading, longer than expected. " + clock(waited) + " so far";
+  }
+
   /* While waiting on the model, spin and count seconds: Ollama reports no load progress. */
-  function setStatus(a, text, busy) {
+  function setStatus(a, text, busy, eta) {
     clearInterval(a.busyTimer);
     a.busyTimer = 0;
     a.status.classList.toggle("busy", !!busy);
@@ -688,12 +697,12 @@
     var start = Date.now();
     a.busyTimer = setInterval(function () {
       if (!a.status.isConnected) { clearInterval(a.busyTimer); return; }
-      a.status.textContent = text + " " + Math.round((Date.now() - start) / 1000) + "s";
+      a.status.textContent = waiting(text, Math.round((Date.now() - start) / 1000), eta || 0);
     }, 1000);
   }
 
   function handleEvent(a, ev) {
-    if (ev.type === "status") setStatus(a, ev.text, ev.busy);
+    if (ev.type === "status") setStatus(a, ev.text, ev.busy, ev.eta);
     else if (ev.type === "token") { a.text += ev.t; stopThink(a); setStatus(a, ""); phase("Writing"); }
     else if (ev.type === "rewrite") { a.text = ev.text; }  // the model went round in circles; the repeats are gone
     else if (ev.type === "think") { a.think += ev.t; if (!a.thinkTimer) startThink(a); }
@@ -1538,7 +1547,7 @@
       return;
     }
     var btn = ev.target.closest("[data-copy-code]");
-    if (btn) copyText(btn.closest(".codeblock").querySelector("code").textContent, btn);
+    if (btn) copyText(btn.closest(".codeblock, .cmd").querySelector("code").textContent, btn);
   }
 
   function wire() {

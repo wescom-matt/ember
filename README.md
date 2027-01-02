@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.22.2** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.23.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -584,6 +584,21 @@ Nomad's own index (Qdrant) covers about a third of the books. Ember adds the res
 
 All results are scored by the same embedding model and ranked together. This takes about 4 seconds. If Kiwix is down, Ember answers from Qdrant alone. `EMBER_KIWIX_URL` changes the address.
 
+### Adding manuals to the library
+
+Ember can find a document, check it, add it to Nomad and prove that a search finds it. Ask in plain words ("find the manual for the MFJ-993B and add it to Nomad", "add the manuals on the USB stick"), or run it on the P1:
+
+| Command | What it does |
+|---|---|
+| `ember library find MAKER MODEL` | Looks in the library, on a USB stick, in Downloads, and on archive.org |
+| `ember library add ADDRESS-OR-PATH --name NAME --topic TOPIC` | Checks one document and adds it. `--whole` joins a manual spread over several web pages |
+| `ember library add-folder [FOLDER]` | Adds every document in a folder; with no folder, the USB stick that is plugged in |
+| `ember library status` | How far the indexing is, and what failed |
+
+Looking is free; adding waits for a click. Web pages and text files are turned into plain PDFs that Nomad can index (`ember/textpdf.py`). Nomad reads a scan of up to about four pages; of a longer one it keeps a single passage and still calls it indexed, so Ember says so. A document that never names the model it is meant for, a scan with no text, and a copy of one already there are all reported. Downloads come from the public internet only, never from an address in the house (`ember/webget.py`). With no internet, files from a USB stick work the same. Files are kept in `~/nomad-manuals/TOPIC/` and their sources in `SOURCES.md` there. `EMBER_NOMAD_URL` and `EMBER_SHELF_DIR` change the two places.
+
+How to do the job is written down for the model in `ember/skills/add-manuals.md` and read only when a question calls for it (`ember/skills.py`). Your own sheets go in `~/.local/share/ember/skills/`, in the same form; Ember's code does not change.
+
 ### Field cards and shop cards
 
 For 12 emergencies Ember shows checked steps itself, before the model starts (`ember/fieldcare.py`), and tells the model to add to them, not repeat or contradict them. `ember/shopcards.py` does the same for soldering, finding a shorted capacitor, a dead power supply, removing a chip and the Nissan 3.5 V6 water pump. In testing, every model up to 9B got an amount or a step wrong when it added to a card, so with those the card stands alone. Likely follow-ups (honey for sugar, a bleach label with no strength, how long a tourniquet stays on, bolt torque) have checked answers of their own. Other follow-ups go to the model, with the card and an order to keep to it, and the reply starts by saying it is not checked. Each card names its sources and mentions getting help once. To change a card, edit its text, check it against the source, and run `tests/test_fieldcare.py`.
@@ -698,6 +713,8 @@ A 32 GB USB disk still fits (about 28 GB, so only ~2 GB spare); **a 64 GB disk i
 | ColdBoot backups (default) | `~/coldboot-backups/` |
 | Sudo steps | `~/coldboot-sudo-steps.sh`, `~/ember-sudo-steps.sh`, `~/buildhost-sudo-steps.sh` (build hosts) |
 | Goose config | `~/.config/goose/config.yaml` |
+| Added manuals | `~/nomad-manuals/` (sources in `SOURCES.md`) |
+| Your own skill sheets | `~/.local/share/ember/skills/` |
 | Older rebuild kit | `~/agent-stack-backup/` |
 
 On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer profiles), `~/.local/opt/` (slicers), `~/.local/bin/` (links), `~/.platformio-envs/` (cached PlatformIO cores).
@@ -840,3 +857,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.22.0 | A practice run before files are deleted, moved, overwritten or emptied, and before any script (`ember/practice.py`). Ember does it on a throwaway copy, lists the exact files, says what looks off, and practises again right before the real run (section 6.2). `rm *.txt`, `mv`, `cp` over a file, `>` and `sed -i` in the home folder used to run without asking; now they ask when they would take something away. |
 | 0.22.1 | Chat logic, after the first real session with command running. A new subject in an old chat starts clean (`ember/followup.py`). A refusal is put again with the Survival button off too, without the library passages the model hid behind, and once the second try answers the refusal leaves the reply (`ember/survival.py`). The situation in the user's own words ("the power has been out six days") turns the long-disaster wording on by itself. The newest command result is kept whole, with its line breaks (`ember/actnotes.py`). A missing program is looked for, and the model is handed the real path and the same command ready to run (`ember/notfound.py`). A network the computer is not on is named as such, "the 10 network" is read from the computer's own addresses, and a sweep of millions of addresses asks first (`ember/netfacts.py`). The same command does not run twice in a turn, a repeated step is not shown twice, and a turn never ends with an empty reply. A pasted terminal window with no words of the user's own is read, not acted on, and a password warning needs a password that was really given. Closing offers of help are cut (`ember/justanswer.py`), a command handed to the user is run instead (`ember/typed.py`), and what Ember cannot do at all it says itself in one line (`ember/cando.py`). |
 | 0.22.2 | What the chat already found out is not thrown away. A message that carries the same job on keeps the chat in front of it: "give me the complete list of hosts and ip addresses" shares no word with the sweep that found them, so the list was dropped along with every earlier turn (`ember/followup.py`, `turned_page` with the chat's own commands in view). What Ember looked up about a command is stored with it (`actions.found`) instead of lasting one turn, so the real path of a missing program is still there the next time it is asked for, and a command the reply hands over after a full stop is run rather than left for the user (`ember/typed.py`). A network named by part of its address is read off the computer and put right before the scan runs, not explained afterwards (`ember/netfacts.py`). A false "I only have access to the Linux computers" line is cut on its own, keeping output the model glued onto it (`ember/fieldcare.py`). |
+| 0.23.0 | Ember finds manuals and adds them to Nomad itself (`ember library`, section 15). After the second real session: on the Linux side of a Windows computer, a program or port that is missing there is looked for on the Windows side (`ember/winside.py`, `ember/notfound.py`), and each serial port is listed with what its own ID names (`ember/ports.py`). Looking through PowerShell needs no click. A reply that hands a command back ("please run this and paste the output") or asks again after a go-ahead is put right once (`ember/typed.py`, `ember/followup.py`). "Please run the commands" and other leave to go on no longer count as a new subject, which made Ember forget the chat (`ember/followup.py`). A command the user approved is remembered for the rest of the turn, so one that failed is not asked for again, and after one that worked the older results no longer count (`ember/agent.py`). A program found on one computer is run on that computer (`ember/notfound.py`). Commands have a Copy button. The wait time is learned from the model's own speed (`ember/patience.py`), and a long chat is shortened later than before (`ember/budget.py`, `ember/context.py`). |

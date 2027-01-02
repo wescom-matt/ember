@@ -52,7 +52,7 @@ MANY_WORDS = 8  # a message with more than this tells its own story
 MIN_SHARED = 2  # words a long message shares with what came before to count as a follow-up
 _NUM = re.compile(r"^\d{1,2}$")
 # "carry on", "next steps", "that plan": a message that asks for more of the same subject, whatever words it uses.
-_CONTINUES = re.compile(r"\b(?:continue|carry on|keep going|go on|next steps?|steps? \d+|"
+_CONTINUES = re.compile(r"\b(?:continue|proceed|go ahead|carry on|keep going|go on|next steps?|steps? \d+|"
                         r"(?:the|this|that|your|our) plan)\b", re.I)
 # "give me the complete list of hosts and ip addresses": the output itself is what was asked for, not a verdict
 # about it. Asked for a ping sweep's results, a 4B wrote "14 hosts, including starlink.internal and several others".
@@ -60,6 +60,36 @@ _WANTS_OUTPUT = re.compile(
     r"\b(?:give|show|list|print|tell|paste|send)\b[^.?\n]{0,40}\b(?:results?|output|list|every|all|each|"
     r"hosts?|addresses|ips?|files?|lines?|names?)\b|\bwhat (?:hosts|addresses|ips|files|is on)\b|"
     r"\b(?:complete|full|whole|entire) (?:list|output|results?)\b", re.IGNORECASE)
+
+
+# "Please run the commands", "proceed. you don't need to keep asking": the user said go. "Which commands do you want
+# me to run?" is no answer to that.
+_SAYS_GO = re.compile(
+    r"\b(?:(?:run|execute|do|try) (?:it|that|this|them|the commands?|those commands?)|go ahead|proceed|just do it|"
+    r"i (?:need|want) you to (?:scan|find|read|check|look|run|get|connect|open|test|see|search|install|fix)|"
+    r"investigate|do(?:n'?t| not) (?:need to )?(?:keep )?ask(?:ing)?|you are authori[sz]ed|you're authori[sz]ed)\b",
+    re.I)
+MAX_ASKS_BACK = 600
+# "Please tell me what you need me to do": the job itself is asked back, however much was run before it.
+_ASKS_THE_JOB = re.compile(r"\b(?:which commands?|what (?:exactly )?(?:do |would )?you (?:want|need|would like|like)"
+                           r"(?: me)? to (?:do|run))\b", re.I)
+
+
+_WAITS_FOR_YOU = re.compile(
+    r"\bi(?:'ll| will)? need to know\b|\bonce you (?:provide|confirm|tell|give|share)\b", re.IGNORECASE)
+
+
+def asked_back(question: str, reply: str) -> bool:
+    """Whether the user said to go ahead and only got a short question in return."""
+    said = (reply or "").strip()
+    if len(said) > MAX_ASKS_BACK or not _SAYS_GO.search((question or "").replace("\u2019", "'")):
+        return False
+    return "?" in said.rsplit("\n\n", 1)[-1] or asks_the_job(said) or bool(_WAITS_FOR_YOU.search(said))
+
+
+def asks_the_job(reply: str) -> bool:
+    """Whether a short reply asks the user what the job is."""
+    return len(reply) <= MAX_ASKS_BACK and bool(_ASKS_THE_JOB.search(reply))
 
 
 def wants_output(question: str) -> bool:
@@ -276,6 +306,21 @@ def leans_back(question: str, earlier: str) -> bool:
     return len(own) <= 1 or bool(_POINTS_BACK.search((question or "").strip())) or bool(own & _subject(earlier))
 
 
+# "Please run the commands", "you are authorized to run read only commands": leave to do what was asked before. With
+# no command run yet, it counted as a new subject, and the model asked "what task are you referring to?".
+_GO_WORDS = frozenset({
+    "please", "run", "execute", "start", "try", "command", "commands", "script", "ahead", "proceed", "continue",
+    "investigate", "authorized", "authorised", "allowed", "permission", "approved", "only", "read", "readonly",
+    "read-only", "sudo", "tell", "let", "know", "ask", "asking", "don", "stop", "now", "necessary", "needed",
+    "required", "first", "all", "whatever", "want", "yourself",
+})
+
+
+def _only_says_go(question: str) -> bool:
+    """Whether a message gives leave to go on and names nothing of its own."""
+    return not _subject(question) - {w.rstrip("s") for w in _GO_WORDS}
+
+
 def turned_page(question: str, earlier: list[str], last_reply: str = "", working: bool = False) -> bool:
     """Whether this message starts a subject of its own, so the turns before it would only mislead.
 
@@ -289,13 +334,26 @@ def turned_page(question: str, earlier: list[str], last_reply: str = "", working
     """
     if not earlier or is_short_followup(question) or is_greeting(question) or is_remark(question):
         return False
-    if _CONTINUES.search(question or "") or _points_back(question):
+    if _CONTINUES.search(question or "") or _points_back(question) or _only_says_go(question):
         return False
     if working and (about_computers(question) or wants_output(question)):
         return False
     if len(_subject(question)) <= 1:  # "what version?" is the rest of the question before it
         return False
     return not any(_shares(question, text) for text in (last_reply, *earlier[:2]))
+
+
+# "Elaborate on each level", "what you wrote looks more like a framework": the subject is Ember's own last answer.
+# Looked up in the library, these brought pages on chip design and school levels, and minutes of reading.
+_OWN_TEXT = re.compile(
+    r"^(?:\d{1,2}[.)]\s*)?(?:(?:please|can you|could you|no|yes|ok|okay|now|i (?:need|want) you to)[ ,]+){0,4}"
+    r"(?:elaborate|expand on|re-?write|reword|rephrase|redo|revise|reformat|shorten|highlight)\b"
+    r"|\bwhat you (?:wrote|said|gave me|made)\b|\b(?:well|better)[ -]written\b", re.IGNORECASE)
+
+
+def about_own_text(question: str, earlier: list[str]) -> bool:
+    """Whether a message asks for Ember's last answer to be worked on, so there is nothing to look up."""
+    return bool(earlier) and bool(_OWN_TEXT.search((question or "").partition(FILE_MARK)[0].strip()))
 
 
 def _points_back(question: str) -> bool:

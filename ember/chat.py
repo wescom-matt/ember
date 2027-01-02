@@ -30,7 +30,7 @@ from ember import (
     taskstate,
     toolparse,
 )
-from ember.context import add_reference, pin_system, prepare, without_reference
+from ember.context import add_reference, pin_system, prepare, will_shorten, without_reference
 from ember.db import connect, now
 from ember.gate import Cancelled, check_cancel
 from ember.kb import DEFAULT_TOP_K, KnowledgeBase, NomadKB, format_context
@@ -120,6 +120,9 @@ def kb_query_for(db_path: Any, turn: Turn) -> str | None:
     if not followup.is_short_followup(turn.question) and not followup.is_greeting(turn.question):
         with connect(db_path) as conn:
             earlier = followup.earlier(conn, turn.conversation_id)
+        about_health = "health" in (turn.guess, lanes.guess(turn.question))  # those pages are always worth the wait
+        if not turn.lane and not about_health and followup.about_own_text(turn.question, earlier):
+            return None
         return followup.search_text(turn.question, earlier) or None
     with connect(db_path) as conn:
         state = taskstate.load(conn, turn.conversation_id)
@@ -151,6 +154,17 @@ def _retrieve(
     return hits, format_context(hits), ""
 
 
+SHORTENING = "Shortening the older part of this chat first…"
+
+
+def ready_status(db_path: Any, ollama_url: str, turn: Turn) -> str:
+    """What Ember is doing before the model starts on the answer. Shortening a long chat can take minutes."""
+    if turn.data_dir and will_shorten(db_path, ollama_url, turn.model, turn.conversation_id, turn.project,
+                                      turn.question):
+        return SHORTENING
+    return "Getting the chat ready…"
+
+
 def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn) -> Iterator[bytes]:
     """Generator for a streaming response. Always saves a reply or a stopped/error stub."""
     reply: list[str] = []
@@ -162,7 +176,7 @@ def run_turn(db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
         if turn.lead:  # before the library search: in an emergency, seconds count
             reply.append(turn.lead)
             yield _event("token", t=turn.lead)
-        yield _event("status", text="Getting the chat ready…", busy=True)  # a long chat may be shortened first
+        yield _event("status", text=ready_status(db_path, ollama_url, turn), busy=True)
         hits, messages, prep_events = _prepare_turn(db_path, ollama_url, kb, turn)
         yield from prep_events
         yield from _stream_reply(ollama_url, turn, messages, reply, thinking)
@@ -301,8 +315,8 @@ def _stream_reply(
 ) -> Iterator[bytes]:
     sizes = [0, 0]
     began, watches = len("".join(reply)), (repeats.Watch(), repeats.Watch())
-    text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…", messages)
-    yield _event("status", text=text, busy=True)
+    text = ollama.wait_status(ollama_url, turn.model, "Thinking…" if turn.think else "Writing…")
+    yield _event("status", text=text, busy=True, eta=ollama.wait_seconds(ollama_url, turn.model, messages))
     stream = stream_chat(ollama_url, turn.model, messages, turn.think)
     try:
         for kind, piece in stream:

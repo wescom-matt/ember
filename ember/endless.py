@@ -76,7 +76,7 @@ _SLOW_CHANGES = re.compile(
     r"(?:^|[;&|(\n]\s*|\bsudo\s+(?:-\S+\s+)*)(?:\S*/)?"
     r"(?:apt|apt-get|aptitude|dpkg|dnf|yum|pacman|zypper|snap|flatpak|fwupdmgr|do-release-upgrade|needrestart|winget"
     r"|choco|msiexec|pip3?|npm|cargo|docker(?:-compose)?|pio|platformio|arduino-cli|esptool(?:\.py)?|chirpc|avrdude"
-    r"|dfu-util|openocd|st-flash|picotool|dd|mkfs\S*|fsck\S*|e2fsck|resize2fs|parted|rsync|scp|make|cmake|ninja)\b")
+    r"|dfu-util|openocd|st-flash|picotool|dd|mkfs\S*|fsck\S*|e2fsck|resize2fs|parted|rsync|scp|make|cmake|ninja|ember\s+library)\b")
 
 
 def limit_for(command: str, normal: int) -> int:

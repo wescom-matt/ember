@@ -48,3 +48,14 @@ def test_altitude_lines_stay_inside_their_step() -> None:
 
 def test_underscores_inside_words_are_left_alone() -> None:
     assert _draw(["set MAX_BUFFER_SIZE and _init_ here"])[0] == "<p>set MAX_BUFFER_SIZE and _init_ here</p>"
+
+
+def test_a_command_to_run_has_a_copy_button() -> None:
+    """Ember wrote "type this command exactly" with the command in single backticks, and no way to copy it."""
+    step = "2.  Type this command exactly:\n    `sudo apt update && sudo apt install -y zeek`\n3.  Press Enter."
+    on_its_own, in_a_step, names = _draw([step, "1. **Check:** `sudo apt install zeek` (or look first).",
+                                        "This uses the `-S` flag on `eth0`, and logs to `~/zeek.log`."])
+    assert on_its_own.count("data-copy-code") == 1
+    assert "<code>sudo apt update &amp;&amp; sudo apt install -y zeek</code><button" in on_its_own
+    assert in_a_step.count("data-copy-code") == 1
+    assert "data-copy-code" not in names

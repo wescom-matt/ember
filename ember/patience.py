@@ -69,12 +69,42 @@ def hidden_limit(params: float | None, window: int, tokens: int) -> int:
     return HIDDEN_SEC + MARGIN * tokens // rate
 
 
-def reading_note(params: float | None, window: int, tokens: int) -> str:
-    """How long the first word will take, or '' when it is quick or unknown."""
-    rate = read_rate(params, window)
-    if not rate or tokens < 60 * rate:
-        return ""
-    return f"First words in about {max(1, round(tokens / rate / 60))} min."
+_MEASURED: dict[tuple[str, int], float] = {}  # (model, window) -> tokens a second, from this computer's own replies
+_LAST_READ: dict[str, list[int]] = {}  # model -> marks of what it read last; a model keeps one reading at a time
+MAX_MEASURED = 50
+MIN_MEASURED_TOKENS = 500  # a short read says more about the start-up than about the speed
+SHORT_WAIT_SEC = 15
+BLOCK = 256  # characters
+
+
+def _marks(text: str) -> list[int]:
+    """One number for each block of a text. The text itself is not kept."""
+    return [hash(text[i:i + BLOCK]) for i in range(0, len(text), BLOCK)]
+
+
+def new_tokens(model: str, text: str, tokens: int) -> int:
+    """How much of a request the model still has to read. What it begins with in common with the last is reused."""
+    marks, last = _marks(text), _LAST_READ.get(model, [])
+    same = next((i for i, (a, b) in enumerate(zip(marks, last, strict=False)) if a != b), min(len(marks), len(last)))
+    return tokens - tokens * same // max(1, len(marks))
+
+
+def learn(model: str, window: int, text: str, tokens: int, seconds: float) -> int:
+    """Remember how fast a model really read, and what. Returns how many tokens were new to it."""
+    new, key = new_tokens(model, text, tokens), (model, window)
+    if model in _LAST_READ or len(_LAST_READ) < MAX_MEASURED:
+        _LAST_READ[model] = _marks(text)
+    if new >= MIN_MEASURED_TOKENS and seconds > 0 and (key in _MEASURED or len(_MEASURED) < MAX_MEASURED):
+        rate = new / seconds
+        _MEASURED[key] = (_MEASURED.get(key, rate) + rate) / 2
+    return new
+
+
+def reading_seconds(model: str, params: float | None, window: int, text: str, tokens: int) -> int:
+    """How long until the first word, or 0 when that is quick or unknown."""
+    rate = _MEASURED.get((model, window)) or float(read_rate(params, window))
+    wait = int(new_tokens(model, text, tokens) / rate) if rate else 0
+    return wait if wait >= SHORT_WAIT_SEC else 0
 
 
 @dataclass

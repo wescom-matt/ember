@@ -31,6 +31,7 @@ from ember import (
     projects,
     records,
     roles,
+    skills,
     targets,
     taskstate,
     tools,
@@ -54,6 +55,7 @@ from ember.chat import (
     attach_and_strip,
     kb_query_for,
     on_the_bench,
+    ready_status,
     run_turn,
 )
 from ember.context import pin_system, prepare
@@ -141,6 +143,18 @@ def _fallback(turn: Turn, kb: KnowledgeBase | None, request: Request, why: str) 
     yield from run_turn(settings.db_path, settings.ollama_url, kb, turn)
 
 
+def _tools_say(data_dir: Path, turn: Turn, skill: skills.Skill | None, tools_text: str) -> str:
+    """What a chat with tools is told. The skill goes first: in a small window the end is what gets cut off."""
+    said = skills.prompt(skill) + tools_text + projects.prompt_text(data_dir, turn.project) + "\n"
+    if skill is None:
+        said += followup.OPTIONAL_TOOLS_NOTE
+    if netfacts.named_loosely(turn.question):  # "the 10 network" is not 192.168.10.0/24 until a computer says
+        said += netfacts.ASK_FIRST
+    if wants_output(turn.question):  # "the complete list" is the list, not "14 hosts and several others"
+        said += f"\n{WANTED_OUTPUT}"
+    return said
+
+
 def start_exec_turn(
     request: Request, user_id: int, turn: Turn, kb: KnowledgeBase | None, target_id: int | None, after_id: int,
     host_pin: str = "auto", commands_on: bool = False,
@@ -184,16 +198,14 @@ def start_exec_turn(
         why = f"{turn.model} can't run commands (no tool support); try qwen3.5-9b-4k. Answering only."
         return _fallback(turn, kb, request, why)
     llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
-    use_tools = _use_tools(settings.db_path, turn, commands_on, llama_forced)
+    skill = None if turn.lead else skills.wanted(asked, settings.data_dir)
+    use_tools = _use_tools(settings.db_path, turn, commands_on or skill is not None, llama_forced)
     ctx.offer_tools = use_tools
     prompt = ""
     if use_tools:
-        prompt = tool_prompt(spec, names, sheet) + projects.prompt_text(settings.data_dir, turn.project)
-        prompt = f"{prompt}\n{followup.OPTIONAL_TOOLS_NOTE}"
-        if netfacts.named_loosely(turn.question):  # "the 10 network" is not 192.168.10.0/24 until a computer says
-            prompt += netfacts.ASK_FIRST
-        if wants_output(turn.question):  # "the complete list" is the list, not "14 hosts and several others"
-            prompt += f"\n{WANTED_OUTPUT}"
+        prompt = _tools_say(settings.data_dir, turn, skill, tool_prompt(spec, names, sheet))
+        if skill is not None:
+            kb = None  # the sheet says how; pages from other books only get in the way
         if not turn.small_steps:
             errands.run_that(ctx)
         if ctx.first_call is not None:
@@ -276,7 +288,7 @@ def _exec_stream(
     else:
         if turn.project:
             yield _event("status", text=f"Loading {turn.project} notes and code…")
-        yield _event("status", text="Getting the chat ready…", busy=True)
+        yield _event("status", text=ready_status(ctx.db_path, ctx.ollama_url, turn), busy=True)
         prep = prepare(ctx.db_path, Path(ctx.data_dir), ctx.ollama_url, ctx.model, ctx.conversation_id,
                        turn.project, turn.question, system, context)
         for text in prep.notices:

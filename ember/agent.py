@@ -39,16 +39,19 @@ from ember import (
     offers,
     ollama,
     patching,
+    ports,
     practice,
     printer,
     repeats,
     safety,
+    shelf,
     survival,
     targets,
     taskstate,
     toolparse,
     tools,
     typed,
+    winside,
 )
 from ember.budget import fit, plan
 from ember.chat import _event
@@ -121,6 +124,8 @@ class AgentCtx:
     ran: dict[str, str] = field(default_factory=dict)  # what each command printed, so it is not run twice
     repeated: int = 0  # how many times the model asked for a command that had already run
     last_step: str = ""  # the previous step's own words, to catch a step that says them again
+    no_result: str = ""  # the computer where the newest command could not start, so this turn has nothing new from it
+    scanned: list[str] = field(default_factory=list)  # the commands that did run this turn
 
 
 MAX_FILE_CHARS = 64_000
@@ -137,6 +142,13 @@ WANTED_OUTPUT = (
     "[Give the user what they asked for, in full, from the output above: every line that answers the question, one "
     "per line, each name with its address or number. No preamble, no summary in place of the list.]"
 )
+# nmap was not found on Los Gatos, and the line above still asked for the full list: a 4B gave the fourteen hosts
+# from the scan on Mint as if they were the new result.
+DID_NOT_RUN = (
+    "[This command did not run, so there is no new result. Do not give results from an earlier command or from "
+    "another computer as if they came from this one. Say plainly that it did not work, and why.]"
+)
+COULD_NOT_START = (126, 127)  # what a shell answers when there is no such program, or it may not be run
 CANCELLED = "The user cancelled this. Do not retry it; explain or suggest an alternative."
 MEMORY_DISKS = ("tmpfs", "devtmpfs", "efivarfs", "udev", "overlay", "shm", "none ")
 MAX_PLAN_STEPS = 6
@@ -150,7 +162,7 @@ PLAN_PROMPT = (
 STATE_KEYS = (
     "project", "data_dir", "task", "steps", "step_idx", "step_results", "base_system", "live", "step_text_at",
     "question", "commands_on", "offer_tools", "degenerate_retried", "vision", "machines", "typed_run",
-    "offer_run", "can_run_told", "ran", "repeated",
+    "offer_run", "can_run_told", "ran", "repeated", "no_result", "scanned",
 )
 MAX_DIFF_CHARS = 12_000
 
@@ -173,6 +185,7 @@ def tool_prompt(spec: TargetSpec | None, names: dict[str, str], sheet: str = "")
         f"Tools: run_command and write_file, with on set to the computer's name, or to radio or build. "
         f"Radio and build: {hosts or 'not set'}.{ask}\n"
         "To run a command, call run_command. A command typed in your answer does not run. "
+        "When several programs could do it, pick one yourself and run it; do not ask which. "
         "One command at a time; read the result first. Use forms that end by themselves: `ping -c 4`, `tail -n 100`, "
         "`top -b -n 1`; never `-f` or `&`. Check before changing: `command -v pio arduino-cli "
         "esptool.py chirpc`, ports `ls /dev/ttyUSB* /dev/ttyACM*`. Build: `pio run`, `arduino-cli compile`. "
@@ -240,6 +253,8 @@ def from_context(ctx: AgentCtx, raw: str) -> None:
     ctx.can_run_told = bool(data.get("can_run_told"))
     ctx.ran = dict(data.get("ran") or {})
     ctx.repeated = int(data.get("repeated") or 0)
+    ctx.no_result = str(data.get("no_result") or "")[:80]
+    ctx.scanned = [str(x) for x in list(data.get("scanned") or [])[:MAX_KEPT_RESULTS]]
 
 
 def _parse_call(call: Any) -> tuple[str, dict[str, Any], str]:
@@ -329,8 +344,7 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
             for_model = short
         found = _looked_up(ctx, spec, secret, str(row["command"]), result)
         for_model = _without_memory_disks(for_model) + found
-        asked_for_it = wants_output(_asked_in_full(ctx))
-        for_model = f"{for_model}\n{WANTED_OUTPUT if asked_for_it else AFTER_COMMAND}"
+        for_model = f"{for_model}\n{_what_next(ctx, spec.name, str(row['command']), result, found)}"
     del secret, secrets
     status = "ran" if result.exit_code is not None else "failed"
     truncated = int(len(stored) < len(result.output or "") or "[chars cut]" in stored)
@@ -343,6 +357,20 @@ def execute_action(ctx: AgentCtx, action_id: int, mode: str) -> tuple[dict[str, 
              "duration_ms": duration_ms, "truncated": bool(truncated),
              "preview_chars": config.OUTPUT_PREVIEW_CHARS}
     return event, for_model
+
+
+def _what_next(ctx: AgentCtx, host: str, command: str, result: RunResult, found: str) -> str:
+    """What the model should do with this result. A program Ember found elsewhere is run from there straight away."""
+    ready = notfound.ready_command(found)  # only from Ember's own note, never from what a command printed
+    if ready or result.exit_code is None or result.exit_code in COULD_NOT_START:
+        ctx.no_result = host
+        if ready:
+            ctx.first_call = typed.call(ready, "The same thing, the way this computer does it.", host)
+        return DID_NOT_RUN
+    ctx.no_result = ""
+    if len(ctx.scanned) < MAX_KEPT_RESULTS:
+        ctx.scanned.append(command)
+    return WANTED_OUTPUT if wants_output(_asked_in_full(ctx)) else AFTER_COMMAND
 
 
 def _asked_in_full(ctx: AgentCtx) -> str:
@@ -361,9 +389,13 @@ def _looked_up(ctx: AgentCtx, spec: TargetSpec, secret: Any, command: str, resul
     try:
         missing = notfound.missing_name(command, result)
         if missing:
-            return notfound.note(spec.os, spec.name, missing, look, command)
+            with connect(ctx.db_path) as conn:
+                before = notfound.found_before(conn, ctx.conversation_id, spec.name, missing, command)
+            return before or notfound.note(spec.os, spec.name, missing, look, command)
         if netfacts.wants_nets(command):
             return netfacts.note(spec.os, spec.name, command, look)
+        windows = ports.nothing_on_linux(command, result) and spec.os != "windows" and notfound.has_windows(look)
+        return ports.note(spec.os, spec.name, command, result, windows)
     except (OSError, RuntimeError, ValueError) as exc:
         LOG.warning("could not look into a command result: %s", exc)
     return ""
@@ -551,8 +583,9 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
         yield _event("token", t="\n\n")  # the page had "...on P1 now.No hosts found": the break never reached it
     began = len(ctx.text)
     _attach_ctx_images(ctx)
-    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…", ctx.messages)
-    yield _event("status", text=text, busy=True)
+    text = ollama.wait_status(ctx.ollama_url, ctx.model, "Working…")
+    eta = ollama.wait_seconds(ctx.ollama_url, ctx.model, ctx.messages, bool(offered))
+    yield _event("status", text=text, busy=True, eta=eta)
     stream = _open_stream(ctx, offered)
     watch, thoughts = repeats.Watch(), repeats.Watch()
     try:
@@ -601,7 +634,9 @@ def _after_stream(
     """What to make of a finished step: a repeat, a typed call, or an answer that was held back."""
     yield from _drop_said_again(ctx, began, step_text)
     if not calls and offered:  # a call written without being offered tools is not acted on
-        calls.extend(toolparse.calls_from_text("".join(step_text)) or _typed_call(ctx, "".join(step_text)))
+        yield from _written_call(ctx, began, step_text, calls)
+        if not calls:
+            calls.extend(toolparse.calls_from_text("".join(step_text)) or _typed_call(ctx, "".join(step_text)))
     if ctx.looped and not calls:
         yield from _say_looped(ctx)
     if calls:
@@ -612,6 +647,18 @@ def _after_stream(
             return True
         yield _event("token", t="".join(step_text))  # held back above, but it was the answer
     return False
+
+
+def _written_call(ctx: AgentCtx, began: int, step_text: list[str], calls: list[Any]) -> Iterator[bytes]:
+    """A call the model wrote out as text is made, and taken out of what the user reads."""
+    call, left = toolparse.written_call("".join(step_text))
+    if call is None:
+        return
+    LOG.info("the model wrote a command out as text in conversation %s", ctx.conversation_id)
+    calls.append(call)
+    step_text[:] = [left]
+    ctx.text = ctx.text[:began] + left
+    yield _event("rewrite", text=ctx.text)
 
 
 MIN_SAID_AGAIN = 40  # shorter lines ("Running it now.") come back in good answers too
@@ -681,6 +728,21 @@ def _open_stream(ctx: AgentCtx, offered: list[dict[str, Any]] | None) -> Iterato
     return stream_chat(ctx.ollama_url, ctx.model, ctx.messages, ctx.think, offered, limit)
 
 
+def _plan_printer(ctx: AgentCtx, args: dict[str, Any]) -> tuple[TargetSpec | LocalSpec, dict[str, Any], Risk]:
+    """The printer call as (target, action, risk)."""
+    action = str(args.get("action") or "")
+    if action not in printer.ACTIONS or not ctx.hosts.get("printer"):
+        raise ValueError("no printer is set up" if action in printer.ACTIONS else "unknown printer action")
+    file_name = printer.check_filename(str(args["file"])) if action == "start" else ""
+    with connect(ctx.db_path) as conn:
+        spec, _s = targets.resolve(conn, ctx.vault, ctx.hosts["printer"], for_commands=False)
+    risky = action in printer.CONFIRM_ACTIONS
+    risk = Risk(RISKY if risky else SAFE, ["changes what the printer is doing"] if risky else [])
+    act = {"kind": "printer", "command": f"printer {action} {file_name}".strip(), "payload":
+           {"action": action, "file": file_name}}
+    return spec, act, risk
+
+
 def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | LocalSpec, dict[str, Any], Risk]:
     """Turn a tool call into (target, action, risk). Raises ValueError with a message for the model."""
     if name == "update_notes":
@@ -692,20 +754,14 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
                "diff": cap(patching.diff("notes", old, content), MAX_DIFF_CHARS)}
         return LocalSpec(), act, Risk(RISKY, ["changes the project notes (see the diff)"])
     if name == "printer":
-        action = str(args.get("action") or "")
-        if action not in printer.ACTIONS or not ctx.hosts.get("printer"):
-            raise ValueError("no printer is set up" if action in printer.ACTIONS else "unknown printer action")
-        file_name = printer.check_filename(str(args["file"])) if action == "start" else ""
-        with connect(ctx.db_path) as conn:
-            spec, _s = targets.resolve(conn, ctx.vault, ctx.hosts["printer"], for_commands=False)
-        risky = action in printer.CONFIRM_ACTIONS
-        risk = Risk(RISKY if risky else SAFE, ["changes what the printer is doing"] if risky else [])
-        act = {"kind": "printer", "command": f"printer {action} {file_name}".strip(), "payload":
-               {"action": action, "file": file_name}}
-        return spec, act, risk
+        return _plan_printer(ctx, args)
     on = str(args.get("on") or "chat")
+    if name == "run_command" and shelf.ITS_COMMAND.match(str(args.get("command") or "")):
+        on = "local"  # the library is on Ember's own computer, whichever one the chat is about
     with connect(ctx.db_path) as conn:
         target_id = hostpick.resolve_on(conn, on, ctx.target_id, ctx.hosts)
+        if name == "run_command":
+            target_id = notfound.where_it_is(conn, ctx.conversation_id, str(args.get("command") or ""), target_id)
         if target_id <= 0:
             spec, secret = hostpick.implicit_local(), None
         else:
@@ -733,6 +789,8 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
                "diff": file_diff(spec, secret, path, content)}
         return spec, act, Risk(RISKY, ["changes a file (see the diff)"])
     command = str(args.get("command") or "").strip()
+    if spec.os != "windows":
+        command = typed.sudo_throughout(winside.keep_dollars(winside.through_powershell(command)))
     if not command or len(command) > config.MAX_COMMAND_CHARS:
         raise ValueError("invalid command")
     if credmem.contains_secret(command, _held_secrets(ctx, secret)):
@@ -795,7 +853,7 @@ def _ask_first(ctx: AgentCtx, action_id: int, card: dict[str, Any]) -> Iterator[
     yield _event("confirm", action={**{k: v for k, v in card.items() if k != "payload"}, "status": "pending"})
 
 
-GUESSED_NET = "Ember put the real network in place of {was}: {now} is what {host} is on."
+GUESSED_NET = "Ember set this scan to the networks {host} is really on: {now}"
 
 
 def _real_network(ctx: AgentCtx, spec: TargetSpec, act: dict[str, Any]) -> Iterator[bytes]:
@@ -823,7 +881,7 @@ def _real_network(ctx: AgentCtx, spec: TargetSpec, act: dict[str, Any]) -> Itera
     if not fixed:
         return
     act["command"] = fixed
-    said = GUESSED_NET.format(was=command[:80], now=fixed[:80], host=spec.name)
+    said = GUESSED_NET.format(now=", ".join(str(net) for net in netfacts.asked_nets(fixed)), host=spec.name)
     LOG.info("corrected a guessed network on %s in conversation %s", spec.name, ctx.conversation_id)
     yield _event("notice", text=said)
 
@@ -851,7 +909,7 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
     wide = netfacts.too_wide(str(act.get("command") or "")) if act.get("kind") == "command" else ""
     if wide:  # "nmap -sn 10.0.0.0/8" is 16 million addresses and hours of waiting
         risk.flag(wide)
-    already = _already_ran(ctx, spec, act)
+    already = _already_ran(ctx, spec, act) or _wrong_port(ctx, spec, act, risk)
     if already:
         ctx.messages.append({"role": "tool", "tool_name": name, "content": already})
         return False
@@ -870,6 +928,29 @@ def _handle_call(ctx: AgentCtx, call: Any) -> Generator[bytes, None, bool]:
     _keep_result(ctx, spec, act, for_model)
     yield _event("action", action={**card, **result, "mode": "auto"})
     return False
+
+
+WRONG_PORT = (
+    "[Ember: this was not run. {why} The user did not ask for that device. Never send anything to it. "
+    "Use the port of the device the user asked about, or say that you do not know which one it is.]"
+)
+
+
+def _wrong_port(ctx: AgentCtx, spec: Any, act: dict[str, Any], risk: Risk) -> str:
+    """Send a command back that would write to another device's port. Asked for again, it says so on the card."""
+    if act.get("kind") != "command" or risk.level != RISKY:
+        return ""  # a list of ports may name them all
+    with connect(ctx.db_path) as conn:
+        known = ports.seen(conn, ctx.conversation_id, str(getattr(spec, "name", "")))
+    why = ports.other_device(known, str(act.get("command") or ""), _asked_in_full(ctx))
+    if not why:
+        return ""
+    risk.flag(why)
+    if f"port|{why}" in ctx.ran:
+        return ""
+    ctx.ran[f"port|{why}"] = "told"
+    LOG.info("a command was meant for another device's port in conversation %s", ctx.conversation_id)
+    return WRONG_PORT.format(why=why)
 
 
 SAME_AGAIN = (
@@ -902,6 +983,17 @@ def _keep_result(ctx: AgentCtx, spec: Any, act: dict[str, Any], for_model: str) 
     ctx.ran[_ran_key(spec, act)] = for_model
 
 
+def _keep_approved(ctx: AgentCtx, key: str, result: dict[str, Any], for_model: str) -> None:
+    """The same for a command the user approved: one that failed was asked for six times, a click each time.
+
+    One that worked may have changed what the earlier commands saw, so their results no longer count.
+    """
+    if result.get("exit_code") == 0:
+        ctx.ran = {}
+    if len(ctx.ran) < MAX_KEPT_RESULTS:
+        ctx.ran[key] = for_model
+
+
 CAN_RUN = (
     "[Ember: you do have run_command, and it works. The computers listed above are this household's own, and the "
     "user has asked you to do this on them. Nothing needs permission beyond the button Ember shows. "
@@ -910,23 +1002,30 @@ CAN_RUN = (
 )
 
 
-def _say_it_can_run(ctx: AgentCtx) -> Iterator[bytes]:
-    """A model that says it cannot run commands is told that it can, once, and asked again."""
-    if not ctx.offer_tools or ctx.step or ctx.can_run_told or not fieldcare.wont_run(ctx.text):
-        return
-    if followup.is_paste(ctx.question):  # pasted output is there to be read, not a job to go and do
-        return
+GO_ON = (
+    "[Ember: the user has told you to go ahead. Do not ask which command: work out yourself what is needed for what "
+    "they asked, and call run_command now with the first look. Ask only for something that no command can find out.]"
+)
+
+
+def _must_be_told(ctx: AgentCtx) -> str:
+    """What the model has to be told once, when it said it cannot run commands or asked the user which one to run."""
+    if not ctx.offer_tools or ctx.steps or ctx.can_run_told or followup.is_paste(ctx.question):
+        return ""  # pasted output is there to be read, not a job to go and do
+    if ctx.step:  # it ran something, so a question may be a real one, but not "what do you need me to do?"
+        lost = ctx.commands_on and followup.asked_back(ctx.question, ctx.text) and followup.asks_the_job(ctx.text)
+        return GO_ON if lost else ""
+    if fieldcare.wont_run(ctx.text):
+        return CAN_RUN
+    return GO_ON if ctx.commands_on and followup.asked_back(ctx.question, ctx.text) else ""
+
+
+def _tell_once(ctx: AgentCtx, what: str) -> Iterator[bytes]:
     ctx.can_run_told = True
-    LOG.info("the model said it could not run commands in conversation %s", ctx.conversation_id)
-    ctx.messages += [{"role": "assistant", "content": ctx.text}, {"role": "user", "content": CAN_RUN}]
+    LOG.info("the model did not do what it can do in conversation %s", ctx.conversation_id)
+    ctx.messages += [{"role": "assistant", "content": ctx.text}, {"role": "user", "content": what}]
     ctx.text = ""
     yield _event("rewrite", text="")
-    calls: list[Any] = []
-    yield from _model_step(ctx, True, calls)
-    if calls and not _call_is_degenerate(ctx, calls[0]):
-        paused = yield from _handle_call(ctx, calls[0])
-        if paused:
-            yield _event("paused")
 
 
 MAX_OFFER_RUNS = 2  # a reply may end by offering to run something twice in a turn before Ember leaves it alone
@@ -936,54 +1035,83 @@ def _instead_of_asking(ctx: AgentCtx, calls: list[Any]) -> Iterator[bytes]:
     """A reply that ends by offering to run one command runs it instead. The user already asked for the answer."""
     if not ctx.offer_tools or ctx.offer_run >= MAX_OFFER_RUNS or ctx.step >= config.MAX_TOOL_STEPS:
         return
+    on = ""
     command = typed.offered_call(ctx.text)
     text = typed.without_offer(ctx.text) if command else ""
     if not command:
         command, text = typed.handed_over(ctx.text)  # "to check the version, run: ..." is the same dead end
+    if not command and ctx.commands_on and not typed.wants_to_be_told(ctx.question):
+        command, text = typed.passed_back(ctx.text)  # "please run this on Los Gatos and paste the output"
     if not command:
-        command, text = _what_was_found(ctx), ctx.text
+        command, on = _what_was_found(ctx)
+        text = ctx.text
     if not command:
         return
     ctx.offer_run += 1
     ctx.text = text
     yield _event("rewrite", text=ctx.text)
-    call = typed.call(command, "You asked for this, so Ember ran it instead of asking.")
+    call = typed.call(command, "You asked for this, so Ember ran it instead of asking.", on)
     ctx.messages.append({"role": "assistant", "content": ctx.text, "tool_calls": [call]})
     calls.append(call)
 
 
-def _what_was_found(ctx: AgentCtx) -> str:
-    """The command Ember left ready after looking a missing program up, when the reply ran nothing.
+def _what_was_found(ctx: AgentCtx) -> tuple[str, str]:
+    """(command, computer) Ember left ready after looking a missing program up, when the reply ran nothing.
 
     Told "nmap is 100% installed on los gatos", a model offered to add it to the PATH. Ember had already found
     the real path and written the whole command out; it runs that instead of offering again.
     """
     if not ctx.commands_on or ctx.step or ctx.ran:
-        return ""
+        return "", ""
     with connect(ctx.db_path) as conn:
         row = conn.execute(
-            "SELECT found FROM actions WHERE conversation_id = ? AND found != '' ORDER BY id DESC LIMIT 1",
+            "SELECT found, target_name FROM actions WHERE conversation_id = ? AND found != '' ORDER BY id DESC LIMIT 1",
             (ctx.conversation_id,),
         ).fetchone()
     if not row:
-        return ""
+        return "", ""
     note = str(row["found"])
     name = notfound.found_name(note)
     if not name or name.lower() not in ctx.question.lower():  # a later question about something else is not this
-        return ""
+        return "", ""
     command = notfound.ready_command(note)
     if command:
         LOG.info("running what Ember found earlier in conversation %s", ctx.conversation_id)
-    return command
+    return command, str(row["target_name"])  # the path is only right on the computer it was found on
+
+
+NOTHING_NEW = "\n\n_(Ember: the command did not run on {host}. Any results above are from an earlier one.)_"
+_SAYS_SO = re.compile(r"\b(?:not (?:installed|found|available)|did ?n[o']t (?:run|work)|failed|timed out|missing)\b",
+                      re.IGNORECASE)
+
+
+def _last_reply(ctx: AgentCtx) -> str:
+    with connect(ctx.db_path) as conn:
+        row = conn.execute("SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' "
+                           "ORDER BY id DESC LIMIT 1", (ctx.conversation_id,)).fetchone()
+    return str(row["content"]) if row else ""
+
+
+def _true_to_the_run(ctx: AgentCtx, asked: str) -> str:
+    """The reply, put right where it says something else than what ran this turn."""
+    text = repeats.short_rulers(typed.without_marks(ctx.text))
+    text = fieldcare.without_the_claim(text) if ctx.step else text
+    if ctx.step and netfacts.named_loosely(asked):
+        text = netfacts.only_what_was_scanned(text, ctx.scanned)
+    text = typed.sudo_in_text(justanswer.trim(text))
+    if ctx.step:
+        text = repeats.without_last_reply(text, _last_reply(ctx))
+    if ctx.no_result and not _SAYS_SO.search(text):
+        text += NOTHING_NEW.format(host=ctx.no_result)
+    return text
 
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
-    trimmed = justanswer.trim(fieldcare.without_the_claim(ctx.text) if ctx.step else ctx.text)
+    asked = _asked_in_full(ctx)
+    trimmed = _true_to_the_run(ctx, asked)
     if trimmed != ctx.text:
         ctx.text = trimmed
         yield _event("rewrite", text=ctx.text)
-    with connect(ctx.db_path) as conn:
-        asked = followup.in_full(ctx.question, followup.earlier(conn, ctx.conversation_id))
     wide = ctx.survival and not survival.against_people(asked)
     text = fieldcare.instead_of_refusal(asked, survival.last_try(ctx.text), ctx.sources, wide)
     text += fieldcare.against_the_card(ctx.lead, ctx.card_seen, ctx.text)
@@ -992,6 +1120,8 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
+        given = " ".join(str(m.get("content") or "") for m in ctx.messages if m.get("role") != "assistant")
+        text += ports.made_up(ports.seen(conn, ctx.conversation_id), ctx.text, f"{given} {ctx.question}")
     if text:
         ctx.text += text
         yield _event("token", t=text)
@@ -1036,47 +1166,68 @@ def _ask_once_more(ctx: AgentCtx) -> Iterator[bytes]:
         yield _event("rewrite", text=ctx.text)
 
 
+def _steps(ctx: AgentCtx) -> Generator[bytes, None, bool]:
+    """Model call, command, model call, until there is an answer. True when it waits for the user."""
+    for _ in range(config.MAX_TOOL_STEPS + 1):
+        calls: list[Any] = []
+        if ctx.first_call is None:
+            yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
+        else:
+            calls.append(ctx.first_call)
+            ctx.messages.append({"role": "assistant", "content": "", "tool_calls": [ctx.first_call]})
+            ctx.first_call = None
+        if not calls:
+            yield from _instead_of_asking(ctx, calls)
+        if not calls or ctx.step >= config.MAX_TOOL_STEPS:
+            return False
+        if _call_is_degenerate(ctx, calls[0]):
+            ctx.text = toolparse.saved_reply(ctx.text)
+            if ctx.degenerate_retried:
+                return False
+            ctx.degenerate_retried = True
+            ctx.offer_tools = False
+            ctx.messages.append({"role": "user", "content": followup.DEGENERATE_RETRY})
+            continue
+        if ctx.bad_tools >= config.MAX_BAD_TOOL_CALLS:
+            ctx.messages.append({"role": "user", "content": toolparse.RETRY_HINT})
+            return False
+        if (yield from _handle_call(ctx, calls[0])):
+            return True
+        if ctx.repeated >= MAX_REPEATED_CALLS:
+            yield from _say_in_circles(ctx)
+            return False
+    return False
+
+
+def _rounds(ctx: AgentCtx) -> Generator[bytes, None, bool]:
+    """The whole turn, one small step of the plan after the other. True when it waits for the user.
+
+    Told that it can run commands after all, the model gets its full turn. It used to get one call, and when that
+    call waited for a click, it was then asked to write something without tools: "run this command yourself".
+    """
+    for _round in range(MAX_PLAN_STEPS + 1):
+        if (yield from _steps(ctx)):
+            return True
+        telling = _must_be_told(ctx)
+        if telling:
+            yield from _tell_once(ctx, telling)
+            if (yield from _steps(ctx)):
+                return True
+        if not ctx.steps:
+            return False
+        yield from _finish_step(ctx)
+        if ctx.step_idx >= len(ctx.steps):
+            return False
+    return False
+
+
 def run_agent(ctx: AgentCtx) -> Iterator[bytes]:
     paused = False
     try:
-        for _round in range(MAX_PLAN_STEPS + 1):
-            for _ in range(config.MAX_TOOL_STEPS + 1):
-                calls: list[Any] = []
-                if ctx.first_call is None:
-                    yield from _model_step(ctx, ctx.step < config.MAX_TOOL_STEPS, calls)
-                else:
-                    calls.append(ctx.first_call)
-                    ctx.messages.append({"role": "assistant", "content": "", "tool_calls": [ctx.first_call]})
-                    ctx.first_call = None
-                if not calls:
-                    yield from _instead_of_asking(ctx, calls)
-                if not calls or ctx.step >= config.MAX_TOOL_STEPS:
-                    break
-                if _call_is_degenerate(ctx, calls[0]):
-                    ctx.text = toolparse.saved_reply(ctx.text)
-                    if not ctx.degenerate_retried:
-                        ctx.degenerate_retried = True
-                        ctx.offer_tools = False
-                        ctx.messages.append({"role": "user", "content": followup.DEGENERATE_RETRY})
-                        continue
-                    break
-                if ctx.bad_tools >= config.MAX_BAD_TOOL_CALLS:
-                    ctx.messages.append({"role": "user", "content": toolparse.RETRY_HINT})
-                    break
-                paused = yield from _handle_call(ctx, calls[0])
-                if paused:
-                    yield _event("paused")
-                    return
-                if ctx.repeated >= MAX_REPEATED_CALLS:
-                    yield from _say_in_circles(ctx)
-                    break
-            if not ctx.steps:
-                break
-            more = _finish_step(ctx)
-            yield from more
-            if ctx.step_idx >= len(ctx.steps):
-                break
-        yield from _say_it_can_run(ctx)
+        paused = yield from _rounds(ctx)
+        if paused:
+            yield _event("paused")
+            return
         yield from _say_something(ctx)
         yield from _ask_once_more(ctx)
         yield from _safety_check(ctx)
@@ -1225,6 +1376,8 @@ def resume(ctx: AgentCtx, action_id: int, run: bool, command: str = "", wish: st
             return
     if run:
         result, for_model = execute_action(ctx, action_id, "confirmed")
+        if is_command:
+            _keep_approved(ctx, f"{row['target_name']}|{shown}", result, for_model)
         yield _event("action", action={**card, **result, "mode": "confirmed"})
     else:
         finish(ctx, action_id, "cancelled", "none", None, "")

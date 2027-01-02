@@ -12,7 +12,7 @@ import shlex
 from dataclasses import dataclass, field
 from typing import Any
 
-from ember import config, endless
+from ember import config, endless, winside
 from ember.classifier_readonly import hidden_effect
 
 SAFE = "safe"
@@ -426,6 +426,10 @@ def _linux_segment(seg: list[str], home: str, risk: Risk) -> None:
         if args[:1] not in (["-v"], ["-V"]):
             risk.flag("'command' can bypass checks")
         return
+    if winside.is_powershell(words[0]):
+        if not winside.only_reads(args):
+            risk.flag("runs a PowerShell command that may change something")
+        return
     if cmd in LINUX_RISKY:
         if cmd in ("pip", "pip3", "uv", "npm") and args[:1] in (["list"], ["show"], ["freeze"], ["--version"]):
             return
@@ -434,6 +438,10 @@ def _linux_segment(seg: list[str], home: str, risk: Risk) -> None:
     if cmd == "chirpc":
         _chirpc(args, risk)
         _check_paths([a.split("=", 1)[1] for a in args if a.startswith("--mmap=")], home, risk, "writes outside home")
+        return
+    if words[0] == "ember" and args[:1] == ["library"]:
+        if args[1:2] not in (["find"], ["status"]):
+            risk.flag("adds a document to the offline library")
         return
     if cmd.lower() in SLICERS:
         _slicer(args, home, risk, _outside_home)

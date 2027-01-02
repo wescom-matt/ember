@@ -8,7 +8,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from ember import budget, card, config, patience
+from ember import budget, card, config, patience, repeats
 from ember.gate import GATE, check_cancel, current_window, ollama_slot
 from ember.httpjson import call_json, stream_ndjson
 from ember.model_labels import chat_models
@@ -16,6 +16,7 @@ from ember.model_labels import chat_models
 LOG = logging.getLogger("ember.ollama")
 CARD_MIN_PARAMS = 10.0  # billions; on the P1 every model up to 9B got a dose or a step wrong when adding to a card
 META_TIMEOUT_SEC = 3
+NANO = 1_000_000_000
 SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
 FAIL_TTL_SEC = 6.0
@@ -201,7 +202,7 @@ def stream_chat(
 def _stream_once(base_url: str, payload: dict[str, Any], silent: int, turn: int) -> Iterator[tuple[str, Any]]:
     stream = stream_ndjson(f"{base_url}/api/chat", payload, silent, config.OLLAMA_MAX_STREAM_LINES, turn)
     try:
-        yield from _read_chat(stream)
+        yield from _read_chat(stream, payload)
     finally:
         closer = getattr(stream, "close", None)
         if closer is not None:
@@ -308,13 +309,38 @@ def hidden_limit(base_url: str, model: str, messages: list[dict[str, Any]]) -> i
     return limit if loaded else limit + patience.HIDDEN_LOAD_SEC
 
 
-def wait_status(base_url: str, model: str, doing: str, messages: list[dict[str, Any]] | None = None) -> str:
-    """The status line to show before a model call, with a time when the reading will be long."""
-    tokens = sum(budget.estimate(str(m.get("content") or "")) for m in messages or [])
+def wait_status(base_url: str, model: str, doing: str) -> str:
+    """The status line to show before a model call."""
+    return _load_status(base_url, model, doing)
+
+
+def wait_seconds(base_url: str, model: str, messages: list[dict[str, Any]], tools: bool = False) -> int:
+    """How long the reading will take before the first word, or 0. The page counts it down."""
     params = budget.params_billions(model, _model_size_hints(base_url, model)[1])
-    note = patience.reading_note(params, resolve_num_ctx(base_url, model), tokens)
-    text = _load_status(base_url, model, doing)
-    return f"{text} {note}" if note else text
+    return patience.reading_seconds(model, params, resolve_num_ctx(base_url, model), _as_read(messages, tools),
+                                    _tokens(messages))
+
+
+def _as_read(messages: list[dict[str, Any]], tools: bool) -> str:
+    """A request in the order the model reads it. The tools come first, so with or without them nothing is shared."""
+    return ("tools\n" if tools else "") + "\n".join(f"{m.get('role')} {m.get('content') or ''}" for m in messages)
+
+
+def _tokens(messages: list[dict[str, Any]]) -> int:
+    return sum(budget.estimate(str(m.get("content") or "")) for m in messages)
+
+
+def _note_speed(payload: dict[str, Any], item: dict[str, Any]) -> None:
+    """Learn from Ollama's own figures at the end of a reply, and log them: no wait was ever written down."""
+    took = item.get("prompt_eval_duration")
+    if not isinstance(took, int) or took <= 0:
+        return
+    model, window = str(payload.get("model")), int(payload["options"].get("num_ctx") or 0)
+    tokens, seconds = _tokens(payload["messages"]), took / NANO
+    new = patience.learn(model, window, _as_read(payload["messages"], bool(payload.get("tools"))), tokens, seconds)
+    wrote, writing = item.get("eval_count"), item.get("eval_duration")
+    LOG.info("%s read about %s tokens, %s of them new, in %.0f s and wrote %s in %.0f s", model, tokens, new, seconds,
+             wrote if isinstance(wrote, int) else "?", writing / NANO if isinstance(writing, int) else 0)
 
 
 def _load_status(base_url: str, model: str, doing: str) -> str:
@@ -345,9 +371,13 @@ def _chat_options(base_url: str, model: str, precise: bool, long_text: bool = Fa
     return options
 
 
-def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
+def _read_chat(stream: Iterator[dict[str, Any]], payload: dict[str, Any] | None = None) -> Iterator[tuple[str, Any]]:
     for item in stream:
         check_cancel()
+        if "repeat limit" in str(item.get("error") or ""):  # the answer up to there is good, so it is not an error
+            LOG.info("the model repeated one token until Ollama ended the reply")
+            yield ("content", f"\n\n{repeats.STOPPED}")
+            return
         if item.get("error"):
             raise RuntimeError(f"Ollama: {str(item['error'])[:200]}")
         msg = item.get("message")
@@ -362,6 +392,8 @@ def _read_chat(stream: Iterator[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
             if isinstance(calls, list) and calls:
                 yield ("tool_calls", calls[:4])
         if item.get("done"):
+            if payload is not None:
+                _note_speed(payload, item)
             if item.get("done_reason") == "length":
                 yield ("content", CUT_SHORT)
             return

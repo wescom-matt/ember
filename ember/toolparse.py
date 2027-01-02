@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from typing import Any
@@ -68,6 +69,62 @@ def calls_from_text(text: str) -> list[dict[str, Any]]:
     raw_args = _pick_args(data)
     parsed_args: dict[str, Any] = raw_args if isinstance(raw_args, dict) else data
     return [{"function": {"name": name, "arguments": parsed_args}}]
+
+
+_WRITTEN = re.compile(r"(?:^|(?<=\n))[ \t]*`{0,3}[ \t]*(run_command)\(")
+MAX_WRITTEN_CHARS = 8_000
+
+
+def written_call(text: str) -> tuple[dict[str, Any] | None, str]:
+    """(call, the text without it) for a call written out as `run_command(command="...")` on a line of its own.
+
+    A 26B wrote its calls this way four times in a row. Nothing ran, and the user asked whether it was stuck.
+    """
+    found = _WRITTEN.search(text or "")
+    if not found:
+        return None, text
+    start = found.start(1)
+    end = _close_paren(text, found.end() - 1)
+    if end < 0:
+        return None, text
+    args = _keywords(text[start:end + 1])
+    if not args.get("command"):
+        return None, text
+    before, after = text[:found.start()].rstrip(), text[end + 1:].lstrip("` \t\n")
+    left = "\n\n".join(part for part in (before, after) if part)
+    return {"function": {"name": found.group(1), "arguments": args}}, left
+
+
+def _keywords(source: str) -> dict[str, Any]:
+    """The plain text values in a written call. Nothing in it is ever evaluated."""
+    try:
+        tree = ast.parse(source, mode="eval").body
+    except (SyntaxError, ValueError, MemoryError, RecursionError):
+        return {}
+    if not isinstance(tree, ast.Call) or tree.args:
+        return {}
+    return {str(k.arg): k.value.value for k in tree.keywords
+            if isinstance(k.value, ast.Constant) and isinstance(k.value.value, str)}
+
+
+def _close_paren(text: str, start: int) -> int:
+    """Where the bracket at `start` closes, leaving quoted text alone; -1 when it does not."""
+    depth, quote, skip = 0, "", False
+    for i in range(start, min(len(text), start + MAX_WRITTEN_CHARS)):
+        char = text[i]
+        if skip:
+            skip = False
+        elif char == "\\":
+            skip = True
+        elif quote:
+            quote = "" if char == quote else quote
+        elif char in "\"'":
+            quote = char
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+            if depth == 0:
+                return i
+    return -1
 
 
 def file_text(reply: str) -> str:

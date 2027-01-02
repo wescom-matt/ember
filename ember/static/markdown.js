@@ -22,11 +22,22 @@
     return t;
   }
 
+  // A command to run gets a Copy button: one that has its line to itself, or a program with something after it.
+  // `-S` and `eth0` in a sentence are only names, and stay plain.
+  var RE_COMMAND = /^(?:sudo|apt(?:-get)?|snap|dpkg|pip3?|npm|python3?|bash|sh|systemctl|journalctl|docker|kubectl|git|ssh|scp|rsync|curl|wget|nmap|arp-scan|ping|ip|ss|df|du|ls|cat|tail|head|grep|find|cp|mv|rm|mkdir|chmod|chown|mount|umount|tar|nano|echo|ps|kill|pio|arduino-cli|esptool(?:\.py)?|chirpc|usbipd|wsl|winget|powershell|ipconfig|Get-\w+|Set-\w+|[~.]?\/[\w.\/-]+)\s+\S/;
+
+  function codeSpan(code, alone) {
+    var html = "<code>" + esc(code) + "</code>";
+    if (!code.trim() || !(alone || RE_COMMAND.test(code.trim()))) return html;
+    return '<span class="cmd">' + html + '<button type="button" data-copy-code title="Copy this command">Copy</button></span>';
+  }
+
   function inline(s) {
     var parts = String(s).split("`");
+    var alone = parts.length === 3 && !parts[0].trim() && !parts[2].trim();
     var out = "";
     for (var i = 0; i < parts.length; i++) {
-      if (i % 2 === 1 && i < parts.length - 1) out += "<code>" + esc(parts[i]) + "</code>";
+      if (i % 2 === 1 && i < parts.length - 1) out += codeSpan(parts[i], alone);
       else if (i % 2 === 1) out += esc("`") + inlineText(parts[i]);
       else out += inlineText(parts[i]);
     }
@@ -130,6 +141,7 @@
       if (RE_UL.test(line) || RE_OL.test(line)) {
         flush();
         var ordered = !RE_UL.test(line), re = ordered ? RE_OL : RE_UL, items = [];
+        var first = ordered ? parseInt(line, 10) : 1;  // a command between two steps must not start the count again
         while (i < lines.length && (m = re.exec(lines[i]))) {
           var item = inline(m[1]), subs = [];
           i++;
@@ -137,7 +149,7 @@
           items.push("<li>" + item + (subs.length ? "<ul>" + subs.join("") + "</ul>" : "") + "</li>");
         }
         var tag = ordered ? "ol" : "ul";
-        out.push("<" + tag + ">" + items.join("") + "</" + tag + ">");
+        out.push("<" + tag + (first > 1 ? ' start="' + first + '"' : "") + ">" + items.join("") + "</" + tag + ">");
         continue;
       }
       if (!line.trim()) { flush(); i++; continue; }

@@ -10,11 +10,15 @@ from __future__ import annotations
 
 from ipaddress import ip_network
 from pathlib import Path
+from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from ember import actnotes, agent, fieldcare, followup, netfacts, notfound, typed
 from ember.db import connect, init_db, now
+from ember.runner import RunResult
+from tests.test_exec import Script, _events, _send, exec_client  # noqa: F401  # exec_client is a fixture
 
 SWEEP = "give me the results of a nmap ping sweep of the local network you are on."
 MINT = "try running it from the mint machine"
@@ -166,3 +170,106 @@ def test_a_network_the_computer_is_on_is_left_alone() -> None:
     assert netfacts.instead_of_the_guess("nmap -sn 192.168.1.0/24", mine, ["192"]) == ""
     assert netfacts.instead_of_the_guess("nmap -sn 172.16.5.0/24", mine, []) == ""  # nothing was named loosely
     assert netfacts.loose_numbers("how do I keep potatoes from sprouting?") == []
+
+
+BOTH = "scan the computers on both the 192 and the 10 network."
+MINE = [ip_network("10.0.0.0/24"), ip_network("192.168.1.0/24")]
+NMAP = "/mnt/c/Program Files (x86)/Nmap/nmap.exe"
+
+
+@pytest.mark.parametrize(
+    ("command", "want"),
+    [
+        ("nmap -sn 192.168.1.0/24", "nmap -sn 192.168.1.0/24 10.0.0.0/24"),  # half of it was left out
+        ("nmap -sn 192.168.1.0/24 10.0.0.0/8", "nmap -sn 192.168.1.0/24 10.0.0.0/24"),  # 16 million addresses
+        ("nmap -sn 192.168.10.0/24", "nmap -sn 192.168.1.0/24 10.0.0.0/24"),
+        ("nmap -sn 192.168.1.0/24 10.0.0.0/24", ""),
+    ],
+)
+def test_both_networks_are_scanned(command: str, want: str) -> None:
+    assert netfacts.instead_of_the_guess(command, MINE, ["192", "10"]) == want
+
+
+def test_the_reply_names_only_what_was_scanned() -> None:
+    said = "I will scan both the 192.168.1.0/24 and 192.168.10.0/24 networks.\n\n192.168.1.1\n10.0.0.24"
+    ran = [f"'{NMAP}' -sn 192.168.1.0/24 10.0.0.0/24"]
+    assert netfacts.only_what_was_scanned(said, ran) == said.replace("192.168.10.0/24", "10.0.0.0/24")
+    half = netfacts.only_what_was_scanned(said, ["nmap -sn 192.168.1.0/24"])
+    assert half == "192.168.1.1\n10.0.0.24"  # nothing to put in its place, so the sentence goes and the list stays
+    assert netfacts.only_what_was_scanned("All 14 are on 192.168.1.0/24.", ran) == "All 14 are on 192.168.1.0/24."
+
+
+def test_the_path_goes_in_wherever_the_program_is_called() -> None:
+    fixed = notfound.with_path("nmap -sn 10.0.0.0/24 && nmap -sn 192.168.1.0/24", "nmap", "/c/nmap.exe")
+    assert fixed == "/c/nmap.exe -sn 10.0.0.0/24 && /c/nmap.exe -sn 192.168.1.0/24"
+    assert notfound.with_path("grep nmap log.txt", "nmap", "/c/nmap.exe") == ""
+    assert notfound.ready_command(f"{notfound.READY}/c/x.exe ./a .{notfound.READY_END} about") == "/c/x.exe ./a ."
+    assert notfound.ready_command(f"{notfound.READY}/c/x.exe --all --but-cut-o") == ""
+
+
+def _house(monkeypatch: pytest.MonkeyPatch, windows_has_it: bool) -> list[str]:
+    """A computer whose Linux side has no nmap. Returns the commands it was asked to run."""
+    asked: list[str] = []
+
+    def run(*args: Any, **_kw: Any) -> RunResult:
+        command = str(args[2])
+        asked.append(command)
+        if NMAP in command:
+            return RunResult(0, "Nmap scan report for 192.168.1.1\nNmap scan report for 10.0.0.24", "", None)
+        return RunResult(127, "bash: nmap: command not found", "", None)
+
+    def look(*args: Any, **_kw: Any) -> RunResult:
+        if "ip -o" in str(args[2]):
+            return RunResult(0, "192.168.1.213/24\n10.0.0.10/24", "", None)
+        return RunResult(0, "C:\\Program Files (x86)\\Nmap\\nmap.exe" if windows_has_it else "", "", None)
+
+    monkeypatch.setattr(agent, "run_on_target", run)
+    monkeypatch.setattr(agent, "run_plain", look)
+    return asked
+
+
+def _ask(c: TestClient) -> list[dict[str, Any]]:
+    """Send the question, and press Approve for every command Ember shows first. nmap always waits for that."""
+    events = _send(c, BOTH, c.target_id)  # type: ignore[attr-defined]
+    for _ in range(3):
+        if events[-1]["type"] != "paused":
+            break
+        card = [e for e in events if e["type"] == "confirm"][-1]["action"]["id"]
+        events += _events(c.post(f"/api/actions/{card}/decide", json={"decision": "approve"}).text)
+    return events
+
+
+def _reply(events: list[dict[str, Any]]) -> str:
+    text = ""
+    for event in events:
+        if event["type"] == "token":
+            text += event["t"]
+        elif event["type"] == "rewrite":
+            text = event["text"]
+    return text
+
+
+def test_a_program_on_the_windows_side_is_run_from_there(
+    exec_client: TestClient, monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+) -> None:
+    """The model asks once, for half the job, with the bare name. Ember scans both networks with the real program."""
+    asked = _house(monkeypatch, windows_has_it=True)
+    script = Script([{"command": "nmap -sn 192.168.1.0/24"}, "192.168.1.1\n10.0.0.24"])
+    monkeypatch.setattr(agent, "stream_chat", script)
+    events = _ask(exec_client)
+    assert asked == ["nmap -sn 192.168.1.0/24 10.0.0.0/24", f"'{NMAP}' -sn 192.168.1.0/24 10.0.0.0/24"]
+    assert len(script.seen) == 2  # the second command did not wait for the model to think of it
+    assert "did not run" not in _reply(events)
+
+
+def test_an_old_list_is_not_passed_off_as_a_new_one(
+    exec_client: TestClient, monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+) -> None:
+    """nmap was nowhere on the computer, and the reply still listed the hosts another one had found."""
+    _house(monkeypatch, windows_has_it=False)
+    script = Script([{"command": "nmap -sn 192.168.1.0/24"}, "192.168.1.1\n192.168.1.2"])
+    monkeypatch.setattr(agent, "stream_chat", script)
+    events = _ask(exec_client)
+    told = str(script.seen[1][-1]["content"])
+    assert agent.DID_NOT_RUN in told and agent.WANTED_OUTPUT not in told
+    assert "the command did not run on" in _reply(events)

@@ -15,6 +15,7 @@ import pytest
 from ember import budget, config, httpjson, ollama, patience, pump
 from ember.gate import GATE, Cancelled, bind_turn, set_window, unbind_turn
 
+URL_OFF = "http://127.0.0.1:1"
 CONV = 7001
 
 
@@ -171,12 +172,27 @@ def test_a_normal_turn_is_still_cut_off(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_the_wait_is_announced_with_a_time(turn: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ollama, "is_loaded", lambda url, model: False)
+    monkeypatch.setattr(patience, "_MEASURED", {})
+    monkeypatch.setattr(patience, "_LAST_READ", {})
     set_window(32_768)
     long = [{"role": "user", "content": "word " * 14_000}]
-    text = ollama.wait_status("http://127.0.0.1:1", "big:26b", "Writing…", long)
-    assert text.startswith("Loading big:26b from disk into memory… First words in about ")
-    assert text.endswith(" min.")
-    assert "First words" not in ollama.wait_status("http://127.0.0.1:1", "big:26b", "Writing…", long[:0])
+    assert ollama.wait_status(URL_OFF, "big:26b", "Writing…") == "Loading big:26b from disk into memory…"
+    assert ollama.wait_seconds(URL_OFF, "big:26b", long) > 300
+    assert ollama.wait_seconds(URL_OFF, "big:26b", long[:0]) == 0
+
+
+def test_the_wait_is_learned_from_real_replies(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(patience, "_MEASURED", {})
+    monkeypatch.setattr(patience, "_LAST_READ", {})
+    first, other = "a" * 28_000, "b" * 28_000
+    guess = patience.reading_seconds("m:26b", 25.2, 16_384, first, 8_000)
+    assert patience.learn("m:26b", 16_384, first, 8_000, 80.0) == 8_000
+    assert patience.reading_seconds("m:26b", 25.2, 16_384, other, 8_000) == 80 != guess
+    assert patience.reading_seconds("m:26b", 25.2, 16_384, first + "more", 8_001) == 0  # it still has nearly all of it
+    patience.learn("m:26b", 16_384, first + "more", 8_001, 2.0)  # and that quick read must not spoil the next guess
+    assert patience.reading_seconds("m:26b", 25.2, 16_384, other, 8_000) == 80
+    half = first[:14_000] + other[:14_000]
+    assert 38 <= patience.reading_seconds("m:26b", 25.2, 16_384, half, 8_000) <= 41
 
 
 def test_connections_ignore_a_proxy_setting(quiet: Any, monkeypatch: pytest.MonkeyPatch) -> None:
