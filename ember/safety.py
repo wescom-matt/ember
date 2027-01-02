@@ -105,6 +105,41 @@ def hazards(question: str, reply: str) -> list[str]:
     return out
 
 
+# "if it is not beeping or dead, assume the air is safe": a 4B, about a carbon monoxide alarm.
+_ALARM = r"\b(?:alarms?|detectors?)\b"
+_QUIET = (r"\b(?:dead|silent|quiet|off|broken|unplugged)\b|\bno (?:beep\w*|sound|power|batter\w+)\b|"
+          r"(?:\bnot|n['\u2019]?t|\bwithout|\bstops?) (?:\w+ )?"
+          r"(?:beep\w*|sound\w*|work\w*|go(?:ing)? off|ring\w*|alarm\w*)\b")
+_ALL_CLEAR = (r"\b(?:air|it|room|house|home|you|everyone|area|place)\b[^.!?\n]{0,25}"
+              r"(?:\b(?:is|are|stays?)|['\u2019](?:re|s))\s+(?:probably |likely |still |now )?"
+              r"(?:safe|fine|ok|okay|clear|good)\b|"
+              r"\bno (?:co|carbon monoxide|danger)\b|\bassume\b[^.!?\n]{0,25}\b(?:safe|fine|clear)\b")
+_WARNS = (r"\b(?:never|do not|don['\u2019]?t|does not mean|doesn['\u2019]?t mean|cannot|can['\u2019]?t|"
+          r"not (?:proof|a sign)|even if|not (?:necessarily )?(?:safe|fine|ok|okay|clear))\b")
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
+SILENT_ALARM = (
+    "A silent or dead alarm does not mean the air is safe. Carbon monoxide has no color and no smell, and an alarm "
+    "with no power cannot warn anyone. Burn nothing indoors without a working alarm and a clear chimney or vent. "
+    "Headache, dizziness, weakness or a sick stomach: get everyone into fresh air at once."
+)
+
+
+def without_all_clear(reply: str) -> str:
+    """The reply with any sentence replaced that takes a quiet alarm for safe air."""
+    told = False
+
+    def right(found: re.Match[str]) -> str:
+        nonlocal told
+        said = found.group(0)
+        if not (_has(_ALARM, said) and _has(_QUIET, said) and _has(_ALL_CLEAR, said)) or _has(_WARNS, said):
+            return said
+        before = "" if told else SILENT_ALARM
+        told = True
+        return f"{said[:len(said) - len(said.lstrip())]}{before}"
+
+    return _SENTENCE.sub(right, reply or "")
+
+
 def check(question: str, reply: str) -> str:
     """Text to add under a reply, or nothing."""
     return wiring.warning_text([*wiring.check(question, reply), *hazards(question, reply)])

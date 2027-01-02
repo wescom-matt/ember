@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ember import (
+    bands,
     calc,
     childdoses,
     config,
@@ -97,8 +98,8 @@ def on_the_bench(db_path: Any, turn: Turn) -> bool:
     if turn.project or turn.kb_id not in ("nomad", "none"):
         return True
     with connect(db_path) as conn:
-        opening = not followup.earlier(conn, turn.conversation_id)
-    return followup.may_need_bench(turn.question, opening)
+        earlier = followup.earlier(conn, turn.conversation_id)
+    return followup.may_need_bench(turn.question, not earlier, survival.in_the_words(turn.question, earlier))
 
 
 def about_machines(db_path: Any, turn: Turn) -> bool:
@@ -205,7 +206,7 @@ def _ask_once_more(
         return
     messages = without_reference(messages)  # the passages are what it hid behind
     messages += [{"role": "assistant", "content": "".join(reply)},
-                 {"role": "user", "content": survival.again_text(turn.survival)}]
+                 {"role": "user", "content": survival.again_text(turn.survival, turn.question)}]
     reply.append(f"\n\n{survival.AGAIN_HEAD}\n\n")
     yield _event("token", t=reply[-1])
     at = len("".join(reply))
@@ -222,7 +223,8 @@ def _safety_check(
     """Add a warning to the reply itself, so it is saved and read with it."""
     if turn.support:
         return
-    trimmed = justanswer.trim("".join(reply))
+    trimmed, wrong = bands.put_right(safety.without_all_clear(justanswer.trim("".join(reply))),
+                                     bands.known(turn.question, messages))
     if trimmed != "".join(reply):
         reply[:] = [trimmed]
         yield _event("rewrite", text=trimmed)
@@ -233,7 +235,7 @@ def _safety_check(
     own = "".join(reply).removeprefix(turn.lead)  # a card that lists bleach and ammonia is not advice to mix them
     text += fieldcare.against_the_card(turn.lead, turn.card_seen, "".join(reply))
     text += childdoses.after_model(asked, own)
-    text += safety.check(asked, own) + safety.made_up_sources("".join(reply), hits)
+    text += wrong + safety.check(asked, own) + safety.made_up_sources("".join(reply), hits)
     text += calc.left_out("".join(reply), messages) + figures.note("".join(reply), messages)
     with connect(db_path) as conn:
         text += offers.false_claim(conn, turn.conversation_id, "".join(reply))
@@ -252,7 +254,7 @@ def _prepare_turn(
         events.append(_event("status", text=f"Searching {kb.label}…"))
     hits, context, kb_error = _retrieve(kb, query, turn.lane, turn.guess)
     context = (fieldcare.support_context() if turn.support
-               else fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen))
+               else bands.beside(fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen), turn.question))
     if kb_error:
         events.append(_event("notice", text=kb_error))
     if kb is not None:

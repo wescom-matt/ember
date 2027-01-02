@@ -299,7 +299,7 @@ def ask_again(messages: list[dict[str, Any]]) -> None:
     messages[-1] = {**messages[-1], "content": f"{text}\n\n{BRIEF}" + (f"\n{question}" if question else "")}
 
 
-def _last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
+def last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
     """Ember's newest answer, to see whether the new message carries on from it."""
     row = conn.execute(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
@@ -310,7 +310,7 @@ def _last_reply(conn: sqlite3.Connection, conv_id: int) -> str:
 
 def _new_subject(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
     """Whether this message leaves the chat behind, so its turns would only mislead."""
-    return followup.turned_page(question, followup.earlier(conn, conv_id), _last_reply(conn, conv_id),
+    return followup.turned_page(question, followup.earlier(conn, conv_id), last_reply(conn, conv_id),
                                 followup.ran_commands(conn, conv_id))
 
 

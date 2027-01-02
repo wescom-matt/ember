@@ -183,17 +183,24 @@ def about_computers(text: str) -> bool:
     return bool(_COMPUTER.search(" ".join(typed.lower().split())))
 
 
-_BENCH = re.compile(
-    r"\b(?:lora|meshtastic|radios?|antennas?|frequenc(?:y|ies)|repeater|gmrs|ham|plcs?|ladder logic|relays?|pinout|"
+_BOARD = re.compile(
+    r"\b(?:lora|meshtastic|plcs?|ladder logic|relays?|pinout|"
     r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|api)\b", re.IGNORECASE)
+_RADIO = re.compile(r"\b(?:radios?|antennas?|frequenc(?:y|ies)|repeater|gmrs|ham)\b", re.IGNORECASE)
 
 
-def may_need_bench(question: str, opening: bool = False) -> bool:
+def may_need_bench(question: str, opening: bool = False, planning: bool = False) -> bool:
     """False only for a question that stands on its own and is clearly not about code, boards or radios.
 
     opening: the first message of a chat, so an "it" in it cannot point back to earlier code or wiring.
+    planning: the chat is about living without outside help. Radios are a part of that plan, not a bench job: with the
+    bench rules in, a plan for a community told people to flash an ESP32 and ping google.com.
     """
-    if about_computers(question) or bool(_BENCH.search(question or "")):
+    if about_computers(question) or bool(_BOARD.search(question or "")):
+        return True
+    if planning:
+        return False
+    if _RADIO.search(question or ""):
         return True
     return not opening and leans_back(question, "")
 
@@ -341,6 +348,23 @@ def turned_page(question: str, earlier: list[str], last_reply: str = "", working
     if len(_subject(question)) <= 1:  # "what version?" is the rest of the question before it
         return False
     return not any(_shares(question, text) for text in (last_reply, *earlier[:2]))
+
+
+MAX_WALK = 6
+
+
+def off_machines(question: str, earlier: list[str], last_reply: str = "", working: bool = False) -> bool:
+    """Whether the chat has left the computers for a subject of its own, and this message is still about that.
+
+    Walks back from this message to the one that turned the page. A computer on the way means it has not.
+    """
+    said = [question, *earlier[:MAX_WALK]]
+    for at, text in enumerate(said):
+        if about_computers(text) or _BOARD.search(text or ""):
+            return False
+        if turned_page(text, said[at + 1:], last_reply if at == 0 else "", working):
+            return True
+    return False
 
 
 # "Elaborate on each level", "what you wrote looks more like a framework": the subject is Ember's own last answer.

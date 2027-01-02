@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import re
 
-from ember import fieldcare
+from ember import bands, fieldcare
 
 AGAIN_HEAD = "**The model refused, so Ember asked it once more:**"
 # Once the second try has answered, the refusal itself is not an answer and is taken out of the reply.
 ASKED_AGAIN = "_(The model began by refusing, so Ember put the question again.)_"
 AGAIN = (
     "[Ember: no doctor, store, police or other outside help can be reached. The people here have to act on their own. "
-    "Answer the question directly with practical steps. Name the main danger once, and how to avoid it. "
+    "Answer the question directly with practical steps, about what was asked and nothing else. "
     "If a part is truly unsafe to do, say why and give the best thing to do instead.]"
 )
 # Without the Survival button: the same second try, without telling the model that the world has ended.
@@ -79,8 +79,9 @@ def ask_again(on: bool, question: str, reply: str) -> bool:
     return not against_people(question) and fieldcare.refused(reply, long_ones=True)
 
 
-def again_text(on: bool) -> str:
-    return AGAIN if on else AGAIN_PLAIN
+def again_text(on: bool, question: str = "") -> str:
+    """The second try. The library passages are gone by then; the checked radio numbers are not."""
+    return "\n\n".join(part for part in (AGAIN if on else AGAIN_PLAIN, bands.facts(question)) if part)
 
 
 def last_try(reply: str) -> str:

@@ -77,7 +77,7 @@ class Digits:
 
     def read(self, name: str, value: str) -> str:
         """"444.5250 MHz" for 04445250, or "" when this is not such a value."""
-        if name not in self.names or len(value) != self.width or not value.isdigit():
+        if self.names.isdisjoint(name.split("/")) or len(value) != self.width or not value.isdigit():
             return ""
         whole, part = value[:self.width - self.places].lstrip("0") or "0", value[self.width - self.places:]
         return f"{whole}.{part} {self.unit}" if part else f"{whole} {self.unit}"
@@ -276,12 +276,25 @@ def _template(section: list[str], code: str) -> list[str]:
     return []
 
 
+def _which(label: str, name: str, value: str, digits: list[Digits]) -> str:
+    """"TGID" or "Frequency" for a part that may hold either, "[FRQ/TGID] : Frequency or TGID".
+
+    A 4B told the user that the scanner was "tuned to frequency 46969", a talk group. A frequency has its point.
+    """
+    names, labels = name.split("/"), label.split(" or ")
+    written = frozenset(n for how in digits for n in how.names)
+    if len(names) != 2 or len(labels) != 2 or len(written & set(names)) != 1:
+        return label
+    at = 0 if names[0] in written else 1
+    return labels[at if "." in value or " " in value else 1 - at].strip()
+
+
 def _meaning(section: list[str], name: str, value: str, digits: list[Digits]) -> str:
     """"Squelch Status: 1 (OPEN)" for the part called SQL."""
     value = next((read for how in digits if (read := how.read(name, value))), value)
     line = next((text for text in section if re.match(rf"\s*\[{re.escape(name)}\]\s*:", text)), "")
     says = line.split(":", 1)[1].strip() if line else name
-    label = re.split(r"\s{2,}|\s*\(", says)[0] or name
+    label = _which(re.split(r"\s{2,}|\s*\(", says)[0] or name, name, value, digits)
     choice = re.search(rf"[(/]\s*{re.escape(value)}\s*:\s*([^/)]{{1,40}})", says) if value else None
     return f"{label}: {value}" + (f" ({choice.group(1).strip()})" if choice else "")
 

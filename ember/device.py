@@ -26,6 +26,7 @@ LOG = logging.getLogger("ember.device")
 MAX_ASKS = 5
 MAX_SHOWN = 30
 MAX_EXCERPT = 24
+MIN_STEM = 6  # "frequencies" and "frequency"
 MAX_KNOWN = 50
 MAX_LIVE = 5
 
@@ -250,6 +251,14 @@ def find(settings: Settings, device: str, on: str, port: str = "", any_port: boo
 
 # ---------- asking and sending ----------
 
+def _nearest(every: list[Command], words: list[str]) -> list[Command]:
+    """The commands that say at least one of the words, those that change something first: the user wants to do it."""
+    stems = [w[:MIN_STEM] if len(w) > MIN_STEM else w for w in words]
+    scored = [(sum(stem in f"{c.text} {c.says}".lower() for stem in stems), c) for c in every]
+    fits = sorted((one for one in scored if one[0]), key=lambda one: (-one[0], one[1].reads))
+    return [c for _score, c in fits[:MAX_SHOWN]]
+
+
 def commands(settings: Settings, device: str, about: str = "") -> list[str]:
     """The commands in the manual: what they do, and which of them only read."""
     manual = devmanual.load(settings, device)
@@ -258,6 +267,11 @@ def commands(settings: Settings, device: str, about: str = "") -> list[str]:
     fits = [c for c in every if all(w in f"{c.text} {c.says} {' '.join(manual.section(c))}".lower() for w in words)]
     plainly = [c for c in fits if all(w in f"{c.text} {c.says}".lower() for w in words)]
     fits = sorted(plainly or fits, key=lambda c: not c.reads)
+    nearest = [] if fits else _nearest(every, words)
+    if nearest:  # "add frequency" is "Append Channel / Trunk Frequency" in the manual
+        return [f"No command of the {device} says all of '{about}'. The nearest in {', '.join(manual.files)}:",
+                *(f"{c.text.strip('<>')} = {c.says} [{'ask' if c.reads else 'send, needs Approve'}]" for c in nearest),
+                "See how one is written by naming it after the device."]
     if not fits:
         return [f"No command of the {device} is about {about}. Leave those words out to see all {len(every)}."]
     out = [f"From {', '.join(manual.files)}:", *_about(manual, device)]

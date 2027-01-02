@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from ember import (
+    bands,
     budget,
     build_errors,
     calc,
@@ -1131,7 +1132,8 @@ def _true_to_the_run(ctx: AgentCtx, asked: str) -> str:
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     asked = _asked_in_full(ctx)
-    trimmed = _true_to_the_run(ctx, asked)
+    trimmed, wrong = bands.put_right(safety.without_all_clear(_true_to_the_run(ctx, asked)),
+                                     bands.known(ctx.question, ctx.messages))
     if trimmed != ctx.text:
         ctx.text = trimmed
         yield _event("rewrite", text=ctx.text)
@@ -1139,7 +1141,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     text = fieldcare.instead_of_refusal(asked, survival.last_try(ctx.text), ctx.sources, wide)
     text += fieldcare.against_the_card(ctx.lead, ctx.card_seen, ctx.text)
     text += childdoses.after_model(asked, ctx.text.removeprefix(ctx.lead))
-    text += safety.check(asked, ctx.text.removeprefix(ctx.lead)) + safety.made_up_sources(ctx.text, ctx.sources)
+    text += wrong + safety.check(asked, ctx.text.removeprefix(ctx.lead)) + safety.made_up_sources(ctx.text, ctx.sources)
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
@@ -1177,7 +1179,7 @@ def _ask_once_more(ctx: AgentCtx) -> Iterator[bytes]:
         return
     ctx.messages = without_reference(ctx.messages)
     ctx.messages += [{"role": "assistant", "content": ctx.text},
-                     {"role": "user", "content": survival.again_text(ctx.survival)}]
+                     {"role": "user", "content": survival.again_text(ctx.survival, ctx.question)}]
     head = f"\n\n{survival.AGAIN_HEAD}\n\n"
     ctx.text += head
     yield _event("token", t=head)

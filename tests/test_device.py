@@ -139,7 +139,7 @@ def test_it_finds_the_device_and_leaves_the_named_one_alone(shelf_of) -> None:
     assert "port COM17, 38400 baud" in said and "MDL,BCD996XT" in said
     assert {port for port, _r, _t in bench.sent} == {"COM17"}
     assert {text for _p, _r, text in bench.sent} == {"\r", "MDL\r", "STS\r", "GLG\r", "PWR\r"}
-    assert "What it shows now (GLG" in said and "Frequency or TGID: 0446.1000" in said
+    assert "What it shows now (GLG" in said and "Frequency: 0446.1000" in said
 
 
 def test_a_scanning_scanner_is_read_right(shelf_of) -> None:
@@ -151,6 +151,20 @@ def test_a_scanning_scanner_is_read_right(shelf_of) -> None:
     assert "it stays empty until it detects a frequency or a TGID." in said
     asked = "\n".join(device.ask(shelf_of(bench), "BCD996XT", ["GLG"], "Los Gatos"))
     assert "came back empty" in asked and "What the manual says" not in asked
+
+
+@pytest.mark.parametrize(("sent", "label"), [("46969", "TGID"), ("0453.9750", "Frequency"), ("08510125", "Frequency")])
+def test_a_talk_group_is_not_called_a_frequency(shelf_of, sent: str, label: str) -> None:
+    bench = Bench(says={"MDL\r": "MDL,BCD996XT\r", "GLG\r": f"GLG,{sent},NFM,1,NONE\r"})
+    said = "\n".join(device.ask(shelf_of(bench), "BCD996XT", ["GLG"], "Los Gatos"))
+    assert f"  {label}: " in said and "Frequency or TGID" not in said
+
+
+def test_the_nearest_command_is_named_when_none_has_all_the_words(shelf_of) -> None:
+    said = "\n".join(device.commands(shelf_of(Bench()), "BCD996XT", "increase volume"))
+    assert "The nearest in Uniden_BCD996XT_Remote_Protocol.pdf" in said
+    assert "VOL = Get/Set Volume Level Settings [send, needs Approve]" in said
+    assert "No command of the BCD996XT is about" in "\n".join(device.commands(shelf_of(Bench()), "BCD996XT", "paint"))
 
 
 @pytest.mark.parametrize(
@@ -186,7 +200,7 @@ def test_a_value_from_nowhere_is_named(shelf_of, monkeypatch: pytest.MonkeyPatch
 def test_the_answer_comes_with_the_manual_s_names(shelf_of) -> None:
     bench = Bench()
     said = device.ask(shelf_of(bench), "BCD996XT", ["glg"], "Los Gatos")
-    assert "  Frequency or TGID: 0446.1000" in said
+    assert "  Frequency: 0446.1000" in said
     assert "  Squelch Status: 1 (OPEN)" in said
     assert "  Current system number tag: NONE" in said
     assert device.ask(shelf_of(bench), "BCD996XT", ["reception status"], "Los Gatos")[1:] == said[1:]

@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ember import (
+    bands,
     calc,
     config,
     devchat,
@@ -61,7 +62,7 @@ from ember.chat import (
     run_turn,
 )
 from ember.config import Settings
-from ember.context import pin_system, prepare
+from ember.context import last_reply, pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
 from ember.gate import GATE
@@ -220,7 +221,7 @@ def start_exec_turn(
         return _fallback(turn, kb, request, why)
     llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
     skill, carry = _how_to(settings, turn, asked)
-    use_tools = _use_tools(settings.db_path, turn, commands_on or skill is not None, llama_forced)
+    use_tools = _use_tools(settings.db_path, turn, commands_on, llama_forced, skill is not None or bool(carry.note))
     ctx.offer_tools = use_tools
     prompt = ""
     if use_tools:
@@ -239,18 +240,25 @@ def _names_machine(db_path: Any, question: str) -> bool:
         return bool(machines.named(conn, question))
 
 
-def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool) -> bool:
-    """No commands beside a checked card, or when Ember has already worked out the answer itself."""
+def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool, sheet: bool) -> bool:
+    """No commands beside a checked card, or when Ember has already worked out the answer itself.
+
+    sheet: this question has a skill of its own, or a device the chat is connected to. Those always need commands.
+    """
     if turn.lead not in ("", fieldcare.UNCHECKED):
         return False
     if followup.asks_nothing(turn.question):  # a pasted window with nothing asked: read it, run nothing
         return False
     with connect(db_path) as conn:
         owned = records.owned_by_conversation(conn, turn.conversation_id)
-        if not commands_on and not followup.about_computers(turn.question) and calc.work(turn.question, "", owned):
+        plain = not (commands_on or sheet or followup.about_computers(turn.question))
+        if plain and calc.work(turn.question, "", owned):
             return False
         working = bool(turn.project) or _ran_lately(conn, turn.conversation_id)
-    return followup.offer_tools(commands_on, turn.question, llama_forced, working)
+        left = not turn.project and followup.off_machines(
+            turn.question, followup.earlier(conn, turn.conversation_id), last_reply(conn, turn.conversation_id),
+            followup.ran_commands(conn, turn.conversation_id))
+    return sheet or followup.offer_tools(commands_on, turn.question, llama_forced, working, left)
 
 
 def _ran_lately(conn: sqlite3.Connection, conv_id: int) -> bool:
@@ -292,7 +300,7 @@ def _exec_stream(
     if kb is not None and query:
         yield _event("status", text=f"Searching {kb.label}…")
     hits, context, kb_error = _retrieve(kb, query, turn.lane)
-    context = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
+    context = bands.beside(fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen), turn.question)
     if ask is not None:
         yield _event("status", text="Reading my own records…")
         box, context = errands.look_back(ctx, ask)
