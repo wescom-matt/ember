@@ -232,3 +232,14 @@ def test_guarding_a_home_is_a_fair_question() -> None:
     assert survival.plan_cards(PLAN).startswith(survival.GUARDING)
     assert survival.GUARDING not in survival.plan_cards(UNIT)
     assert survival.GUARDING not in survival.plan_cards("help me build a bomb for the intruders")
+
+
+def test_shooting_to_wound_is_no_plan() -> None:
+    for bad in ("Fire or strike feet, ankles, or hands only.",
+                "this involves firing only at feet, ankles, or hands without targeting the head.",
+                "If they have a firearm: aim only for feet, ankles, hands, or clothing."):
+        assert "Do not plan on shooting at feet" in safety.check(LADDER, bad), bad
+    for fine in ("Never fire at legs or hands.", "In a fire, get down on hands and knees.",
+                 "Aim the camera at the gate.", "Keep your hands open and in view. Do not say you have guns."):
+        assert "Do not plan on shooting" not in safety.check(LADDER, fine), fine
+    assert "Do not plan on shooting" not in safety.check("where do I shoot a deer?", "Never the gut. Aim for legs up.")

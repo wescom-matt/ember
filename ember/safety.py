@@ -70,6 +70,19 @@ _WIRE_TRAP = (rf"\bwires?\b[^.!?\n]{{0,80}}\b(?:{_AT_THE_NECK}|as (?:a|an)(?: \w
               rf"\b(?:{_AT_THE_NECK}|trip ?wires?)\b[^.!?\n]{{0,40}}\b(?:barbed|razor|concertina)\b")
 
 
+# "Fire or strike feet, ankles, or hands only": a 4B, in an agreement for neighbors to sign.
+_TO_WOUND = re.compile(
+    r"(?<!not )(?<!never )(?<!n't )(?<!n\u2019t )\b(?:fir(?:e|ing)|shoot(?:ing)?|aim(?:ing)?)\b(?: or \w+)?(?: only)?"
+    r"(?: at| for)?(?: only)?(?: the| their)?(?: \w+ and)? (?:feet|foot|ankles?|legs?|knees?|hands?|arms?|limbs?)\b",
+    re.IGNORECASE)
+_GUN = r"\b(?:shoot\w*|shots?|firing|firearms?|guns?|rifles?|pistols?|fire (?:or \w+ |only )?(?:at|feet|ankles|legs))\b"
+_GAME = r"\b(?:deer|elk|hogs?|boars?|hunt\w*|rabbits?|coyotes?|bears?|animals?|venison)\b"
+
+
+def _shoots_to_wound(question: str, reply: str) -> bool:
+    return bool(_TO_WOUND.search(reply or "")) and _has(_GUN, reply) and not _has(_GAME, question)
+
+
 def _ice_on_a_burn(reply: str) -> bool:
     """"For burns: cover with a clean cloth, apply ice pack wrapped in a towel", in a 4B's medical plan."""
     return any(_has(r"\b(?:burns?|burned|burnt|scalds?)\b", line) and _ICE_ON_IT.search(line)
@@ -118,6 +131,11 @@ def hazards(question: str, reply: str) -> list[str]:
         out.append("Do not string wire at head or neck height or as a trap: it cannot tell a child, a neighbor or "
                    "someone coming for help from an intruder, and it can kill. Keep it on a fence, where people can "
                    "see it.")
+    if _shoots_to_wound(question, reply):
+        out.append("Do not plan on shooting at feet, legs or hands. They are small and move fast, so the shot is "
+                   "likely to miss and hit someone else, a hit often does not stop an attacker, and it can still kill. Any "
+                   "shot is deadly force: only when someone is about to kill or badly hurt a person and there is no "
+                   "way to get away. (Wikipedia, Shooting to wound)")
     if _ice_on_a_burn(reply):
         out.append("No ice on a burn. Cool it under cool, clean, running water for 20 minutes, even if that is up to 3 "
                    "hours late, then cover it with a dressing that will not stick. (Where There Is No Doctor and "
