@@ -8,12 +8,13 @@ list is there, with or without internet. A command counts as reading only when t
 from __future__ import annotations
 
 import re
-import subprocess
+import subprocess  # nosec B404  # fixed pdftotext command, no shell
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from ember import shelf
 from ember.config import Settings
+from ember.packs import PDFTOTEXT
 
 READ_SEC = 30
 MAX_MANUALS = 4
@@ -117,8 +118,8 @@ def _files(settings: Settings, model: str) -> tuple[list[Path], bool]:
 
 
 def _text(path: Path) -> str:
-    done = subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True,  # noqa: S603, S607  # nosec
-                          timeout=READ_SEC, check=False)
+    done = subprocess.run([PDFTOTEXT, "-layout", str(path), "-"],  # noqa: S603  # nosec B603
+                          capture_output=True, timeout=READ_SEC, check=False)
     return done.stdout.decode("utf-8", "replace")[:MAX_TEXT]
 
 
