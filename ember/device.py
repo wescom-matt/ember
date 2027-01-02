@@ -221,10 +221,14 @@ def _shows_now(manual: Manual, live: list[Command], answers: list[devtalk.Answer
     """
     told = [(devmanual.explain(manual, command, devtalk.shown(answer.text)), command)
             for command, answer in zip(live, answers, strict=False)]
+    empty = [line for command, answer in zip(live, answers, strict=False)
+             if (line := manual.empty(command, devtalk.shown(answer.text)))]
+    empty = [line for line in empty if "Its manual:" in line][:1] or empty[:1]  # the one that says why
     parts, command = max(told, key=lambda one: len(one[0]), default=([], None))
     if command is None or not parts:
-        return ["Nothing else was read from it yet, so its values are not known. Ask for them."]
-    return [f"What it shows now ({command.text.strip('<>')}, {command.says}):", *(f"  {part}" for part in parts)]
+        return empty or ["Nothing else was read from it yet, so its values are not known. Ask for them."]
+    head = f"What it shows now ({command.text.strip('<>')}, {command.says}):"
+    return [*empty, head, *(f"  {part}" for part in parts)]
 
 
 def find(settings: Settings, device: str, on: str, port: str = "", any_port: bool = False) -> list[str]:
@@ -291,10 +295,13 @@ def _told(manual: Manual, command: Command, answer: str) -> list[str]:
     if no:
         return [f"{command.text.strip('<>')} ({command.says}) was refused by the device: {text}. In its manual that "
                 f"means: {no}. This is not a value. Ask with another command."]
+    empty = manual.empty(command, text)
+    if empty:
+        return [empty]
     parts = devmanual.explain(manual, command, text)
+    if parts:  # the named parts only: a model reads 04445250 in the raw answer as 44.4525
+        return [f"{command.text.strip('<>')} ({command.says}) answered:", *(f"  {part}" for part in parts)]
     out = [f"{command.text.strip('<>')} ({command.says}) answered: {text}"]
-    if parts:
-        return out + [f"  {part}" for part in parts]
     lines = [line.rstrip() for line in manual.section(command) if line.strip()][:MAX_EXCERPT]
     return out + (["  What the manual says about it:", *(f"  {line.strip()}" for line in lines)] if lines else [])
 

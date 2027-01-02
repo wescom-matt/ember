@@ -29,6 +29,10 @@ UNIDEN = """
                        CLR      Clear All Memory
                        VOL      Get/Set Volume Level Settings
                        KEY      Push KEY
+                       PWR      Get RSSI Level
+  9. [FRQ], [BASEx] and [LIMIT_x] are frequency format.
+     It is showed by 8 digit number without decimal point.
+             ex. 08510125 means 851.0125MHz
   1) Command format error / Value error     : ERR[\\r]
   2) The command is invalid at the time     : NG[\\r]
   Baud rate: 4800, 9600, 19200, 38400, 57600, 115200 bps
@@ -43,6 +47,15 @@ UNIDEN = """
             [MOD]                 : Modulation         (AM/FM/NFM)
             [SQL]                 : Squelch Status     (0:CLOSE / 1:OPEN)
             [SYS_TAG]             : Current system number tag        (0-999/NONE)
+            The Scanner returns GLG,,,,[\\r] until it detects a frequency or a TGID.
+<COMMAND PWR>
+  Get RSSI Level
+  Controller -> Radio
+    1      PWR[\\r]
+  Radio -> Controller
+    1      PWR,[RSSI],[FRQ][\\r]
+            [RSSI]                : RSSI A/D Value (0-1023)
+            [FRQ]                 : Current Frequency
 <COMMAND MDL>
   Get Model Info
 <COMMAND VOL>
@@ -115,7 +128,7 @@ def shelf_of(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
 
 def test_only_what_the_manual_calls_reading_may_be_asked() -> None:
     found = devmanual.commands_in(UNIDEN)
-    assert {c.text for c in found.values() if c.reads} == {"STS", "GLG", "MDL", "VER"}
+    assert {c.text for c in found.values() if c.reads} == {"STS", "GLG", "MDL", "VER", "PWR"}
     found = devmanual.commands_in(GEIGER)
     assert {c.text for c in found.values() if c.reads} == {"<GETVER>>", "<GETCPM>>"}
 
@@ -125,8 +138,29 @@ def test_it_finds_the_device_and_leaves_the_named_one_alone(shelf_of) -> None:
     said = "\n".join(device.find(shelf_of(bench), "Bearcat BCD996XT", "Los Gatos"))
     assert "port COM17, 38400 baud" in said and "MDL,BCD996XT" in said
     assert {port for port, _r, _t in bench.sent} == {"COM17"}
-    assert {text for _p, _r, text in bench.sent} == {"\r", "MDL\r", "STS\r", "GLG\r"}
+    assert {text for _p, _r, text in bench.sent} == {"\r", "MDL\r", "STS\r", "GLG\r", "PWR\r"}
     assert "What it shows now (GLG" in said and "Frequency or TGID: 0446.1000" in said
+
+
+def test_a_scanning_scanner_is_read_right(shelf_of) -> None:
+    """Between two signals it sent 04445250, and a 4B told the user 44.4525 MHz."""
+    bench = Bench(says={"MDL\r": "MDL,BCD996XT\r", "GLG\r": "GLG,,,,\r", "PWR\r": "PWR,248,04445250\r"})
+    said = "\n".join(device.find(shelf_of(bench), "Bearcat BCD996XT", "Los Gatos"))
+    assert "Current Frequency: 444.5250 MHz" in said and "04445250" not in said
+    assert "GLG (Get Reception Status) came back empty: nothing to report at this moment." in said
+    assert "it stays empty until it detects a frequency or a TGID." in said
+    asked = "\n".join(device.ask(shelf_of(bench), "BCD996XT", ["GLG"], "Los Gatos"))
+    assert "came back empty" in asked and "What the manual says" not in asked
+
+
+@pytest.mark.parametrize(
+    ("name", "sent", "read"),
+    [("FRQ", "08510125", "851.0125 MHz"), ("FRQ", "00001000", "0.1000 MHz"), ("FRQ", "1234", ""),
+     ("RSSI", "08510125", ""), ("FRQ", "0446.100", "")],
+)
+def test_digits_are_read_the_way_the_manual_shows(name: str, sent: str, read: str) -> None:
+    how = devmanual.Manual(text=UNIDEN).digits()
+    assert len(how) == 1 and how[0].read(name, sent) == read
 
 
 def test_a_refusal_is_not_a_value(shelf_of) -> None:

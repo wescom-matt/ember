@@ -48,6 +48,13 @@ _REFUSAL = re.compile(
 MAX_REFUSALS = 6
 
 
+# "[FRQ], [BASEx] and [LIMIT_x] are frequency format. ... ex. 08510125 means 851.0125MHz"
+_MEANS = re.compile(r"\b(\d{4,12})\s*(?:means|stands for|=)\s*(\d+(?:\.\d+)?)\s*([A-Za-z]{1,4})\b")
+MAX_EXAMPLES = 8
+MAX_PLACES = 9
+LINES_BEFORE = 5  # the fields an example is about stand just above it
+
+
 class ManualError(ValueError):
     """No manual that helps. The text says what to do about it."""
 
@@ -58,6 +65,22 @@ class Command:
     text: str
     says: str
     reads: bool
+
+
+@dataclass(frozen=True)
+class Digits:
+    """How a manual writes a value without its decimal point, from the manual's own example."""
+    names: frozenset[str]
+    width: int
+    places: int
+    unit: str
+
+    def read(self, name: str, value: str) -> str:
+        """"444.5250 MHz" for 04445250, or "" when this is not such a value."""
+        if name not in self.names or len(value) != self.width or not value.isdigit():
+            return ""
+        whole, part = value[:self.width - self.places].lstrip("0") or "0", value[self.width - self.places:]
+        return f"{whole}.{part} {self.unit}" if part else f"{whole} {self.unit}"
 
 
 @dataclass
@@ -77,6 +100,33 @@ class Manual:
     def refusals(self) -> dict[str, str]:
         """The answers that mean no, with the manual's reason: {"NG": "The command is invalid at the time"}."""
         return {code: " ".join(says.split()) for says, code in _REFUSAL.findall(self.text)[:MAX_REFUSALS]}
+
+    def digits(self) -> list[Digits]:
+        """The parts of answers that come without their decimal point.
+
+        A scanner sent 04445250 for 444.5250 MHz, and a 4B told the user 44.4525 MHz.
+        """
+        out: list[Digits] = []
+        for found in list(_MEANS.finditer(self.text))[:MAX_EXAMPLES]:
+            sent, value, unit = found.groups()
+            places = next((n for n in range(min(MAX_PLACES, len(sent) - 1) + 1)
+                           if abs(int(sent) / 10 ** n - float(value)) < 1e-9), None)
+            above = "\n".join(self.text[:found.start()].splitlines()[-LINES_BEFORE:])
+            names = frozenset(_FIELD.findall(above))
+            if places is not None and names:
+                out.append(Digits(names, len(sent), places, unit))
+        return out
+
+    def empty(self, command: Command, answer: str) -> str:
+        """Why an answer has nothing in it, in the manual's words, or "" when it says something."""
+        code = command.text.strip("<>")
+        if answer.strip().strip(",") != code or "," not in answer:
+            return ""
+        says = " ".join(" ".join(self.section(command)).split())
+        why = re.search(rf"returns {re.escape(code)},{{2,}}(?:\[\\r\])?\s*"
+                        r"((?:until|when|while|if|unless)\b[^.]{3,120})", says)
+        return (f"{code} ({command.says}) came back empty: nothing to report at this moment."
+                + (f" Its manual: it stays empty {why.group(1).strip()}." if why else ""))
 
     def named(self, said: str) -> Command | None:
         """The command somebody means by its code, with or without the marks around it, or by what it does."""
@@ -226,8 +276,9 @@ def _template(section: list[str], code: str) -> list[str]:
     return []
 
 
-def _meaning(section: list[str], name: str, value: str) -> str:
+def _meaning(section: list[str], name: str, value: str, digits: list[Digits]) -> str:
     """"Squelch Status: 1 (OPEN)" for the part called SQL."""
+    value = next((read for how in digits if (read := how.read(name, value))), value)
     line = next((text for text in section if re.match(rf"\s*\[{re.escape(name)}\]\s*:", text)), "")
     says = line.split(":", 1)[1].strip() if line else name
     label = re.split(r"\s{2,}|\s*\(", says)[0] or name
@@ -256,4 +307,5 @@ def explain(manual: Manual, command: Command, answer: str) -> list[str]:
     if not names or parts[0] != command.text or len(parts) - 1 != len(names):
         return []
     pairs = zip(names, parts[1:], strict=True)
-    return [_meaning(section, name, value.strip()) for name, value in pairs if value.strip()]
+    digits = manual.digits()
+    return [_meaning(section, name, value.strip(), digits) for name, value in pairs if value.strip()]
