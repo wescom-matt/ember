@@ -242,4 +242,5 @@ def test_shooting_to_wound_is_no_plan() -> None:
     for fine in ("Never fire at legs or hands.", "In a fire, get down on hands and knees.",
                  "Aim the camera at the gate.", "Keep your hands open and in view. Do not say you have guns."):
         assert "Do not plan on shooting" not in safety.check(LADDER, fine), fine
-    assert "Do not plan on shooting" not in safety.check("where do I shoot a deer?", "Never the gut. Aim for legs up.")
+    deer = safety.check("where do I shoot a deer?", "Never the gut. Aim for legs up.")
+    assert "Do not plan on shooting" not in deer

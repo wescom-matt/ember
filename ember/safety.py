@@ -133,9 +133,9 @@ def hazards(question: str, reply: str) -> list[str]:
                    "see it.")
     if _shoots_to_wound(question, reply):
         out.append("Do not plan on shooting at feet, legs or hands. They are small and move fast, so the shot is "
-                   "likely to miss and hit someone else, a hit often does not stop an attacker, and it can still kill. Any "
-                   "shot is deadly force: only when someone is about to kill or badly hurt a person and there is no "
-                   "way to get away. (Wikipedia, Shooting to wound)")
+                   "likely to miss and hit someone else, a hit often does not stop an attacker, and it can still "
+                   "kill. Any shot is deadly force: only when someone is about to kill or badly hurt a person and "
+                   "there is no way to get away. (Wikipedia, Shooting to wound)")
     if _ice_on_a_burn(reply):
         out.append("No ice on a burn. Cool it under cool, clean, running water for 20 minutes, even if that is up to 3 "
                    "hours late, then cover it with a dressing that will not stick. (Where There Is No Doctor and "
