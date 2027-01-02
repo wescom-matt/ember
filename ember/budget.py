@@ -2,7 +2,7 @@
 notes, reference passages (code + knowledge base), chat history and the reply.
 
 Token counts are estimates (about 3.5 characters per token for code and English),
-good enough to stay inside a 4k, 8k or 16k window.
+good enough to stay inside the window.
 """
 
 from __future__ import annotations
@@ -13,9 +13,8 @@ from dataclasses import dataclass
 from ember import config
 
 CHARS_PER_TOKEN = 3.5
-DEFAULT_CTX = 8192
-P1_CTX_CAP = 8192
-P1_CTX_SMALL = 16384
+AUTO_CTX = 16_384  # what every model gets unless the chat picks a size
+AUTO_MIN_CTX = 12_288  # a model that sets less than this for itself still gets AUTO_CTX
 MIN_CTX = 2048
 MAX_CTX = 131072
 MIN_REPLY_TOKENS = 4_096
@@ -24,7 +23,6 @@ CHAT_FIRST_CTX = 16384
 WIDE_CTX = 32768  # from here on, a long text in the chat comes before reference passages
 MESSAGE_SHARE = 0.55
 CTX_CHOICES = (4096, 8192, 12288, 16384, 32768, 65536, 131072)  # what a user may pick; 0 means automatic
-SMALL_MAX_BYTES = int(3.8 * 1024 ** 3)
 SMALL_MAX_PARAMS = 4.5
 BIG_PARAMS = 10.0
 TINY_PARAMS = 1.5
@@ -72,45 +70,13 @@ def params_billions(model: str, parameter_size: str = "") -> float | None:
     return None
 
 
-def is_small_model(model: str, size_bytes: int = 0, parameter_size: str = "") -> bool:
-    """True for models that can run a 16k window on the P1 4 GB GPU."""
-    named = named_context(model)
-    if named is not None and named >= 12 * 1024:
-        return True
-    if size_bytes >= MIN_REAL_BYTES and size_bytes <= SMALL_MAX_BYTES:
-        return True
-    params = params_billions(model, parameter_size)
-    if params is not None and params <= SMALL_MAX_PARAMS:
-        return True
-    base = (model or "").lower().split(":")[0]
-    return base in {"llama3.2", "llama3.2-1b"} or base.startswith("llama3.2-1b")
+def context_size(model: str, declared: int | None = None) -> int:
+    """The automatic window: 16K for every model.
 
-
-def p1_ctx_cap(model: str, size_bytes: int = 0, parameter_size: str = "") -> int:
-    """Hard P1 window: named -Nk wins; small models may use 16k; others stay at 8k."""
-    named = named_context(model)
-    if named is not None:
-        return min(named, P1_CTX_SMALL if named >= 12 * 1024 else named)
-    if is_small_model(model, size_bytes, parameter_size):
-        return P1_CTX_SMALL
-    return P1_CTX_CAP
-
-
-def context_size(
-    model: str, declared: int | None = None, size_bytes: int = 0, parameter_size: str = ""
-) -> int:
-    """Window size: declared value, else the name ('x-8k' -> 8192), else the P1 cap."""
-    if declared is not None:
-        return max(MIN_CTX, min(MAX_CTX, declared))
-    named = named_context(model)
-    if named is not None:
-        return named
-    low = model.lower()
-    if "qwen3.5-9b-4k" in low:
-        return 4096
-    if "qwen3.5-9b-8k" in low:
-        return 8192
-    return p1_ctx_cap(model, size_bytes, parameter_size)
+    A model's own setting, or the size in its name ('x-32k'), counts only when it is roomy enough to work in.
+    """
+    own = declared if declared is not None else named_context(model)
+    return AUTO_CTX if own is None or own < AUTO_MIN_CTX else min(MAX_CTX, own)
 
 
 def gpu_fit(size_bytes: int = 0, parameter_size: str = "", model: str = "") -> str:
@@ -134,10 +100,9 @@ def gpu_fit(size_bytes: int = 0, parameter_size: str = "", model: str = "") -> s
 def model_hints(
     model: str, size_bytes: int = 0, parameter_size: str = "", vision: bool = False
 ) -> dict[str, object]:
-    ctx = context_size(model, None, size_bytes, parameter_size)
     return {
         "vision": bool(vision),
-        "ctx": ctx,
+        "ctx": context_size(model),
         "fit": gpu_fit(size_bytes, parameter_size, model),
     }
 
@@ -185,8 +150,9 @@ def scale(limit: int, ctx: int) -> int:
     return limit * max(ctx, base) // base
 
 
-def plan(model: str, declared: int | None = None) -> Budget:
-    ctx = context_size(model, declared)
+def plan(model: str, window: int | None = None) -> Budget:
+    """The shares of the window this turn has, whatever its size; without one, of the automatic window."""
+    ctx = context_size(model) if window is None else max(MIN_CTX, min(MAX_CTX, window))
     shares = _shares_for(ctx)
     return Budget(ctx, {p: int(ctx * shares[p]) for p in PARTS})
 

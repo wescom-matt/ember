@@ -58,22 +58,20 @@ APP_PY = (
 
 # ---------- budget ----------
 def test_budget_by_context_size() -> None:
-    assert budget.context_size("qwen3.5-9b-8k:latest") == 8192
-    assert budget.context_size("qwen3.5-9b-4k") == 4096
-    assert budget.context_size("llama3.1:8b") == 8192
-    for name in ("qwen3.5-9b-4k", "qwen3.5-9b-8k"):
-        b = budget.plan(name)
-        assert sum(b.tokens.values()) <= b.ctx
-    assert budget.plan("x-8k").tokens["refs"] > budget.plan("x-4k").tokens["refs"] * 2
-    u = budget.usage(budget.plan("x-4k"), {"system": "a" * 350})
-    assert u["system"] == 100 and u["ctx"] == 4096 and u["total"] == 100 + u["reply"]
+    for size in (12_288, 16_384, 32_768):
+        b = budget.plan("x", size)
+        assert b.ctx == size and sum(b.tokens.values()) <= size
+    assert budget.plan("x-4k", 4_096).ctx == 4_096  # a size picked in the chat is kept as it is
+    assert budget.plan("x", 32_768).tokens["refs"] > budget.plan("x").tokens["refs"]
+    u = budget.usage(budget.plan("x"), {"system": "a" * 350})
+    assert u["system"] == 100 and u["ctx"] == 16_384 and u["total"] == 100 + u["reply"]
     assert budget.fit("line\n" * 100, 50).endswith("…")
 
 
 def test_declared_context_beats_the_name() -> None:
     assert budget.context_size("big-model", 32768) == 32768
-    assert budget.context_size("x-8k", 4096) == 4096
-    assert budget.context_size("x-8k", None) == 8192
+    assert budget.context_size("x-32k", 12288) == 12288
+    assert budget.context_size("x-32k", None) == 32768
     assert budget.context_size("x", 10_000_000) == budget.MAX_CTX
 
 
@@ -296,7 +294,7 @@ def test_prepare_with_project(settings: Any, mirror: Path, monkeypatch: pytest.M
     system = prep.messages[0]["content"]
     assert system.startswith("SYSTEM") and "Project notes (Outpost)" in system
     assert "startSoftAP" in prep.messages[-1]["content"]
-    assert prep.usage["ctx"] == 4096 and prep.usage["refs"] > 0 and prep.usage["total"] <= 4096
+    assert prep.usage["ctx"] == 16384 and prep.usage["refs"] > 0 and prep.usage["total"] <= 16384
 
 
 # ---------- agent: small steps, edit_file, update_notes, trimmed errors ----------
@@ -393,7 +391,7 @@ def test_update_notes_tool_and_routes(exec_client: TestClient, monkeypatch: pyte
         "project": "Outpost",
     }  # type: ignore[attr-defined]
     ev = _events(c.post(f"/api/conversations/{conv['id']}/messages", json=body).text)
-    assert any(e["type"] == "budget" and e["usage"]["ctx"] == 4096 for e in ev)
+    assert any(e["type"] == "budget" and e["usage"]["ctx"] == 16384 for e in ev)
     confirm = next(e for e in ev if e["type"] == "confirm")["action"]
     assert "+Key decisions: NSS on GPIO8." in confirm["diff"]
     c.post(f"/api/actions/{confirm['id']}/decide", json={"run": True})
@@ -431,7 +429,7 @@ def test_models_info_sample(client: TestClient) -> None:
     assert d["source"] == "sample shipped with Ember" and "T1000" in d["hardware"]
     r8 = bench.for_model(d, "qwen3.5-9b-8k:latest")
     assert r8 and r8["ctx"] == 8192 and r8["full"]["ttft_s"] > 0
-    assert d["budgets"]["qwen3.5-9b-8k"]["ctx"] == 8192
+    assert d["budgets"]["qwen3.5-9b-8k"]["ctx"] == 16384  # what a chat gets, not the name
     assert client.post("/api/admin/models/bench").status_code == 403
 
 

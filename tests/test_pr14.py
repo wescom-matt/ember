@@ -117,33 +117,25 @@ def test_vision_gating_and_images_reach_ollama(
     assert raw.startswith(b"\xff\xd8\xff")
 
 
-def test_small_models_get_16k_and_large_stay_8k() -> None:
-    assert budget.context_size("qwen3.5:4b") == 16384
-    assert budget.context_size("qwen3.5:2b") == 16384
-    assert budget.context_size("llama3.2:1b") == 16384
-    assert budget.context_size("llama3.2:latest") == 16384
-    assert budget.context_size("custom-16k") == 16384
-    assert budget.context_size("qwen3.5:9b") == 8192
-    assert budget.context_size("llama3.1:8b") == 8192
-    assert budget.context_size("qwen3.5-9b-4k") == 4096
-    assert budget.context_size("gemma4:26b") == 8192
-    assert budget.p1_ctx_cap("llama3.2:1b") == 16384
-    assert budget.p1_ctx_cap("qwen3.5-9b-8k") == 8192
-    plan = budget.plan("llama3.2:1b")
+def test_every_model_gets_16k_unless_it_sets_a_roomy_size_itself() -> None:
+    for name in ("qwen3.5:4b", "qwen3.5:9b", "gemma4:26b", "llama3.2:1b", "qwen3.5-9b-4k:latest", "qwen3.5-9b-8k"):
+        assert budget.context_size(name) == 16384, name
+    assert budget.context_size("qwen3.5-9b-4k", 4096) == 16384  # its own setting is too small to work in
+    assert budget.context_size("custom", 12288) == 12288
+    assert budget.context_size("custom-32k") == 32768
+    plan = budget.plan("gemma4:26b")
     assert plan.ctx == 16384
     assert sum(plan.tokens.values()) <= plan.ctx
-    assert budget.SHARES[16384]["history"] > budget.SHARES[8192]["history"]
-    assert budget.plan("llama3.2:1b").tokens["refs"] > budget.plan("qwen3.5:9b").tokens["refs"]
 
 
-def test_resolve_num_ctx_caps_running_window_by_model(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_window_ignores_a_loaded_size_and_stops_at_the_models_own_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     ollama.clear_meta_cache()
-    monkeypatch.setattr(ollama, "declared_context", lambda *_a: None)
     monkeypatch.setattr(ollama, "show_model", lambda *_a: {})
     monkeypatch.setattr(ollama, "running_context", lambda *_a: 32768)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.2:1b") == 16384
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 8192
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "qwen3.5-9b-4k") == 4096
+    for name in ("llama3.2:1b", "llama3.1:8b", "qwen3.5-9b-4k"):
+        assert ollama.resolve_num_ctx("http://127.0.0.1:11434", name) == 16384
+    monkeypatch.setattr(ollama, "show_model", lambda *_a: {"model_info": {"x.context_length": 8192}})
+    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "old-model") == 8192
 
 
 def test_model_hints_fit_and_vision() -> None:
@@ -151,7 +143,7 @@ def test_model_hints_fit_and_vision() -> None:
     mid = budget.model_hints("qwen3.5:9b", 5_500_000_000, "9.0B", True)
     big = budget.model_hints("gemma4:26b", 16_000_000_000, "26.0B", True)
     assert small["fit"] == "Fast / GPU" and small["ctx"] == 16384 and small["vision"] is False
-    assert mid["fit"] == "Partial RAM" and mid["ctx"] == 8192 and mid["vision"] is True
+    assert mid["fit"] == "Partial RAM" and mid["ctx"] == 16384 and mid["vision"] is True
     assert big["fit"] == "Slow / RAM" and big["vision"] is True
     assert budget.gpu_fit(3_500_000_000) == "Fast / GPU"
     assert budget.gpu_fit(4_000_000_000) == "Partial RAM"

@@ -121,7 +121,6 @@
     sel.value = state.defaultModel;
     showModel();
     fillCtx(0);
-    showModelWarn();
   }
 
   function showModel() { if (window.EmberModels) window.EmberModels.sync(); }
@@ -158,7 +157,7 @@
 
   function showCtxNote() {
     var box = $("ctx-note"), m = currentModel(), big = parseFloat(m && m.parameter_size) > 10;
-    var n = Number($("ctx-select").value) || (big ? m.ctx : 0), hide = !big && n <= 8192;
+    var n = Number($("ctx-select").value) || (big ? m.ctx : 0), hide = !big && n <= ((m && m.ctx) || 16384);
     box.classList.toggle("hidden", hide);
     if (hide) return;
     var rate = m && m.read_rates && m.read_rates[n];
@@ -175,20 +174,6 @@
     if (!state.current) return;
     try { await api("PATCH", "/api/conversations/" + state.current, { ctx: Number($("ctx-select").value) }); }
     catch (e) { notice(e.message); }
-  }
-
-  function showModelWarn() {
-    var box = $("model-warn"), name = $("model-select").value, m = /-(\d+)k(:|$)/.exec(name || "");
-    var big = m && Number(m[1]) >= 8;
-    box.classList.toggle("hidden", !big);
-    if (!big) return;
-    var b8 = benchFor(name), b4 = benchFor("qwen3.5-9b-4k"), B = state.bench || {};
-    var t = "Bigger memory (" + m[1] + "k): it fits more code and history, but long turns are slower. Use it when 4k runs out.";
-    if (b8 && b4 && b8.full && b4.full) {
-      t += " Sample on the P1 (" + (B.hardware || "") + ", " + (B.date || "") + "): a full 4k turn takes ~" + b4.full.ttft_s + " s to the first word, a full 8k turn ~" +
-        b8.full.ttft_s + " s; writing ~" + b4.full.gen_tok_s + " vs ~" + b8.full.gen_tok_s + " tokens/s. Actual speed varies.";
-    }
-    box.textContent = t;
   }
 
   async function loadProjectPicker() {
@@ -281,7 +266,7 @@
     clearAttach();
     window.EmberHome.reset();
     state.hostPin = "auto"; fillHostPill();
-    syncExecControls(); syncInvest(); showModelWarn();
+    syncExecControls(); syncInvest();
     renderChatList();
     closeSidebar();
     loadDraft();
@@ -314,7 +299,7 @@
     $("survival-toggle").checked = !!d.conversation.survival;
     state.hostPin = d.conversation.host_pin || "auto";
     fillHostPill();
-    showBudget(null); showModelWarn();
+    showBudget(null);
     if (d.conversation.target_id && state.targets.some(function (t) { return t.id === d.conversation.target_id; })) {
       $("target-select").value = String(d.conversation.target_id);
     }
@@ -1590,7 +1575,7 @@
     $("invest-paste-btn").addEventListener("click", function () { pasteSshKey().catch(function (e) { notice(e.message); }); });
     $("invest-forget-btn").addEventListener("click", function () { forgetHost().catch(function (e) { notice(e.message); }); });
     $("invest-copy-key").addEventListener("click", function () { copyText($("invest-pub").textContent, $("invest-copy-key")); });
-    $("model-select").addEventListener("change", function () { fillCtx(); showModelWarn(); });
+    $("model-select").addEventListener("change", function () { fillCtx(); });
     $("ctx-select").addEventListener("change", saveCtx);
     $("target-select").addEventListener("change", saveChatExec);
     $("host-pill").addEventListener("change", saveHostPin);

@@ -279,17 +279,12 @@ def test_num_ctx_resolution_and_budget(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "custom") == 16384
 
     monkeypatch.setattr(ollama, "declared_context", lambda *_a: None)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "qwen3.5-9b-4k") == 4096
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "qwen3.5-9b-8k") == 8192
+    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "qwen3.5-9b-4k") == 16384
+    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "qwen3.5-9b-8k") == 16384
 
-    monkeypatch.setattr(ollama, "running_context", lambda *_a: 8192)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 8192
-    monkeypatch.setattr(ollama, "running_context", lambda *_a: 32768)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 8192
-    monkeypatch.setattr(ollama, "running_context", lambda *_a: None)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 8192
-    assert budget.plan("llama3.1:8b", 8192).ctx == 8192
-    assert budget.plan("llama3.1:8b", 8192).tokens["refs"] > budget.plan("qwen3.5-9b-4k").tokens["refs"]
+    monkeypatch.setattr(ollama, "running_context", lambda *_a: 32768)  # a size picked earlier for another chat
+    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 16384
+    assert budget.plan("llama3.1:8b").ctx == 16384
 
 
 def test_stream_chat_sends_num_ctx(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -372,7 +367,7 @@ def test_prepare_counts_scratchpad_and_memory(settings: Any) -> None:
     assert "ThinkPad workshop box" in system
     assert "previous question" in newest
     assert prep.usage["system"] > 0
-    assert prep.usage["ctx"] == 4096
+    assert prep.usage["ctx"] == 16384
 
 
 def test_offline_num_ctx_does_not_fail_turn(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -382,5 +377,5 @@ def test_offline_num_ctx_does_not_fail_turn(monkeypatch: pytest.MonkeyPatch) -> 
         raise RuntimeError("offline")
 
     monkeypatch.setattr(ollama, "call_json", boom)
-    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 8192
+    assert ollama.resolve_num_ctx("http://127.0.0.1:11434", "llama3.1:8b") == 16384
     assert ollama.declared_context("http://127.0.0.1:11434", "llama3.1:8b") is None

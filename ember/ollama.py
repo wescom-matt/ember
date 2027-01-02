@@ -21,6 +21,9 @@ SHOW_TTL_SEC = 60.0
 PS_TTL_SEC = 8.0
 FAIL_TTL_SEC = 6.0
 CUT_SHORT = "\n\n_(Cut off at the length limit for one reply. Ask for the rest if you need it.)_"
+MEMORY_FULL = ("\n\n_(Cut off because this chat filled the model's memory. Ask for the rest, or pick a bigger Context "
+               "under the chat box.)_")
+CUT_OFF = (CUT_SHORT, MEMORY_FULL)
 CACHE_MAX = 32
 _SHOW: dict[str, tuple[float, dict[str, Any]]] = {}
 _PS: dict[str, tuple[float, dict[str, Any]]] = {}
@@ -81,23 +84,15 @@ def max_context(base_url: str, model: str) -> int | None:
 
 
 def resolve_num_ctx(base_url: str, model: str) -> int:
-    """Real window: Modelfile num_ctx, else -Nk, else /api/ps, else the P1 model cap."""
+    """The window of this turn: the size the chat picked, else the automatic one."""
     return window_for(base_url, model, current_window())
 
 
 def window_for(base_url: str, model: str, chosen: int) -> int:
     """The window a turn will get when the chat asks for `chosen` tokens; 0 means automatic."""
-    if chosen:
-        limit = max_context(base_url, model)
-        return min(chosen, limit) if limit else chosen
-    size_bytes, params = _model_size_hints(base_url, model)
-    declared = declared_context(base_url, model)
-    if declared is not None:
-        return budget.context_size(model, declared, size_bytes, params)
-    named = budget.named_context(model)
-    if named is not None:
-        return named
-    return budget.context_size(model, None, size_bytes, params)  # never a size picked earlier for another chat
+    wanted = chosen or budget.context_size(model, declared_context(base_url, model))
+    limit = max_context(base_url, model)
+    return min(wanted, limit) if limit else wanted
 
 
 def supports_vision(base_url: str, model: str) -> bool:
@@ -118,9 +113,7 @@ def enrich_models(base_url: str, items: list[dict[str, Any]]) -> list[dict[str, 
         except RuntimeError as exc:
             LOG.warning("vision capability check failed: %s", exc)
         row.update(budget.model_hints(name, size, params, vision))
-        declared = declared_context(base_url, name)
-        if declared is not None:  # the model's own setting wins over the guess from its name
-            row["ctx"] = budget.context_size(name, declared, size, params)
+        row["ctx"] = window_for(base_url, name, 0)
         limit = max_context(base_url, name)
         billions = budget.params_billions(name, params)
         row["ctx_choices"] = budget.ctx_choices(limit, billions, name)
@@ -371,6 +364,13 @@ def _chat_options(base_url: str, model: str, precise: bool, long_text: bool = Fa
     return options
 
 
+def _why_cut(payload: dict[str, Any] | None, item: dict[str, Any]) -> str:
+    """Ollama says "length" both for a reply at its own limit and for a window with no room left."""
+    limit, wrote = ((payload or {}).get("options") or {}).get("num_predict"), item.get("eval_count")
+    full = isinstance(limit, int) and isinstance(wrote, int) and 0 < wrote < limit
+    return MEMORY_FULL if full else CUT_SHORT
+
+
 def _read_chat(stream: Iterator[dict[str, Any]], payload: dict[str, Any] | None = None) -> Iterator[tuple[str, Any]]:
     for item in stream:
         check_cancel()
@@ -395,7 +395,7 @@ def _read_chat(stream: Iterator[dict[str, Any]], payload: dict[str, Any] | None 
             if payload is not None:
                 _note_speed(payload, item)
             if item.get("done_reason") == "length":
-                yield ("content", CUT_SHORT)
+                yield ("content", _why_cut(payload, item))
             return
 
 

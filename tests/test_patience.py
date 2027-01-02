@@ -205,7 +205,7 @@ def test_the_picker_offers_32k_and_the_reading_speed(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(ollama, "show_model", lambda url, model: shown)
     row = ollama.enrich_models("http://127.0.0.1:1", [{"name": "big:26b", "parameter_size": "25.2B"}])[0]
     assert row["ctx_choices"][-1] == 32_768  # 128K only for smaller models
-    assert row["ctx"] == 8_192
+    assert row["ctx"] == 16_384
     assert row["read_rates"]["32768"] == patience.READ_BIG[1]
 
 

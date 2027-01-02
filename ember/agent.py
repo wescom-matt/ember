@@ -570,7 +570,7 @@ def _write_in_words(ctx: AgentCtx, path: str, calls: list[Any]) -> Iterator[byte
     yield from _model_call(ctx, None, calls)
     text = toolparse.file_text(ctx.text[began:])
     ctx.offer_tools = False  # once it is saved, only a closing line is left to say
-    if calls or not text or ollama.CUT_SHORT.strip() in text:
+    if calls or not text or any(cut.strip() in text for cut in ollama.CUT_OFF):
         return  # it made a call of its own, or there is no whole file to save
     calls.append({"function": {"name": "write_file", "arguments": {
         "path": path, "content": text, "reason": "You asked for this file."}}})
@@ -600,7 +600,7 @@ def _model_call(ctx: AgentCtx, offered: list[dict[str, Any]] | None, calls: list
                 yield _event("notice", text="Reply hit the length limit and was cut off.")
                 return False
             if kind == "content":
-                if offered and piece == ollama.CUT_SHORT and _is_call_text(step_text):
+                if offered and piece in ollama.CUT_OFF and _is_call_text(step_text):
                     ctx.text = ctx.text[:began]
                     return True
                 step_text.append(piece)

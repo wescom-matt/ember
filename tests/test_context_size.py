@@ -49,7 +49,7 @@ def test_turn_uses_the_chosen_size(client: TestClient, monkeypatch: pytest.Monke
         body = {"content": "why is the sky blue", "model": MODEL, "kb": "none", "ctx": ctx}
         reply = client.post(f"/api/conversations/{conv}/messages", json=body)
         assert [json.loads(x)["type"] for x in reply.text.splitlines()][-1] == "done"
-    assert seen == [12288, 12288, 4096]
+    assert seen == [12288, 12288, 16384]
     assert gate.current_window() == 0
 
 

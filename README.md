@@ -10,7 +10,7 @@
 4. **Config changer, installer and fixer:** reads logs, edits config files, restarts services and installs packages on the P1 and your other computers.
 
 5. **Off-grid project work:** keeps Outpost and the other `wescom-matt` projects buildable with no internet: repo mirrors, cached toolchains and packages, a developer reference library and a Projects view (section 13).
-6. **Small-model helpers:** a context budget, code index, project notes, small-step mode, rolling chat summary, trimmed build errors and edit-by-diff help the small local models do real project work; switch to the slower `qwen3.5-9b-8k` when 4k runs out (section 14). Small models such as `llama3.2:1b` can use a 16k window. Chat can attach photos for vision models.
+6. **Small-model helpers:** a context budget, code index, project notes, small-step mode, rolling chat summary, trimmed build errors and edit-by-diff help the small local models do real project work (section 14). Every model gets a 16K context unless the chat picks another size. Chat can attach photos for vision models.
 
 Ember is also a **general-purpose chat assistant**. Ask it anything: it answers from the local AI model, and when it helps it searches and cites the Nomad library, the radio and developer references or the parts library. Offline it is slower than an online assistant, and the small local model knows less, so check anything important. Ember never contacts the internet.
 
@@ -39,7 +39,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 11. [3D printer: ELEGOO Centauri Carbon 2](#11-3d-printer-elegoo-centauri-carbon-2)
 12. [Parts library](#12-parts-library)
 13. [Off-grid project work](#13-off-grid-project-work)
-14. [Small-model helpers (4k, 8k and 16k)](#14-small-model-helpers-4k-8k-and-16k)
+14. [Small-model helpers](#14-small-model-helpers)
 15. [Security model](#15-security-model)
 16. [ColdBoot](#16-coldboot)
 17. [Where things live](#17-where-things-live)
@@ -58,7 +58,7 @@ Ember is also a **general-purpose chat assistant**. Ask it anything: it answers 
 | Qdrant (in Nomad) | Library search index, `nomad_knowledge_base`, about 3.6 million passages | `127.0.0.1:6333` |
 | Kiwix (in Nomad) | The library server. Ember searches the books that Qdrant has not indexed through it | `127.0.0.1:8090` |
 | Ollama 0.40.14 (in Nomad) | Runs the AI models | `127.0.0.1:11434` |
-| Models | `qwen3.5:4b` (default since 0.18: more than twice as fast), `qwen3.5-9b-4k` (slower, plans code jobs), `qwen3.5-9b-8k` (bigger memory, slower on full turns; section 14), `llama3.2-4k`, `llama3.2-1b-4k`, `nomic-embed-text:v1.5` (search). "4k" models are the base models with a smaller memory window so they fit the 4 GB T1000 card. | |
+| Models | `qwen3.5:4b` (default since 0.18: more than twice as fast), `qwen3.5-9b-4k` (slower, plans code jobs), `qwen3.5-9b-8k` (the same model), `llama3.2-4k`, `llama3.2-1b-4k`, `nomic-embed-text:v1.5` (search). The "4k" and "8k" in a name no longer set the size: since 0.24.0 Ember gives every model 16K (section 14). | |
 | nomad-search | Library search command, also used by Goose | `nomad-search "question"` |
 | Goose 1.59.1 | Terminal AI agent, asks before every action | `goose`, `goose-lw "task"` |
 | Open Interpreter 0.4.3 | Code agent, asks before running code | `ai-interp` |
@@ -111,7 +111,7 @@ Ember 0.6.0 is installed and running on the P1. These steps need you, because th
 
 **The screen**
 - **Left sidebar:** your chats (search, rename, delete), **Code**, **Workshop**, **Users & admin** (admins only), **Memory**, **Account**, **Change password**.
-- **Chat box:** pick the model (each one shows its size, a short label, a second line saying what it is good for, **Vision** when it can see images, the context cap, and a P1 fit hint: **Fast / GPU**, **Partial RAM**, or **Slow / RAM**), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Attach up to 4 photos with the image button, the phone camera/gallery, or paste. Ember shrinks each photo in the browser (about 1024 px, JPEG) before upload. Vision models such as Qwen 3.5 or Gemma 4 can read them; other models ask you to pick a vision model. Under the box: a context indicator and, for the 8k model, a speed warning.
+- **Chat box:** pick the model (each one shows its size, a short label, a second line saying what it is good for, **Vision** when it can see images, the context cap, and a P1 fit hint: **Fast / GPU**, **Partial RAM**, or **Slow / RAM**), the knowledge base (**None**, **Nomad**, **Radio reference**, **Parts library**, **Developer reference**), Think mode, **Survival** (worst-case off-grid recovery), the **host pill** (Auto, P1, Mint, Los Gatos, …), **Commands** with a target computer, **Investigate**, the **Project** (loads its notes and code) and **Small steps**. Attach up to 4 photos with the image button, the phone camera/gallery, or paste. Ember shrinks each photo in the browser (about 1024 px, JPEG) before upload. Vision models such as Qwen 3.5 or Gemma 4 can read them; other models ask you to pick a vision model. Under the box: a context indicator and, for a big model or a big context, how long it takes to read.
 - **Workshop window** has six tabs: **Radio**, **Printer & slicing**, **Parts library**, **Hosts**, **Projects** (with project notes and the code index) and **Models** (speed sample).
 
 **The `ember` command (on the P1)**
@@ -498,15 +498,15 @@ Build or refresh it online: `.venv/bin/python scripts/fetch_dev_kb.py [--rebuild
 5. Mint and Zorin: `sudo apt install build-essential cmake` for Outpost's native tests.
 6. Refresh the USB: `./coldboot.sh cache /media/matt/USB/coldboot-cache`.
 
-## 14. Small-model helpers (4k, 8k and 16k)
+## 14. Small-model helpers
 
-The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (roughly 14,000 characters) for the whole turn. Ember 0.6 packs that memory carefully so project work still goes well. On the P1, 7B–9B models stay capped at 8k. Small models (about 4.5B parameters or a GGUF of 3.8 GB or less, for example `llama3.2:1b` or `qwen3.5:4b`) may use 16k unless the model name ends in `-4k`.
+The local models have a small memory. Since 0.24.0 every model gets a context of 16K automatically: about 16,000 tokens (roughly 57,000 characters) for the whole turn, whatever size its name or its own setting says. A model that sets 12K or more for itself keeps that. **Context** under the chat box picks another size for one chat. Ember packs the memory carefully so project work goes well.
 
 **Pick a project** in the chat box (the **Project** list). Ember then adds the project's notes and the most relevant code to each turn. Turn on **Small steps** (needs **Commands**) for bigger jobs.
 
 | Helper | What it does |
 |---|---|
-| **Context budget** | Splits the model's memory per turn: 4k = system 25%, notes 8%, code/references 20%, history 22%, reply 25%; 8k and 16k give code and history more room. The line under the chat box shows what this turn used, for example `Context ~2.9k / 4.1k tokens: sys 900 · notes 310 · code/refs 780 · history 870 · reply 1.0k · code: main.cpp:120`. |
+| **Context budget** | Splits the model's memory per turn: 4k = system 25%, notes 8%, code/references 20%, history 22%, reply 25%; bigger sizes give code and history more room. The line under the chat box shows what this turn used, for example `Context ~2.9k / 4.1k tokens: sys 900 · notes 310 · code/refs 780 · history 870 · reply 1.0k · code: main.cpp:120`. |
 | **Code index** | Splits each project's source (C/C++/Arduino, Python, Dart, C#, JS/TS) into function-sized chunks, embeds them with `nomic-embed-text` and pulls the best 3-5 chunks that fit the budget into each turn. It reads the repo mirror in `~/git` (offline; may lag work not yet pushed from the build host), skips generated code, and re-indexes changed files in the background when the mirror's HEAD changes. Outpost: 133 files, ~800 chunks. **Re-index code** in Workshop → Projects forces it. |
 | **Project notes** | A short summary per project (purpose, board, pins, commands, key decisions), loaded first. Auto-drafted from the Projects entry and the repo (README, `platformio.ini`, pin `#define`s) with no model call; edit and save it in Workshop → Projects → Project notes (admin). The agent can propose changes with `update_notes`; you see the diff and confirm. The last 5 versions are kept. |
 | **Small steps** | The model first plans the task as up to 6 tiny steps. Each step then runs with a fresh, minimal context: notes + code for that step + the step + one line per finished step. The plan shows in the reply and each step is ticked off as it finishes. Risky actions still stop for **Run**. |
@@ -515,7 +515,7 @@ The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (
 | **Trimmed build errors** | When a command fails with long output, the model gets only the first real errors (PlatformIO/gcc, CMake, Flutter/Dart, dotnet, Python tracebacks) plus the source lines around them from the mirror, about 1 KB instead of 8 KB. The full output is still in the action card. |
 | **Edit by diff** | `edit_file` takes small SEARCH/REPLACE blocks or a unified diff. Ember reads the file, applies the edit, checks it (every block must match once, braces stay balanced, Python must still parse), shows the diff, asks, then writes it and keeps `FILE.bak-ember`. `write_file` is now only for new files. |
 
-**The 8k model.** `qwen3.5-9b-8k` is the same model with an 8,192-token memory. Pick it in the model list when 4k runs out (big files, long error logs). A warning with the measured numbers appears when you select it. 4k stays the default.
+**Bigger texts.** When 16K runs out (big files, long error logs), pick a bigger **Context**. If a reply stops because the chat filled the memory, Ember says that, and not that the reply was too long.
 
 **Speed sample** (Workshop → **Models**; measured on the P1, Quadro T1000 4 GB, 2026-11-25; only about a third of the 9B model fits on the GPU, so most of it runs on the CPU; actual speed varies):
 
@@ -524,7 +524,7 @@ The local models have a small memory: `qwen3.5-9b-4k` holds about 4,000 tokens (
 | qwen3.5-9b-4k | 4.6 tok/s | 6.6 s (cold start) | 50 s (3,300 tokens) | ~66 tok/s | 1.97 GB (33%) |
 | qwen3.5-9b-8k | 4.4 tok/s (4.0 when full) | 6.7 s (cold start) | 102 s (6,500 tokens) | ~64 tok/s | 1.88 GB (31%) |
 
-At the same prompt size both models are equally fast. The 8k model is slower only because a full 8k turn has twice as much to read. Admins can click **Re-run benchmark** (about 10 minutes; it briefly unloads other models) to store fresh numbers for this machine in `~/.local/share/ember/model-bench.json`. You can also run `.venv/bin/python -m ember.bench` on the P1.
+These two rows are from before 0.24.0, each at the size in its name. At the same prompt size both are equally fast; a fuller context only means more to read. Admins can click **Re-run benchmark** (about 10 minutes; it briefly unloads other models) to store fresh numbers for this machine in `~/.local/share/ember/model-bench.json`. You can also run `.venv/bin/python -m ember.bench` on the P1.
 
 ## 15. Security model
 
@@ -752,7 +752,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 | Parts search empty | `.venv/bin/python scripts/parts_import.py stats` on the P1; re-run `seed` while online, or `./coldboot.sh install --cache DIR`. |
 | `./coldboot.sh check` shows FAIL | Read the FAIL line; most are fixed by `./coldboot.sh install`. More in [COLDBOOT.md](COLDBOOT.md). |
 | Code chunks never show up | The project needs a mirror in `~/git` (section 13). Workshop → Projects shows "Code index: … chunks"; click **Re-index code**. Check `ember logs` for "code index". |
-| 8k model feels stuck | A full 8k turn takes about 1.5-2 minutes before the first word on the P1. Use 4k with **Small steps** for long jobs. |
+| The 9B model feels stuck | Reading a full 16K turn takes it about 3-4 minutes before the first word on the P1. Use `qwen3.5:4b`, or **Small steps** for long jobs. |
 | Satellite frequencies or TLEs look old | `.venv/bin/python scripts/fetch_radio_kb.py --only amsat` while online. |
 | Forgot the Ember password | On the sign-in page use **Forgot password** and the security question. Or on the P1: `ember reset-password matt`. |
 | Projects view says "no mirror" | Run `scripts\windows\mirror-repos.ps1` on Los Gatos while online, or `bash scripts/import-mirrors.sh /media/matt/USB/coldboot-cache/repos` on the P1. |
@@ -782,7 +782,7 @@ On radio and build hosts: `~/.local/share/ember/` (chirp-venv, pio-venv, slicer 
 - **Off-grid project work:** no PRs, issues, Actions or cloud agents offline; iOS needs a Mac; online AI features in BlackCat and Face-AI won't work; the Outpost 2.0 board files are untested on hardware (section 13).
 - **Small-model helpers:** the code index reads the mirror, not the build host, so unpushed work isn't in it; Small steps adds one planning call; summaries can drop detail. The speed numbers are one sample.
 - **AMSAT pack:** TLEs go stale in days; SatNOGS status is community data. The phased-array and radar guides are reference notes; check Part 97 before transmitting.
-- **The AI model** has a small memory (4k), so long jobs work best in short steps. Check anything safety-critical yourself.
+- **The AI model** has a small memory (16K), so long jobs work best in short steps. Check anything safety-critical yourself.
 - **Code tab:** the planner only sees a few short excerpts, and a step that the model cannot fill in stops and asks you. It does not guess. Sending to Jenkins needs a git name and email already set on the P1, and the remote you configured.
 
 ## 20. For developers
@@ -875,4 +875,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.22.2 | What the chat already found out is not thrown away. A message that carries the same job on keeps the chat in front of it: "give me the complete list of hosts and ip addresses" shares no word with the sweep that found them, so the list was dropped along with every earlier turn (`ember/followup.py`, `turned_page` with the chat's own commands in view). What Ember looked up about a command is stored with it (`actions.found`) instead of lasting one turn, so the real path of a missing program is still there the next time it is asked for, and a command the reply hands over after a full stop is run rather than left for the user (`ember/typed.py`). A network named by part of its address is read off the computer and put right before the scan runs, not explained afterwards (`ember/netfacts.py`). A false "I only have access to the Linux computers" line is cut on its own, keeping output the model glued onto it (`ember/fieldcare.py`). |
 | 0.23.0 | Ember finds manuals and adds them to Nomad itself (`ember library`, section 15). After the second real session: on the Linux side of a Windows computer, a program or port that is missing there is looked for on the Windows side (`ember/winside.py`, `ember/notfound.py`), and each serial port is listed with what its own ID names (`ember/ports.py`). Looking through PowerShell needs no click. A reply that hands a command back ("please run this and paste the output") or asks again after a go-ahead is put right once (`ember/typed.py`, `ember/followup.py`). "Please run the commands" and other leave to go on no longer count as a new subject, which made Ember forget the chat (`ember/followup.py`). A command the user approved is remembered for the rest of the turn, so one that failed is not asked for again, and after one that worked the older results no longer count (`ember/agent.py`). A program found on one computer is run on that computer (`ember/notfound.py`). Commands have a Copy button. The wait time is learned from the model's own speed (`ember/patience.py`), and a long chat is shortened later than before (`ember/budget.py`, `ember/context.py`). |
 | 0.23.1 | The `ember` command starts from any folder (`bin/ember`). From the home folder, where Ember runs its commands, Python took the folder `~/ember` for the program, so `ember library` stopped with "No module named ember.__main__". |
-| 0.24.0 | Ember talks to radios, scanners and meters on a serial port (`ember device`, section 15): it reads the device's command manual in the offline library, finds the port and the speed, has the device say which model it is, and names each part of an answer (`ember/device.py`, `ember/devmanual.py`, `ember/devtalk.py`). Commands that may change something wait for Approve. A chat that is talking to a device keeps hold of it (`ember/devchat.py`): "what is it doing right now?" asks the device again, and "turn the volume up to 5" finds the command in the manual. On Linux a plain USB cable is no longer taken for a device with a name (`ember/ports.py`). A network that nobody scanned, such as 192.168.10.0/24 for "the 10 network", is cut out of the reply, also when it is written 192.168.10.x or stands next to one that was scanned (`ember/netfacts.py`). An endless "0 0 0 0" is stopped like any other loop (`ember/repeats.py`), and a new chat or message that arrives while a reply is being saved waits for it instead of ending in an error (`ember/db.py`). |
+| 0.24.0 | Ember talks to radios, scanners and meters on a serial port (`ember device`, section 15): it reads the device's command manual in the offline library, finds the port and the speed, has the device say which model it is, and names each part of an answer (`ember/device.py`, `ember/devmanual.py`, `ember/devtalk.py`). Commands that may change something wait for Approve. A chat that is talking to a device keeps hold of it (`ember/devchat.py`): "what is it doing right now?" asks the device again, and "turn the volume up to 5" finds the command in the manual. On Linux a plain USB cable is no longer taken for a device with a name (`ember/ports.py`). A network that nobody scanned, such as 192.168.10.0/24 for "the 10 network", is cut out of the reply, also when it is written 192.168.10.x or stands next to one that was scanned (`ember/netfacts.py`). An endless "0 0 0 0" is stopped like any other loop (`ember/repeats.py`), and a new chat or message that arrives while a reply is being saved waits for it instead of ending in an error (`ember/db.py`). Every model gets a 16K context by default, and a reply cut off because the chat's memory was full says so. |

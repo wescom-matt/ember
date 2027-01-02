@@ -199,6 +199,13 @@ def test_a_reply_cut_at_the_limit_says_so() -> None:
     assert list(ollama._read_chat(iter([{"done": True, "done_reason": "stop"}]))) == []
 
 
+@pytest.mark.parametrize(("wrote", "why"), [(900, ollama.MEMORY_FULL), (8_192, ollama.CUT_SHORT)])
+def test_a_full_memory_is_not_called_a_long_reply(wrote: int, why: str) -> None:
+    end = {"done": True, "done_reason": "length", "eval_count": wrote}
+    said = list(ollama._read_chat(iter([end]), {"model": "m", "messages": [], "options": {"num_predict": 8_192}}))
+    assert said == [("content", why)]
+
+
 def test_long_texts_are_read_with_precise_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ollama, "resolve_num_ctx", lambda url, model: 65_536)
     assert ollama._chat_options("u", "m", True, True)["num_predict"] == config.MAX_LONG_TEXT_REPLY_TOKENS
