@@ -29,6 +29,8 @@ UNIDEN = """
                        CLR      Clear All Memory
                        VOL      Get/Set Volume Level Settings
                        KEY      Push KEY
+  1) Command format error / Value error     : ERR[\\r]
+  2) The command is invalid at the time     : NG[\\r]
   Baud rate: 4800, 9600, 19200, 38400, 57600, 115200 bps
 <COMMAND GLG>
   Get Reception Status
@@ -123,8 +125,29 @@ def test_it_finds_the_device_and_leaves_the_named_one_alone(shelf_of) -> None:
     said = "\n".join(device.find(shelf_of(bench), "Bearcat BCD996XT", "Los Gatos"))
     assert "port COM17, 38400 baud" in said and "MDL,BCD996XT" in said
     assert {port for port, _r, _t in bench.sent} == {"COM17"}
-    assert {text for _p, _r, text in bench.sent} == {"\r", "MDL\r"}
+    assert {text for _p, _r, text in bench.sent} == {"\r", "MDL\r", "STS\r", "GLG\r"}
+    assert "What it shows now (GLG" in said and "Frequency or TGID: 0446.1000" in said
 
+
+def test_a_refusal_is_not_a_value(shelf_of) -> None:
+    bench = Bench(says={"MDL\r": "MDL,BCD996XT\r", "VER\r": "VER,NG\r", "GLG\r": "ERR\r"})
+    said = "\n".join(device.ask(shelf_of(bench), "BCD996XT", ["VER", "GLG"], "Los Gatos"))
+    assert "VER,NG. In its manual that means: The command is invalid at the time. This is not a value" in said
+    assert "Value error. This is not a value" in said
+    found = "\n".join(device.find(shelf_of(bench), "BCD996XT", "Los Gatos"))
+    assert "its values are not known" in found
+
+
+def test_a_value_from_nowhere_is_named(shelf_of, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = shelf_of(Bench())
+    monkeypatch.setattr(devchat, "load_settings", lambda: settings)
+    given = "port COM17, 9600 baud. GLG,0446.1000,FM Frequency: 0446.1000 VER,Version 1.07.03 VOL,[LEVEL] ( 0 - 29 )"
+    for fine in ("It is on 446.1 MHz FM, COM17 at 9600 baud.", "Firmware 1.07.03 on the BCD-996XT.",
+                 "`VOL,5` sets it."):
+        assert devchat.made_up(fine, given, [ASKED]) == "", fine
+    assert "1680 did not come from" in devchat.made_up("It is tuned to talk group 1680.", given, [ASKED])
+    assert "SYS, ADD is not a command" in devchat.made_up("Use `SYS,US` and then `ADD`.", given, [ASKED])
+    assert devchat.made_up("It is tuned to talk group 1680.", given, ["df -h"]) == ""
 
 def test_the_answer_comes_with_the_manual_s_names(shelf_of) -> None:
     bench = Bench()
@@ -203,6 +226,7 @@ ASKED = 'ember device ask "Bearcat BCD-996XT" GLG --on "Los Gatos"'
 
 @pytest.mark.parametrize(("question", "again"), [
     ("can you see what its doing right now?", ASKED), ("is anyone talking on it now", ASKED),
+    ("what firmware version does it have?", 'ember device ask "Bearcat BCD-996XT" "VER" --on "Los Gatos"'),
     ("what channel is it on", ""), ("turn the volume up to 5", ""),
 ])
 def test_the_chat_keeps_hold_of_the_device(shelf_of, tmp_path: Path, question: str, again: str) -> None:

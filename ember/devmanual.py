@@ -41,6 +41,13 @@ _SMALL = frozenset({"the", "get", "gets", "read", "reads", "and", "for", "what",
 MAX_SECTION = 60
 
 
+# What a manual calls the things that are different a minute later.
+CHANGING = re.compile(r"\b(?:current|status|reception|level|value|reading|data|temperature|voltage)\b", re.IGNORECASE)
+_REFUSAL = re.compile(
+    r"^\s*(?:\d{1,2}\)\s*)?([A-Z][^:\n]{4,70}?(?:error|invalid)[^:\n]{0,40}?)\s*:\s*([A-Z]{2,4})\[\\r\]", re.MULTILINE)
+MAX_REFUSALS = 6
+
+
 class ManualError(ValueError):
     """No manual that helps. The text says what to do about it."""
 
@@ -62,6 +69,14 @@ class Manual:
     end: str = "\r"
     commands: dict[str, Command] = field(default_factory=dict)
     text: str = ""
+
+    def live(self) -> list[Command]:
+        """The reading commands about what the device is doing, not about what it is."""
+        return [c for c in self.commands.values() if c.reads and CHANGING.search(c.says)]
+
+    def refusals(self) -> dict[str, str]:
+        """The answers that mean no, with the manual's reason: {"NG": "The command is invalid at the time"}."""
+        return {code: " ".join(says.split()) for says, code in _REFUSAL.findall(self.text)[:MAX_REFUSALS]}
 
     def named(self, said: str) -> Command | None:
         """The command somebody means by its code, with or without the marks around it, or by what it does."""

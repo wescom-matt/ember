@@ -27,6 +27,7 @@ MAX_ASKS = 5
 MAX_SHOWN = 30
 MAX_EXCERPT = 24
 MAX_KNOWN = 50
+MAX_LIVE = 5
 
 
 @dataclass(frozen=True)
@@ -204,6 +205,19 @@ def _found(here: Box, device: str, place: Place) -> str:
             f"answered: {place.said}")
 
 
+def _shows_now(manual: Manual, live: list[Command], answers: list[devtalk.Answer]) -> list[str]:
+    """What the device is doing, from the answer that says the most about it.
+
+    Told only that the scanner was found, a 4B answered "it is tuned to talk group 1680", a number from nowhere.
+    """
+    told = [(devmanual.explain(manual, command, devtalk.shown(answer.text)), command)
+            for command, answer in zip(live, answers, strict=False)]
+    parts, command = max(told, key=lambda one: len(one[0]), default=([], None))
+    if command is None or not parts:
+        return ["Nothing else was read from it yet, so its values are not known. Ask for them."]
+    return [f"What it shows now ({command.text.strip('<>')}, {command.says}):", *(f"  {part}" for part in parts)]
+
+
 def find(settings: Settings, device: str, on: str, port: str = "", any_port: bool = False) -> list[str]:
     """Where a device is, proven by its own answer."""
     here = box(settings, on)
@@ -211,9 +225,11 @@ def find(settings: Settings, device: str, on: str, port: str = "", any_port: boo
         manual = devmanual.load(settings, device)
     except devmanual.ManualError as exc:
         raise TalkError(f"{exc} The ports of {here.spec.name}: {' '.join(show_ports(here))}") from exc
-    place, _ = _reach(settings, here, manual, device, [], port, any_port)
+    live = manual.live()[:MAX_LIVE]
+    place, answers = _reach(settings, here, manual, device, list(live), port, any_port)
     reads = [c for c in manual.commands.values() if c.reads and c not in manual.who()]
     return [_found(here, device, place), *_about(manual, device),
+            *_shows_now(manual, live, answers),
             "Connected. It can be asked now with: "
             f'ember device ask "{device}" COMMAND --on "{here.spec.name}"',
             "Commands that only read: " + "; ".join(f"{c.text.strip('<>')} = {c.says}" for c in reads[:MAX_SHOWN])]
@@ -262,6 +278,10 @@ def _told(manual: Manual, command: Command, answer: str) -> list[str]:
     text = devtalk.shown(answer)
     if not text:
         return [f"{command.text.strip('<>')} ({command.says}): no answer."]
+    no = manual.refusals().get(text.split(",")[-1].strip()) if text.count(",") <= 1 else None
+    if no:
+        return [f"{command.text.strip('<>')} ({command.says}) was refused by the device: {text}. In its manual that "
+                f"means: {no}. This is not a value. Ask with another command."]
     parts = devmanual.explain(manual, command, text)
     out = [f"{command.text.strip('<>')} ({command.says}) answered: {text}"]
     if parts:

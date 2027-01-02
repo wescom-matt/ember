@@ -173,7 +173,7 @@ def _run_first(ctx: AgentCtx, carry: devchat.Carry) -> None:
     """A command that is already clear before the model starts: the one the user agreed to, or a fresh look."""
     errands.run_that(ctx)
     if carry.again and ctx.first_call is None:
-        ctx.first_call = typed.call(carry.again, "Asked again, because this changes from moment to moment.")
+        ctx.first_call = typed.call(carry.again, "The device itself has the answer, so Ember asks it.")
 
 
 def start_exec_turn(

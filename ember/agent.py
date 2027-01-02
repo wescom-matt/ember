@@ -28,6 +28,7 @@ from ember import (
     code_index,
     config,
     credmem,
+    devchat,
     device,
     fieldcare,
     figures,
@@ -1138,6 +1139,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
         text += ports.made_up(ports.seen(conn, ctx.conversation_id), ctx.text, _given(ctx))
+    text += devchat.made_up(ctx.text, _given(ctx), ctx.scanned)
     if text:
         ctx.text += text
         yield _event("token", t=text)

@@ -14,7 +14,7 @@ import subprocess  # nosec B404  # only its error type
 from dataclasses import dataclass
 
 from ember import devmanual
-from ember.config import Settings
+from ember.config import Settings, load_settings
 from ember.devmanual import Command, Manual
 
 LOG = logging.getLogger("ember.devchat")
@@ -28,8 +28,6 @@ _NOW = re.compile(
     r"\b(?:now|currently|at the moment|at this moment|still|again|live|any ?(?:one|body|thing))\b", re.IGNORECASE)
 _IT = re.compile(r"\b(?:it|its|it's|scanner|radio|receiver|meter|counter|device|channel|frequency|station|tuned|"
                  r"talking|transmitting|hear\w*|receiv\w*)\b", re.IGNORECASE)
-# What a manual calls the things that are different a minute later.
-_CHANGING = re.compile(r"\b(?:current|status|reception|level|value|reading|data|temperature|voltage)\b", re.IGNORECASE)
 # Words in so many of a manual's lines that they point at nothing.
 _COMMON = frozenset({
     "about", "channel", "clear", "close", "command", "create", "current", "delete", "enter", "exit", "from",
@@ -91,7 +89,7 @@ def _live(manual: Manual, asks: tuple[str, ...]) -> str:
     """The newest question that was about what the device is doing, or "". Its version does not change by the minute."""
     for line in asks:
         codes = [word for word in shlex.split(line)[4:] if manual.named(word)]
-        if any(_CHANGING.search(found.says) for code in codes if (found := manual.named(code))):
+        if any(devmanual.CHANGING.search(found.says) for code in codes if (found := manual.named(code))):
             return line
     return ""
 
@@ -123,6 +121,42 @@ def carry(conn: sqlite3.Connection, settings: Settings, conv_id: int, question: 
         note += " In its manual for this question: " + " | ".join(_how(manual, c) for c in fits) + "."
     again = _live(manual, held.asks) if present and all(c.reads for c in fits) else ""
     if present and not again:
-        live = [c for c in manual.commands.values() if c.reads and _CHANGING.search(c.says)][:MAX_LIVE]
+        live = manual.live()[:MAX_LIVE]
         note += " What it is doing now: " + "; ".join(f"{c.text.strip('<>')} = {c.says}" for c in live) + "."
+    if len(fits) == 1 and fits[0].reads and not present:  # "what firmware version" got REV, and its "NG" as the answer
+        again = f'ember device ask "{held.device}" "{fits[0].text.strip("<>")}" --on "{held.on or "local"}"'
     return Carry(note, again)
+
+
+# ---------- a reply about a device, held against what the device said ----------
+
+_NUMBER = re.compile(r"(?<![\w.,-])\d{1,6}(?:\.\d{1,6})?(?![\w-]|\.\d)")
+_CODE = re.compile(r"`([A-Z]{2,4})(?:,[^`\n]{0,60})?`")
+MAX_STRANGE = 4
+
+
+def _values(text: str) -> set[float]:
+    return {float(n) for n in _NUMBER.findall(text)}
+
+
+def made_up(reply: str, given: str, ran: list[str]) -> str:
+    """A line under a reply that names a value or a command which came from nowhere, or "".
+
+    given: everything the model was given this turn. ran: the commands of this turn.
+    """
+    device = next((_parts(line)[0] for line in reversed(ran) if _TALKED.match(line)), "")
+    if not device:
+        return ""
+    real = _values(re.sub(r"[,;:/=<>()\[\]]", " ", given))
+    strange = [n for n in dict.fromkeys(_NUMBER.findall(reply)) if (len(n) > 2) and float(n) not in real][:MAX_STRANGE]
+    out = f"{', '.join(strange)} did not come from the {device}; do not rely on it. " if strange else ""
+    codes = list(dict.fromkeys(_CODE.findall(reply)))
+    if codes:
+        try:
+            known = devmanual.load(load_settings(), device)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            LOG.warning("commands in a reply could not be checked: %s", exc)
+            return f"\n\n_(Ember: {out.strip()})_" if out else ""
+        wrong = [code for code in codes if known.named(code) is None and code not in given][:MAX_STRANGE]
+        out += f"{', '.join(wrong)} is not a command in the manual of the {device}." if wrong else ""
+    return f"\n\n_(Ember: {out.strip()})_" if out else ""
