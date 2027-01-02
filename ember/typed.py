@@ -110,7 +110,9 @@ _HANDS_OVER = re.compile(
     re.IGNORECASE)
 
 
-_WILL_SHOW = re.compile(r"^(?:this|it|that) (?:will|should|command)\b[^\n]{0,200}$", re.IGNORECASE)
+# "This will report the memory usage. Once we have that data, we can decide how to add the frequencies."
+_WILL_SHOW = re.compile(r"^(?:(?:this|it|that) (?:will|should|command)|once (?:we|i|you) (?:have|know|see))\b.{0,600}$",
+                        re.IGNORECASE | re.DOTALL)
 
 
 def handed_over(reply: str) -> tuple[str, str]:

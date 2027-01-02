@@ -136,7 +136,7 @@ def put_right(reply: str, given: str = "") -> tuple[str, str]:
     lines, wrong = (reply or "").split("\n"), []
     above: Service | None = None
     level = 0
-    known = {m.group(1) or m.group(2) for m in _MHZ.finditer(given or "")}
+    known = {float(m.group(1) or m.group(2)) for m in _MHZ.finditer(given or "")}  # "0446.1000" is 446.1
     for at, line in enumerate(lines[:MAX_LINES]):
         here = named(line)
         if here or (_HEADING.match(line) and _indent(line) <= level):
@@ -144,7 +144,7 @@ def put_right(reply: str, given: str = "") -> tuple[str, str]:
         for found in _MHZ.finditer(line):
             written = found.group(1) or found.group(2)
             services = _spoken_of(line, found.start(), above)
-            if not services or written in known or any(_fits(s, written) for s in services):
+            if not services or float(written) in known or any(_fits(s, written) for s in services):
                 continue
             wrong.append((written, services[0]))
             label = _LABEL.match(line)

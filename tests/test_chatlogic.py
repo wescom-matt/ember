@@ -214,6 +214,11 @@ def test_a_command_handed_to_the_user_is_run_instead() -> None:
     after_colon = ("The Linux side has no nmap. Windows does.\n\nScanning 10.0.0.0/24 on Los Gatos:\n"
                    "`/mnt/c/Tools/nmap.exe -sn 10.0.0.0/24`")
     assert typed.handed_over(after_colon)[0] == "/mnt/c/Tools/nmap.exe -sn 10.0.0.0/24"
+    explained = ("Here is the command to run:\n\n`ember device ask \"BCD996XT\" MEM --on \"Los Gatos\"`\n\n"
+                 "This will report the memory usage and potentially list existing systems or channels. Once we have "
+                 "that data, we can determine the best method to add new frequencies (e.g., creating a new system, "
+                 "adding to an existing one, or using a frequency list file).")
+    assert typed.handed_over(explained)[0].startswith("ember device ask")
     assert typed.handed_over("Be careful with this one: `/bin/rm -rf /tmp/x`") == ("", "")
 
 

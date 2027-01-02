@@ -64,6 +64,14 @@ def test_a_number_the_scanner_gave_is_its_own() -> None:
     assert bands.put_right(said, "Frequency or TGID: 446.1000 Name: Simplex GMRS Lak") == (said, "")
 
 
+@pytest.mark.parametrize("written", ["446.100 MHz", "446.1 MHz", "0446.1000 MHz"])
+def test_the_scanners_number_is_the_same_however_it_is_written(written: str) -> None:
+    """A right answer was replaced: the scanner said 0446.1000 and the model wrote 446.100."""
+    said = f'It is tuned to {written} on "Simplex GMRS Lak".'
+    shown = "  Frequency: 0446.1000\n  Modulation: FM\n  System, Site or Search Name: Simplex GMRS Lak"
+    assert bands.put_right(said, shown) == (said, "")
+
+
 def test_every_channel_in_the_facts_is_one_of_the_service() -> None:
     assert len(bands.SERVICES[0].on) == 30 and len(bands.SERVICES[1].on) == 22  # as 95.1763 and 95.563 count them
     for service in bands.SERVICES:
