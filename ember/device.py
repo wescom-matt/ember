@@ -121,6 +121,15 @@ def show_ports(here: Box) -> list[str]:
             for port, name in found.items()]
 
 
+def _which_ports(here: Box) -> str:
+    """The ports that an unknown device can be on, apart from those that say they are something else."""
+    found = _ports(here)
+    nameless = [port for port, name in found.items() if not name]
+    other = [f"{port} ({name})" for port, name in found.items() if name]
+    return (f"On {here.spec.name} it can be on: {', '.join(nameless) or 'no port'}."
+            + (f" These are other devices: {', '.join(other)}." if other else ""))
+
+
 # ---------- finding it ----------
 
 def _candidates(here: Box, device: str, port: str, any_port: bool, before: str) -> list[str]:
@@ -224,7 +233,7 @@ def find(settings: Settings, device: str, on: str, port: str = "", any_port: boo
     try:
         manual = devmanual.load(settings, device)
     except devmanual.ManualError as exc:
-        raise TalkError(f"{exc} The ports of {here.spec.name}: {' '.join(show_ports(here))}") from exc
+        raise TalkError(f"{exc} {_which_ports(here)}") from exc
     live = manual.live()[:MAX_LIVE]
     place, answers = _reach(settings, here, manual, device, list(live), port, any_port)
     reads = [c for c in manual.commands.values() if c.reads and c not in manual.who()]

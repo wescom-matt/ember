@@ -248,6 +248,19 @@ def test_it_is_looked_for_where_it_answered(tmp_path: Path) -> None:
     assert devchat.at_its_computer(conn, 1, other, "find my geiger counter") == other
 
 
+def test_a_promised_code_becomes_the_card(shelf_of, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = shelf_of(Bench())
+    monkeypatch.setattr(devchat, "load_settings", lambda: settings)
+    conn = _chat(tmp_path, [(ASKED, 0)])
+    told = "To turn the volume up to 5, I will send the command `VOL,5` to the scanner. It needs your Approve."
+    command = devchat.promised(conn, 1, told)
+    assert command == 'ember device send "Bearcat BCD-996XT" "VOL,5" --on "Los Gatos"'
+    assert classify(command, "linux", "/home/me").level == "risky"
+    assert " ask " in devchat.promised(conn, 1, "Let me use `GLG` to read it.")
+    for other in ("I will send the command `SYS,US`.", "You can send `VOL,5` yourself.", "I will run `df -h`."):
+        assert devchat.promised(conn, 1, other) == "", other
+
+
 def test_what_it_does_now_is_read_again(shelf_of, tmp_path: Path) -> None:
     conn = _chat(tmp_path, [('ember device ask BCD996XT VER --on "Los Gatos"', 0)])
     carry = devchat.carry(conn, shelf_of(Bench()), 1, "what is it doing right now?")
@@ -266,7 +279,7 @@ def test_the_device_lets_go_of_the_chat(shelf_of, tmp_path: Path) -> None:
 
 def test_no_model_gets_a_question_and_the_ports(shelf_of) -> None:
     bench = Bench()
-    with pytest.raises(ValueError, match="maker and the model.*COM17"):
+    with pytest.raises(ValueError, match=r"maker and the model.*can be on: COM17\. These are other devices: COM11"):
         device.find(shelf_of(bench), "SCANNER", "Los Gatos")
     assert bench.sent == []
 

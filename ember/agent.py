@@ -688,6 +688,9 @@ def _typed_call(ctx: AgentCtx, text: str) -> list[dict[str, Any]]:
     if followup.is_paste(ctx.question):  # pasted output is there to be read; nothing was asked for
         return []
     command = typed.promised(text)
+    if not command:
+        with connect(ctx.db_path) as conn:
+            command = devchat.promised(conn, ctx.conversation_id, text)
     ctx.typed_run = bool(command)
     return [typed.call(command, "The model said it would run this.")] if command else []
 

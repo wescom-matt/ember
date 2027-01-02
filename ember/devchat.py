@@ -151,6 +151,31 @@ def at_its_computer(conn: sqlite3.Connection, conv_id: int, command: str, questi
     return re.sub(r"(\s--on(?:\s+|=))(?:\"[^\"]*\"|'[^']*'|\S+)", lambda m: m.group(1) + place, command, count=1)
 
 
+_WILL_SEND = re.compile(
+    r"\b(?:i will|i'll|i am going to|i'm going to|let me|now)\b[^.\n`]{0,60}\b(?:send|sending|set|setting|use|run)\b"
+    r"[^.\n`]{0,60}`([A-Z]{2,4}(?:,[\w.,+ -]{1,60})?)`", re.IGNORECASE)
+
+
+def promised(conn: sqlite3.Connection, conv_id: int, text: str) -> str:
+    """The `ember device` command that a reply says it will run, when it only names the device's own code, or "".
+
+    "I will send the command `VOL,5`. It needs your Approve" was all a 4B wrote, so there was nothing to approve.
+    """
+    said = _WILL_SEND.search(text)
+    held = link(conn, conv_id) if said else None
+    if not said or held is None or said.group(1) != said.group(1).upper():
+        return ""
+    try:
+        known = devmanual.load(load_settings(), held.device).named(said.group(1).split(",")[0])
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        LOG.warning("a promised device command could not be looked up: %s", exc)
+        return ""
+    if known is None:
+        return ""
+    way = "ask" if known.reads and "," not in said.group(1) else "send"
+    return f'ember device {way} "{held.device}" "{said.group(1)}" --on "{held.on or "local"}"'
+
+
 # ---------- a reply about a device, held against what the device said ----------
 
 _NUMBER = re.compile(r"(?<![\w.,-])\d{1,6}(?:\.\d{1,6})?(?![\w-]|\.\d)")
