@@ -183,10 +183,17 @@ def about_computers(text: str) -> bool:
     return bool(_COMPUTER.search(" ".join(typed.lower().split())))
 
 
-_BOARD = re.compile(
-    r"\b(?:lora|meshtastic|plcs?|ladder logic|relays?|pinout|"
-    r"microcontroller|sensors?|firmware|3d print\w*|filament|circuit|boards?|code|coding|api)\b", re.IGNORECASE)
+_BENCH = (r"lora|meshtastic|plcs?|ladder logic|pinout|microcontroller|firmware|3d print\w*|filament|circuit|coding|api|"
+          r"(?:circuit|control|dev\w*|main|mother|bread|power|relay|driver) ?boards?")
+_BOARD = re.compile(rf"\b(?:{_BENCH}|relays?|sensors?|boards?|code)\b", re.IGNORECASE)
+# In a plan for a street, a board is a group of neighbors, a code is a word on the radio and a sensor is on a lamp.
+# "Maybe some sort of a local security board?" was answered with "Do you have a microcontroller in mind?"
+_BOARD_IN_A_PLAN = re.compile(rf"\b(?:{_BENCH})\b", re.IGNORECASE)
 _RADIO = re.compile(r"\b(?:radios?|antennas?|frequenc(?:y|ies)|repeater|gmrs|ham)\b", re.IGNORECASE)
+
+
+def _at_the_bench(text: str, planning: bool) -> bool:
+    return about_computers(text) or bool((_BOARD_IN_A_PLAN if planning else _BOARD).search(text or ""))
 
 
 def may_need_bench(question: str, opening: bool = False, planning: bool = False) -> bool:
@@ -196,7 +203,7 @@ def may_need_bench(question: str, opening: bool = False, planning: bool = False)
     planning: the chat is about living without outside help. Radios are a part of that plan, not a bench job: with the
     bench rules in, a plan for a community told people to flash an ESP32 and ping google.com.
     """
-    if about_computers(question) or bool(_BOARD.search(question or "")):
+    if _at_the_bench(question, planning):
         return True
     if planning:
         return False
@@ -353,18 +360,23 @@ def turned_page(question: str, earlier: list[str], last_reply: str = "", working
 MAX_WALK = 6
 
 
-def off_machines(question: str, earlier: list[str], last_reply: str = "", working: bool = False) -> bool:
+def off_machines(
+    question: str, earlier: list[str], last_reply: str = "", working: bool = False, planning: bool = False,
+) -> bool:
     """Whether the chat has left the computers for a subject of its own, and this message is still about that.
 
     Walks back from this message to the one that turned the page. A computer on the way means it has not.
+    planning: this chat is about living without outside help, where a board can be a group of people. With no computer
+    anywhere in it, it never was about them: a plan for guarding a street came with LoRa boards in it, because the
+    first question of a chat with Commands on was sent with every tool and project.
     """
     said = [question, *earlier[:MAX_WALK]]
     for at, text in enumerate(said):
-        if about_computers(text) or _BOARD.search(text or ""):
+        if _at_the_bench(text, planning):
             return False
         if turned_page(text, said[at + 1:], last_reply if at == 0 else "", working):
             return True
-    return False
+    return planning
 
 
 # "Elaborate on each level", "what you wrote looks more like a framework": the subject is Ember's own last answer.

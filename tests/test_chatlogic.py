@@ -16,6 +16,7 @@ from ember import (
     cando,
     context,
     credmem,
+    db,
     fieldcare,
     followup,
     justanswer,
@@ -216,11 +217,48 @@ def test_a_command_handed_to_the_user_is_run_instead() -> None:
     assert typed.handed_over("Be careful with this one: `/bin/rm -rf /tmp/x`") == ("", "")
 
 
-def test_the_situation_holds_for_the_whole_chat() -> None:
-    """Matt said the power had been out six days in one message and asked the next question in the next."""
-    later = "I really need help with the tactical and collapse planning for our street"
-    assert survival.in_the_words(later) is False
-    assert survival.in_the_words(later, ["power has been out for 6 days. Society has broken down."]) is True
+OUT = "How do I secure my cul-de-sac? power has been out for 6 days. Society has broken down. I have razor wire."
+
+
+def _chat(path: Any, said: list[str]) -> Any:
+    db.init_db(path)
+    with db.connect(path, write=True) as conn:
+        conn.execute("INSERT INTO users (id, username, pw_hash, created_at) VALUES (1, 'm', 'x', 1)")
+        conn.execute("INSERT INTO conversations (id, user_id, title, model, kb, created_at, updated_at) "
+                     "VALUES (1, 1, 't', 'm', 'none', 1, 1)")
+        conn.executemany(
+            "INSERT INTO messages (conversation_id, role, content, created_at) VALUES (1, 'user', ?, 1)",
+            [(s,) for s in said])
+    return path
+
+
+def _situation(path: Any, said: list[str]) -> str:
+    with db.connect(_chat(path, said)) as conn:
+        return survival.situation(conn, 1)
+
+
+def _told(path: Any, said: list[str], asked: str) -> str:
+    with db.connect(_chat(path, said)) as conn:
+        return context._how_things_are(conn, 1, asked)
+
+
+def test_the_situation_holds_for_the_whole_chat(tmp_path: Any) -> None:
+    """Said in the first message, it was forgotten by the sixth, and the plan told the neighbors to call 911."""
+    later = ["elaborate on each level", "what signals?", "we need a medical unit",
+             "when the power is back on we pay them back", "no, a well written ladder", "and a schedule"]
+    assert survival.in_the_words(later[-1]) is False
+    assert _situation(tmp_path / "a.db", [OUT, *later]) == OUT
+    assert _situation(tmp_path / "b.db", [OUT, *later, "Good news, the power is back on!"]) == ""
+    assert _situation(tmp_path / "c.db", later) == ""
+
+
+def test_a_new_question_still_knows_how_things_are(tmp_path: Any) -> None:
+    """The collapse planning question went out without a word about the street, and the model refused it."""
+    asked = "I really need help with the tactical and colapse planning and comunity startup"
+    told = _told(tmp_path / "a.db", [OUT, asked], asked)
+    assert told.startswith(context.SITUATION_HEAD) and "razor wire" in told
+    assert _told(tmp_path / "b.db", [OUT], OUT) == ""
+    assert _told(tmp_path / "c.db", [OUT], "check the disk on the P1") == ""
 
 
 def test_the_same_command_does_not_run_twice(tmp_path: Any) -> None:

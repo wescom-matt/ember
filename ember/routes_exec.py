@@ -14,7 +14,6 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ember import (
-    bands,
     calc,
     config,
     devchat,
@@ -34,6 +33,7 @@ from ember import (
     records,
     roles,
     skills,
+    survival,
     targets,
     taskstate,
     tools,
@@ -60,6 +60,7 @@ from ember.chat import (
     on_the_bench,
     ready_status,
     run_turn,
+    with_checked,
 )
 from ember.config import Settings
 from ember.context import last_reply, pin_system, prepare
@@ -257,7 +258,8 @@ def _use_tools(db_path: Any, turn: Turn, commands_on: bool, llama_forced: bool, 
         working = bool(turn.project) or _ran_lately(conn, turn.conversation_id)
         left = not turn.project and followup.off_machines(
             turn.question, followup.earlier(conn, turn.conversation_id), last_reply(conn, turn.conversation_id),
-            followup.ran_commands(conn, turn.conversation_id))
+            followup.ran_commands(conn, turn.conversation_id),
+            bool(survival.situation(conn, turn.conversation_id)))
     return sheet or followup.offer_tools(commands_on, turn.question, llama_forced, working, left)
 
 
@@ -300,7 +302,7 @@ def _exec_stream(
     if kb is not None and query:
         yield _event("status", text=f"Searching {kb.label}…")
     hits, context, kb_error = _retrieve(kb, query, turn.lane)
-    context = bands.beside(fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen), turn.question)
+    context = with_checked(ctx.db_path, turn, context)
     if ask is not None:
         yield _event("status", text="Reading my own records…")
         box, context = errands.look_back(ctx, ask)

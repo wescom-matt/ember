@@ -531,7 +531,7 @@ def _start_turn(
         if chatter and not card:
             return _small_talk(settings, conv_id, model, chatter)
         seen = fieldcare.seen(conn, conv_id, gist(stored))
-        hard = survival.in_the_words(gist(stored), followup.earlier(conn, conv_id))
+        hard = survival.in_the_words(gist(stored)) or bool(survival.situation(conn, conv_id))
     turn = Turn(conversation_id=conv_id, model=model, kb_id=body.kb, think=think, question=gist(stored),
                 lead=card or (fieldcare.UNCHECKED if seen else ""), card_seen=seen,
                 project=body.project, small_steps=body.small_steps, lane=lanes.clean(body.lane),

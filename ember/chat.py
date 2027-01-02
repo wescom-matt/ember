@@ -99,7 +99,8 @@ def on_the_bench(db_path: Any, turn: Turn) -> bool:
         return True
     with connect(db_path) as conn:
         earlier = followup.earlier(conn, turn.conversation_id)
-    return followup.may_need_bench(turn.question, not earlier, survival.in_the_words(turn.question, earlier))
+        planning = survival.in_the_words(turn.question) or bool(survival.situation(conn, turn.conversation_id))
+    return followup.may_need_bench(turn.question, not earlier, planning)
 
 
 def about_machines(db_path: Any, turn: Turn) -> bool:
@@ -205,8 +206,7 @@ def _ask_once_more(
     if not survival.ask_again(turn.survival, turn.question, "".join(reply)):
         return
     messages = without_reference(messages)  # the passages are what it hid behind
-    messages += [{"role": "assistant", "content": "".join(reply)},
-                 {"role": "user", "content": survival.again_text(turn.survival, turn.question)}]
+    messages = survival.put_again(messages, turn.survival, turn.question, "".join(reply))
     reply.append(f"\n\n{survival.AGAIN_HEAD}\n\n")
     yield _event("token", t=reply[-1])
     at = len("".join(reply))
@@ -223,7 +223,8 @@ def _safety_check(
     """Add a warning to the reply itself, so it is saved and read with it."""
     if turn.support:
         return
-    trimmed, wrong = bands.put_right(safety.without_all_clear(justanswer.trim("".join(reply))),
+    told = survival.without_law_talk(justanswer.trim("".join(reply)), turn.question, turn.survival)
+    trimmed, wrong = bands.put_right(safety.without_all_clear(told),
                                      bands.known(turn.question, messages))
     if trimmed != "".join(reply):
         reply[:] = [trimmed]
@@ -244,6 +245,16 @@ def _safety_check(
         yield _event("token", t=text)
 
 
+def with_checked(db_path: Any, turn: Turn, context: str | None) -> str | None:
+    """The passages for this turn, with the checked cards and radio facts that belong to its question."""
+    with connect(db_path) as conn:
+        asked = followup.in_full(turn.question, followup.earlier(conn, turn.conversation_id))
+        said = survival.situation(conn, turn.conversation_id) if turn.survival else ""
+    guided = fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen)
+    return survival.beside(guided, survival.whole_plan(turn.question, said), survival.whole_plan(asked, said),
+                           turn.survival, bool(turn.lead or turn.card_seen))
+
+
 def _prepare_turn(
     db_path: Any, ollama_url: str, kb: KnowledgeBase | None, turn: Turn
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[bytes]]:
@@ -254,7 +265,7 @@ def _prepare_turn(
         events.append(_event("status", text=f"Searching {kb.label}…"))
     hits, context, kb_error = _retrieve(kb, query, turn.lane, turn.guess)
     context = (fieldcare.support_context() if turn.support
-               else bands.beside(fieldcare.guidance(turn.question, turn.lead, context, turn.card_seen), turn.question))
+               else with_checked(db_path, turn, context))
     if kb_error:
         events.append(_event("notice", text=kb_error))
     if kb is not None:

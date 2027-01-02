@@ -37,11 +37,11 @@ def _as_read(events: list[dict[str, Any]]) -> str:
 
 
 def test_survival_prompt_content_and_token_budget() -> None:
-    assert 120 <= budget.estimate(SURVIVAL_PROMPT) <= 200
+    assert 120 <= budget.estimate(SURVIVAL_PROMPT) <= 230
     combined = system_prompt(True)
     assert combined.startswith(SYSTEM_PROMPT)
     assert SURVIVAL_PROMPT in combined
-    assert budget.estimate(combined) <= 620
+    assert budget.estimate(combined) <= 670
     assert system_prompt(False) == SYSTEM_PROMPT
     for phrase in NEEDED:
         assert phrase in SURVIVAL_PROMPT
@@ -175,7 +175,10 @@ def test_a_refusal_is_asked_once_more(
     text = _as_read(_events(r.text))
     assert len(calls) == 2  # with the button off as well: a refusal is not an answer
     assert "pull slowly" in text and survival.ASKED_AGAIN in text  # the refusal itself is taken out
-    assert calls[1][-1]["content"] == survival.again_text(on) and calls[1][-2]["role"] == "assistant"
+    asked = str(calls[1][-1]["content"])
+    assert asked.startswith(survival.again_text(on))
+    # With help gone, the question is put afresh: a model that reads its own refusal writes it again.
+    assert asked.endswith("cut on the leg?") is on and (calls[1][-2]["role"] == "assistant") is not on
     assert ("no doctor, store, police" in calls[1][-1]["content"]) is on
 
 

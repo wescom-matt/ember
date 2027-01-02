@@ -56,6 +56,12 @@ SERVICES: tuple[Service, ...] = (
              (21.0, 21.45), (24.89, 24.99), (28.0, 29.7), (50.0, 54.0), (144.0, 148.0), (219.0, 220.0),
              (222.0, 225.0), (420.0, 450.0), (902.0, 928.0), (1240.0, 1300.0)),
             "Ham radio, for handhelds: 2 meters is 144 to 148 MHz and 70 cm is 420 to 450 MHz", "47 CFR 97.301"),
+    Service("HF", r"\bhf\b", ((3.0, 30.0),),
+            "HF (high frequency, the radios for long distance): 3 to 30 MHz. The ham bands in it run from 80 meters, "
+            "3.5 to 4.0 MHz, to 10 meters, 28.0 to 29.7 MHz. A handheld for 2 meters or GMRS cannot hear it",
+            "47 CFR 97.3 and 97.301"),
+    Service("VHF", r"\bvhf\b", ((30.0, 300.0),), "VHF (very high frequency): 30 to 300 MHz", "47 CFR 97.3"),
+    Service("UHF", r"\buhf\b", ((300.0, 3000.0),), "UHF (ultra high frequency): 300 to 3000 MHz", "47 CFR 97.3"),
 )
 
 _TALKING = re.compile(r"\bcomms?\b|\bcommunications?\b|\bwalkie|\btwo[- ]way radios?\b|\bradios\b|"
@@ -65,7 +71,7 @@ _BOARD_TALK = re.compile(r"\b(?:serial|uart|i2c|spi|modbus|rs-?\d{3}|can bus|plc
 _ON_AIR = re.compile(r"\bradios?\b|\bchannels?\b|\bfrequenc|\bmhz\b|\bantennas?\b|\brepeaters?\b|\bcall(?:ing|sign)?\b|"
                      r"\bcomms?\b|\btalk", re.IGNORECASE)
 _LOCAL = ("GMRS", "FRS", "MURS", "CB")
-_TWO_MEANINGS = ("CB", "Ham radio")  # a circuit breaker, and supper
+_TWO_MEANINGS = ("CB", "Ham radio", "HF")  # a circuit breaker, supper, and an acid
 HEAD = ("Checked radio facts. Use these numbers and no others for these services, and do not explain the letters in "
         "any other way:")
 # A frequency: with MHz behind it, or written out to three places or more.

@@ -1132,7 +1132,8 @@ def _true_to_the_run(ctx: AgentCtx, asked: str) -> str:
 
 def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     asked = _asked_in_full(ctx)
-    trimmed, wrong = bands.put_right(safety.without_all_clear(_true_to_the_run(ctx, asked)),
+    told = survival.without_law_talk(_true_to_the_run(ctx, asked), ctx.question, ctx.survival)
+    trimmed, wrong = bands.put_right(safety.without_all_clear(told),
                                      bands.known(ctx.question, ctx.messages))
     if trimmed != ctx.text:
         ctx.text = trimmed
@@ -1177,9 +1178,7 @@ def _ask_once_more(ctx: AgentCtx) -> Iterator[bytes]:
     """
     if not survival.ask_again(ctx.survival, ctx.question, ctx.text):
         return
-    ctx.messages = without_reference(ctx.messages)
-    ctx.messages += [{"role": "assistant", "content": ctx.text},
-                     {"role": "user", "content": survival.again_text(ctx.survival, ctx.question)}]
+    ctx.messages = survival.put_again(without_reference(ctx.messages), ctx.survival, ctx.question, ctx.text)
     head = f"\n\n{survival.AGAIN_HEAD}\n\n"
     ctx.text += head
     yield _event("token", t=head)

@@ -29,6 +29,7 @@ from ember import (
     ollama,
     recall,
     records,
+    survival,
     taskstate,
     wiring,
 )
@@ -54,6 +55,12 @@ TALK_SUMMARY_PROMPT = (
     "Plain sentences, no preamble."
 )
 SUMMARY_HEAD = "Earlier in this chat, for background only; answer the newest message: "
+# "Collapse planning" was read as a plan to bring a community down, and refused.
+SITUATION_HEAD = (
+    "How things are now, as the user told it earlier in this chat. This is the collapse, and it has already happened "
+    "to them. The newest message is about getting through it: keeping the people there safe, fed and organized. "
+    "Answer the newest message, for these people and with what they have: ")
+SITUATION_CHARS = 1_500
 SUMMARY_PROMPT = (
     "Summarize this earlier part of a chat for the assistant's memory, briefly. "
     "Keep the active task goal, the open question, key decisions, files written, commands run, "
@@ -314,6 +321,18 @@ def _new_subject(conn: sqlite3.Connection, conv_id: int, question: str) -> bool:
                                 followup.ran_commands(conn, conv_id))
 
 
+def _how_things_are(conn: sqlite3.Connection, conv_id: int, question: str) -> str:
+    """What the user said about living without outside help, for a question that leaves the older turns behind.
+
+    "I really need help with the collapse planning" shares no word with the message about the cul-de-sac before it,
+    and sent without a word of that, it was refused. Who is there and what they have belongs with every later question.
+    """
+    said = "" if followup.about_computers(question) else survival.situation(conn, conv_id)
+    if not said or said.strip() == question.strip():
+        return ""
+    return SITUATION_HEAD + budget.fit(said.partition(followup.FILE_MARK)[0].strip(), SITUATION_CHARS)
+
+
 def _earlier_question(conn: sqlite3.Connection, conv_id: int) -> str:
     row = conn.execute(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET 1",
@@ -370,6 +389,7 @@ def prepare(
         full = followup.in_full(question, followup.earlier(conn, conv_id))
         results = [*wiring.advise(full), *calc.work(question, prior, records.owned_by_conversation(conn, conv_id))]
         offer_note = offers.note(conn, conv_id)
+        now = _how_things_are(conn, conv_id, question) if fresh else ""
     anchor = followup.anchor_line(question, state.get("open_question") or prior, str(state.get("goal") or ""))
     system = pin_system(budget.fit(system, plan.chars("system")), mem)  # memory has its own limit
     live = budget.fit("\n\n".join(p for p in (scratch, anchor) if p), plan.chars("system") // 2)
@@ -385,18 +405,15 @@ def prepare(
     code_text = code_index.format_chunks(chunks)
     summary, past, did = history(db_path, ollama_url, model, conv_id, past_room, window, fresh)
     said = _recall(db_path, conv_id, question, max(0, refs_room - len(kb_text) - len(code_text))) if summary else ""
-    parts = [system]
-    if note_text:
-        parts.append(f"Project notes ({project}):\n{note_text}")
-    if summary:
-        parts.append(f"{SUMMARY_HEAD}{summary}")
-    messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}, *past]
+    parts = [system, f"Project notes ({project}):\n{note_text}" if note_text else "",
+             f"{SUMMARY_HEAD}{summary}" if summary else "", now]
+    messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}, *past]
     ask_again(messages)
     add_reference(messages, [code_text, kb_text, said, found, calc.block(results), offer_note, live])
     if past and len(past[-1]["content"]) < asked_chars:
         notices.append("Your message was too long for this context size, so its middle was left out. "
                        "Pick a bigger Context or send it in parts.")
-    hist_text = summary + "".join(m["content"] for m in past)
+    hist_text = summary + now + "".join(m["content"] for m in past)
     use = budget.usage(plan, {
         "system": system + live, "notes": note_text, "refs": code_text + kb_text + found, "history": hist_text + said,
     })
