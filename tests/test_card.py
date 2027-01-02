@@ -35,6 +35,8 @@ def test_only_what_was_measured_fills_the_card(monkeypatch: pytest.MonkeyPatch) 
     assert card.options(MODEL, Q4, 4.2, 65536) == {}  # does not load at this size
     assert card.options(MODEL, Q4, 4.2, 16384, pictures=True) == {}  # a picture ended the model
     assert card.options("qwen3.5-9b-8k", Q4, 9.0, 8192) == {"num_gpu": 20}
+    assert card.options("qwen3.5-9b-4k", Q4, 9.0, 16384) == {"num_gpu": 18}  # what every chat with it gets now
+    assert card.options("qwen3.5-9b-4k", Q4, 9.0, 32768) == {}
     assert card.options("gemma4:26b", {**Q4, "family": "gemma4"}, 25.2, 8192) == {}
     assert card.options("big", {**Q4, "quantization_level": "Q8_0"}, 4.2, 8192) == {}
     assert card.options("odd", None, 4.2, 8192) == {} and card.options("odd", Q4, None, 8192) == {}

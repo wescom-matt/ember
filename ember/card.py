@@ -32,6 +32,7 @@ class Fit:
 FITS = (
     Fit("qwen35", "Q4_K_M", 4.5, 32_768, 99),  # 99 is all of them
     Fit("qwen35", "Q4_K_M", 10.0, 8_192, 20),
+    Fit("qwen35", "Q4_K_M", 10.0, 16_384, 18),  # 6.4 tokens a second, 4.3 on automatic; 20 is too tight
 )
 _FAILED: dict[tuple[str, int], float] = {}
 
