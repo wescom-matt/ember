@@ -749,6 +749,7 @@ def _for_device(ctx: AgentCtx, command: str, on: str) -> str:
     """`ember device` with the computer it is about, when the model left that out. It runs here and reaches there."""
     with connect(ctx.db_path) as conn:
         known = hostpick.command_targets(conn)
+        command = devchat.at_its_computer(conn, ctx.conversation_id, command, ctx.question)
         wanted = hostpick.resolve_on(conn, on, ctx.target_id, ctx.hosts)
     return device.with_computer(command, wanted, known)
 

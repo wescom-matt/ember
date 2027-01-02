@@ -227,7 +227,7 @@ ASKED = 'ember device ask "Bearcat BCD-996XT" GLG --on "Los Gatos"'
 @pytest.mark.parametrize(("question", "again"), [
     ("can you see what its doing right now?", ASKED), ("is anyone talking on it now", ASKED),
     ("what firmware version does it have?", 'ember device ask "Bearcat BCD-996XT" "VER" --on "Los Gatos"'),
-    ("what channel is it on", ""), ("turn the volume up to 5", ""),
+    ("ok what channel is it on", ASKED), ("which group is it on now?", ASKED), ("turn the volume up to 5", ""),
 ])
 def test_the_chat_keeps_hold_of_the_device(shelf_of, tmp_path: Path, question: str, again: str) -> None:
     conn = _chat(tmp_path, [('ember device find "Bearcat BCD-996XT" --on "Los Gatos"', 0), (ASKED, 0), ("df -h", 0),
@@ -238,10 +238,20 @@ def test_the_chat_keeps_hold_of_the_device(shelf_of, tmp_path: Path, question: s
         assert "VOL,[LEVEL]" in carry.note and "( 0 - 29 )" in carry.note and "ember device send" in carry.note
 
 
-def test_the_manual_says_how_to_see_what_it_does_now(shelf_of, tmp_path: Path) -> None:
+def test_it_is_looked_for_where_it_answered(tmp_path: Path) -> None:
+    conn = _chat(tmp_path, [(ASKED, 0)])
+    wrong = 'ember device send "Bearcat BCD996XT" "VOL,5" --on "P1"'
+    right = wrong.replace("P1", "Los Gatos")
+    assert devchat.at_its_computer(conn, 1, wrong, "turn the volume up to 5") == right
+    assert devchat.at_its_computer(conn, 1, wrong, "I moved it to the P1. turn it up") == wrong
+    other = 'ember device find "GMC-800" --on "P1"'
+    assert devchat.at_its_computer(conn, 1, other, "find my geiger counter") == other
+
+
+def test_what_it_does_now_is_read_again(shelf_of, tmp_path: Path) -> None:
     conn = _chat(tmp_path, [('ember device ask BCD996XT VER --on "Los Gatos"', 0)])
     carry = devchat.carry(conn, shelf_of(Bench()), 1, "what is it doing right now?")
-    assert carry and not carry.again and "GLG = Get Reception Status" in carry.note
+    assert carry and carry.again == 'ember device find "BCD996XT" --on "Los Gatos"'
 
 
 def test_the_device_lets_go_of_the_chat(shelf_of, tmp_path: Path) -> None:

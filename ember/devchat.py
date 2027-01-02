@@ -21,13 +21,19 @@ LOG = logging.getLogger("ember.devchat")
 SHEET = "talk-to-device.md"
 TURNS = 3  # the device counts as the subject for this many messages after the last talk
 MAX_FITS = 3
-MAX_LIVE = 6
 MAX_ASKED = 300
 _TALKED = re.compile(r"^\s*ember\s+device\s+(?:find|ask|send)\b")
 _NOW = re.compile(
     r"\b(?:now|currently|at the moment|at this moment|still|again|live|any ?(?:one|body|thing))\b", re.IGNORECASE)
 _IT = re.compile(r"\b(?:it|its|it's|scanner|radio|receiver|meter|counter|device|channel|frequency|station|tuned|"
                  r"talking|transmitting|hear\w*|receiv\w*)\b", re.IGNORECASE)
+# "What channel is it on" asks for this moment too, without the word "now".
+_ASKS = re.compile(
+    r"^\W*(?:(?:ok|okay|and|so|now|hey|then|please)\W+)*(?:what|which|who|where|is|are|does|tell me|check|read|show|"
+    r"can you (?:see|tell|check|hear))\b", re.IGNORECASE)
+_STATE = re.compile(
+    r"\b(?:doing|tuned|talking|transmitting|hearing|receiving|reading|showing|channel|frequency|station)\b",
+    re.IGNORECASE)
 # Words in so many of a manual's lines that they point at nothing.
 _COMMON = frozenset({
     "about", "channel", "clear", "close", "command", "create", "current", "delete", "enter", "exit", "from",
@@ -112,20 +118,37 @@ def carry(conn: sqlite3.Connection, settings: Settings, conv_id: int, question: 
         LOG.warning("the manual for a device in this chat could not be read: %s", exc)
         return None
     fits = _fits(manual, question)
-    present = bool(_NOW.search(question) and _IT.search(question))
+    asks = bool(_ASKS.search(question))
+    present = bool(_IT.search(question) and (_NOW.search(question) or asks and _STATE.search(question)))
     if not fits and not _IT.search(question):
         return None
     note = (f"\nThis chat is talking to the {held.device} on {held.on or 'this computer'}. The message is about that "
             "device. What was read from it before may have changed since, so ask it again for anything it shows now.")
     if fits:
         note += " In its manual for this question: " + " | ".join(_how(manual, c) for c in fits) + "."
-    again = _live(manual, held.asks) if present and all(c.reads for c in fits) else ""
-    if present and not again:
-        live = manual.live()[:MAX_LIVE]
-        note += " What it is doing now: " + "; ".join(f"{c.text.strip('<>')} = {c.says}" for c in live) + "."
+    again = ""
+    if present and (asks or all(c.reads for c in fits)):  # finding it shows what it is doing, too
+        again = _live(manual, held.asks) or f'ember device find "{held.device}" --on "{held.on or "local"}"'
     if len(fits) == 1 and fits[0].reads and not present:  # "what firmware version" got REV, and its "NG" as the answer
         again = f'ember device ask "{held.device}" "{fits[0].text.strip("<>")}" --on "{held.on or "local"}"'
     return Carry(note, again)
+
+
+def at_its_computer(conn: sqlite3.Connection, conv_id: int, command: str, question: str) -> str:
+    """The command for the computer on which the device answered in this chat.
+
+    Asked to turn up a scanner that had just answered on Los Gatos, a 9B looked for it on the P1 and said it was not
+    plugged in. A computer that the user names in the question stays.
+    """
+    held = link(conn, conv_id) if _TALKED.match(command) else None
+    device, on = _parts(command) if held else ("", "")
+    same = held and devmanual.model_of(device).replace("-", "") == devmanual.model_of(held.device).replace("-", "")
+    if not held or not same or not held.on or on.casefold() in ("", held.on.casefold()):
+        return command
+    if on.casefold() in question.casefold():
+        return command
+    place = f'"{held.on}"'
+    return re.sub(r"(\s--on(?:\s+|=))(?:\"[^\"]*\"|'[^']*'|\S+)", lambda m: m.group(1) + place, command, count=1)
 
 
 # ---------- a reply about a device, held against what the device said ----------
