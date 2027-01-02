@@ -119,28 +119,60 @@ _SENTENCE_END = re.compile(r"[.!?](?=\s|$)|\n")  # not the full stops inside an 
 MAX_CUT = 400
 
 
-def only_what_was_scanned(reply: str, commands: list[str]) -> str:
+_ANY_NET = re.compile(r"(?<![\w.])(\d{1,3}\.\d{1,3}\.\d{1,3})\.(?:\d{1,3}/\d{1,2}|x{1,3}|X|\*)(?![\w.]*\d)")
+_BOTH = r"(?:both\s+)?(?:the\s+)?{a}(?:\s+networks?)?\s*(?:,|and|&)\s*(?:the\s+)?{b}(?:\s+(?:networks|subnets|ranges))?"
+_EMPTY_FENCE = re.compile(r"```\w*\s*```\n?")
+MAX_SEEN = 400
+
+
+def _said_nets(text: str) -> list[tuple[str, ipaddress.IPv4Network]]:
+    """Every network a text names, as written: "192.168.10.0/24" and also "192.168.10.x"."""
+    out: list[tuple[str, ipaddress.IPv4Network]] = []
+    for found in _ANY_NET.finditer(text or ""):
+        written = found.group(0)
+        net = _network(written if "/" in written else f"{found.group(1)}.0/24")
+        if net is not None and net.num_addresses > 1 and all(written != old for old, _net in out):
+            out.append((written, net))
+    return out[:MAX_SHOWN]
+
+
+def _without(text: str, written: str, kept: list[str]) -> str:
+    """The text without one network: "both A and B networks" becomes "the A network", else its sentence goes."""
+    for other in kept:
+        for a, b in ((other, written), (written, other)):
+            pair = re.compile(_BOTH.format(a=re.escape(a), b=re.escape(b)), re.IGNORECASE)
+            if pair.search(text):
+                return pair.sub(f"the {other} network", text, count=1)
+    at = text.find(written)
+    ends = [found.end() for found in _SENTENCE_END.finditer(text, 0, at)]
+    after = _SENTENCE_END.search(text, at)
+    begin, stop = ends[-1] if ends else 0, after.end() if after else len(text)
+    return text[:begin] + text[stop:] if at >= 0 and stop - begin <= MAX_CUT else text
+
+
+def only_what_was_scanned(reply: str, commands: list[str], known: str = "", guesses: list[str] | None = None) -> str:
     """The reply without a network that no command scanned.
 
     The name usually stands in the sentence the model wrote before Ember corrected its scan, so it becomes the
-    network that was scanned in its place. When there is none to put there, that sentence goes.
+    network that was scanned in its place. When there is none to put there, it is taken out.
+    known: what the user wrote and the computers answered. A network with an address in there is real.
+    guesses: "10" of "the 10 network". Given when nothing was scanned: then only 192.168.10.x, made from it, goes.
     """
     done = [net for command in commands if wants_nets(command) for net in asked_nets(command)]
+    real = [ipaddress.ip_address(a) for a, _ in _ADDR.findall(known)[-MAX_SEEN:] if _network(a) is not None]
     text = reply or ""
-    for net in asked_nets(text):
-        if any(net.overlaps(own) for own in done):
+    for written, net in _said_nets(text):
+        if any(net.overlaps(own) for own in done) or any(address in net for address in real):
+            continue
+        parts = written.split(".")
+        if not done and (parts[2] not in (guesses or []) or parts[0] == parts[2]):
             continue
         unsaid = [own for own in done if str(own) not in text]
-        if len(unsaid) == 1:
+        if len(unsaid) == 1 and "/" in written:
             text = _put(text, net, str(unsaid[0]))
             continue
-        at = text.find(str(net))
-        ends = [found.end() for found in _SENTENCE_END.finditer(text, 0, at)]
-        after = _SENTENCE_END.search(text, at)
-        begin, stop = ends[-1] if ends else 0, after.end() if after else len(text)
-        if at >= 0 and stop - begin <= MAX_CUT:
-            text = text[:begin] + text[stop:]
-    return text.strip() or (reply or "")
+        text = _without(text, written, [w for w, other in _said_nets(text) if any(other.overlaps(o) for o in done)])
+    return _EMPTY_FENCE.sub("", text).strip() or (reply or "")
 
 
 MAX_SWEEP = 1024  # addresses a sweep may cover before Ember asks first: a /22

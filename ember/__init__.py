@@ -1,3 +1,3 @@
 """Ember: offline, Grok Bot-style chat for the Nomad box."""
 
-__version__ = "0.23.1"
+__version__ = "0.24.0"

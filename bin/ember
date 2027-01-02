@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ember helper: ember start|stop|restart|status|logs|url, or any CLI command
-# (create-admin, reset-password, list-users, library, version).
+# (create-admin, reset-password, list-users, library, device, version).
 set -euo pipefail
 EMBER_HOME="${EMBER_HOME:-$HOME/ember}"
 ENV_FILE="$HOME/.config/ember/ember.env"
@@ -33,6 +33,7 @@ case "${1:-}" in
     echo "usage: ember start|stop|restart|status|logs [N]|url"
     echo "       ember create-admin NAME | reset-password NAME | list-users | version"
     echo "       ember library find WORDS | add FILE-OR-ADDRESS | add-folder [FOLDER] | status"
+    echo "       ember device ports | find DEVICE | commands DEVICE | ask DEVICE COMMAND   [--on COMPUTER]"
     ;;
   *)
     load_env

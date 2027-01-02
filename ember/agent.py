@@ -28,6 +28,7 @@ from ember import (
     code_index,
     config,
     credmem,
+    device,
     fieldcare,
     figures,
     followup,
@@ -743,6 +744,14 @@ def _plan_printer(ctx: AgentCtx, args: dict[str, Any]) -> tuple[TargetSpec | Loc
     return spec, act, risk
 
 
+def _for_device(ctx: AgentCtx, command: str, on: str) -> str:
+    """`ember device` with the computer it is about, when the model left that out. It runs here and reaches there."""
+    with connect(ctx.db_path) as conn:
+        known = hostpick.command_targets(conn)
+        wanted = hostpick.resolve_on(conn, on, ctx.target_id, ctx.hosts)
+    return device.with_computer(command, wanted, known)
+
+
 def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | LocalSpec, dict[str, Any], Risk]:
     """Turn a tool call into (target, action, risk). Raises ValueError with a message for the model."""
     if name == "update_notes":
@@ -757,6 +766,7 @@ def _plan(ctx: AgentCtx, name: str, args: dict[str, Any]) -> tuple[TargetSpec | 
         return _plan_printer(ctx, args)
     on = str(args.get("on") or "chat")
     if name == "run_command" and shelf.ITS_COMMAND.match(str(args.get("command") or "")):
+        args = {**args, "command": _for_device(ctx, str(args["command"]), on)}
         on = "local"  # the library is on Ember's own computer, whichever one the chat is about
     with connect(ctx.db_path) as conn:
         target_id = hostpick.resolve_on(conn, on, ctx.target_id, ctx.hosts)
@@ -1092,12 +1102,19 @@ def _last_reply(ctx: AgentCtx) -> str:
     return str(row["content"]) if row else ""
 
 
+def _given(ctx: AgentCtx) -> str:
+    """Everything the model was given this turn: what the user wrote, and what the computers answered."""
+    told = [str(m.get("content") or "") for m in ctx.messages if m.get("role") != "assistant"]
+    return " ".join([*told, ctx.question])
+
+
 def _true_to_the_run(ctx: AgentCtx, asked: str) -> str:
     """The reply, put right where it says something else than what ran this turn."""
     text = repeats.short_rulers(typed.without_marks(ctx.text))
     text = fieldcare.without_the_claim(text) if ctx.step else text
-    if ctx.step and netfacts.named_loosely(asked):
-        text = netfacts.only_what_was_scanned(text, ctx.scanned)
+    loose = netfacts.loose_numbers(asked) if netfacts.named_loosely(asked) else []
+    if loose or any(netfacts.wants_nets(command) for command in ctx.scanned):
+        text = netfacts.only_what_was_scanned(text, ctx.scanned, _given(ctx), loose)
     text = typed.sudo_in_text(justanswer.trim(text))
     if ctx.step:
         text = repeats.without_last_reply(text, _last_reply(ctx))
@@ -1120,8 +1137,7 @@ def _safety_check(ctx: AgentCtx) -> Iterator[bytes]:
     text += calc.left_out(ctx.text, ctx.messages) + figures.note(ctx.text, ctx.messages)
     with connect(ctx.db_path) as conn:
         text += offers.false_claim(conn, ctx.conversation_id, ctx.text)
-        given = " ".join(str(m.get("content") or "") for m in ctx.messages if m.get("role") != "assistant")
-        text += ports.made_up(ports.seen(conn, ctx.conversation_id), ctx.text, f"{given} {ctx.question}")
+        text += ports.made_up(ports.seen(conn, ctx.conversation_id), ctx.text, _given(ctx))
     if text:
         ctx.text += text
         yield _event("token", t=text)

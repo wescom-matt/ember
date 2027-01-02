@@ -15,9 +15,10 @@ import sys
 import threading
 from pathlib import Path
 
-from ember import __version__, auth, backups, packs, shelf, webget
+from ember import __version__, auth, backups, device, packs, shelf, webget
 from ember.config import load_settings
 from ember.db import audit, connect, init_db
+from ember.vault import VaultError
 
 MAX_PROMPT_TRIES = 3
 
@@ -165,6 +166,48 @@ def _library_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     what.add_parser("status", help="what is being indexed, and what failed")
 
 
+def cmd_device(args: argparse.Namespace) -> int:
+    settings = load_settings()
+    try:
+        if args.what == "ports":
+            said = device.show_ports(device.box(settings, args.on))
+        elif args.what == "commands":
+            said = device.commands(settings, args.device, " ".join(args.words))
+        elif args.what == "find":
+            said = device.find(settings, args.device, args.on, args.port, args.any_port)
+        elif args.what == "ask":
+            said = device.ask(settings, args.device, args.words, args.on, args.port)
+        else:
+            said = device.send(settings, args.device, args.words, args.on, args.port)
+    except VaultError as exc:
+        print(f"Not done: the stored login for that computer could not be read: {exc}")
+        return 1
+    except (subprocess.SubprocessError, RuntimeError, OSError, ValueError) as exc:
+        print(f"Not done: {exc}")
+        return 1
+    print("\n".join(said))
+    return 0
+
+
+def _device_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    what = sub.add_parser("device", help="talk to a radio, scanner or meter on a serial port").add_subparsers(
+        dest="what", required=True)
+    helps = {"ports": "list the USB serial ports of a computer", "find": "find a device and the speed it talks at",
+             "commands": "the commands in the device's manual", "ask": "ask it something; only commands that read",
+             "send": "send a command that may change something"}
+    for name, about in helps.items():
+        p = what.add_parser(name, help=about, allow_abbrev=False)
+        if name != "ports":
+            p.add_argument("device", help="maker and model, such as 'Uniden BCD996XT'")
+        if name in ("commands", "ask", "send"):
+            p.add_argument("words", nargs="*" if name == "commands" else "+")
+        p.add_argument("--on", default="local", help="the computer it is plugged into")
+        if name in ("find", "ask", "send"):
+            p.add_argument("--port", default="", help="only this port, such as COM17")
+        if name == "find":
+            p.add_argument("--any-port", action="store_true", help="try every cable that does not say what it is")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ember", description="Ember offline chat")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -180,10 +223,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("restore", help="put a backup back (stop Ember first)")
     p.add_argument("file", help="a name from the backups folder, or a path")
     _library_parser(sub)
+    _device_parser(sub)
     args = parser.parse_args(argv)
     try:
         if args.cmd == "library":
             return cmd_library(args)
+        if args.cmd == "device":
+            return cmd_device(args)
         if args.cmd == "serve":
             return cmd_serve()
         if args.cmd == "create-admin":

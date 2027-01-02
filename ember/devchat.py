@@ -1,0 +1,128 @@
+"""A chat that is talking to a device goes on talking to it.
+
+"Can you see what it's doing right now?" was answered with the values from two minutes earlier, and "turn the volume
+up to 5" brought a question about which device was meant, one message after reading the scanner.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import shlex
+import sqlite3
+import subprocess  # nosec B404  # only its error type
+from dataclasses import dataclass
+
+from ember import devmanual
+from ember.config import Settings
+from ember.devmanual import Command, Manual
+
+LOG = logging.getLogger("ember.devchat")
+SHEET = "talk-to-device.md"
+TURNS = 3  # the device counts as the subject for this many messages after the last talk
+MAX_FITS = 3
+MAX_LIVE = 6
+MAX_ASKED = 300
+_TALKED = re.compile(r"^\s*ember\s+device\s+(?:find|ask|send)\b")
+_NOW = re.compile(
+    r"\b(?:now|currently|at the moment|at this moment|still|again|live|any ?(?:one|body|thing))\b", re.IGNORECASE)
+_IT = re.compile(r"\b(?:it|its|it's|scanner|radio|receiver|meter|counter|device|channel|frequency|station|tuned|"
+                 r"talking|transmitting|hear\w*|receiv\w*)\b", re.IGNORECASE)
+# What a manual calls the things that are different a minute later.
+_CHANGING = re.compile(r"\b(?:current|status|reception|level|value|reading|data|temperature|voltage)\b", re.IGNORECASE)
+# Words in so many of a manual's lines that they point at nothing.
+_COMMON = frozenset({
+    "about", "channel", "clear", "close", "command", "create", "current", "delete", "enter", "exit", "from",
+    "global", "have", "index", "info", "information", "into", "jump", "list", "mode", "more", "name", "number",
+    "open", "read", "send", "setting", "settings", "system", "that", "them", "then", "there", "this", "turn",
+    "what", "when", "which", "will", "with", "work", "your",
+})
+
+
+@dataclass(frozen=True)
+class Link:
+    """The device a chat is talking to."""
+    device: str
+    on: str
+    asks: tuple[str, ...] = ()  # what was asked and answered, as it was run, newest first
+
+
+@dataclass(frozen=True)
+class Carry:
+    """What the next turn gets: a note for the model, and a command to run first."""
+    note: str = ""
+    again: str = ""
+
+
+def _parts(command: str) -> tuple[str, str]:
+    """(device, computer) of an `ember device` line, or empty."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return "", ""
+    on = next((words[i + 1] for i, word in enumerate(words[:-1]) if word == "--on"), "")
+    return (words[3] if len(words) > 3 and not words[3].startswith("-") else ""), on
+
+
+def link(conn: sqlite3.Connection, conv_id: int) -> Link | None:
+    """The device that answered in the last few turns of this chat, or None."""
+    rows = conn.execute(
+        "SELECT command FROM actions WHERE conversation_id = ? AND status = 'ran' AND exit_code = 0 "
+        "AND command LIKE '%ember device %' AND after_message_id >= COALESCE((SELECT id FROM messages WHERE "
+        "conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1 OFFSET ?), 0) ORDER BY id DESC LIMIT 20",
+        (conv_id, conv_id, TURNS)).fetchall()
+    lines = [str(row[0]) for row in rows if _TALKED.match(str(row[0]))]
+    device, on = _parts(lines[0]) if lines else ("", "")
+    if not device:
+        return None
+    asks = [line for line in lines if re.match(r"\s*ember\s+device\s+ask\b", line) and _parts(line) == (device, on)]
+    return Link(device, on, tuple(asks))
+
+
+def _fits(manual: Manual, question: str) -> list[Command]:
+    """The manual's commands that are about a word in the question. "Volume" finds "Get/Set Volume Level Settings"."""
+    words = {w for w in re.findall(r"[a-z]{4,}", question.lower()) if w not in _COMMON}
+    scored = [(len(words & set(re.findall(r"[a-z]{4,}", c.says.lower()))), c) for c in manual.commands.values()]
+    best = max((score for score, _c in scored), default=0)
+    return [c for score, c in scored if score == best][:MAX_FITS] if best else []
+
+
+def _live(manual: Manual, asks: tuple[str, ...]) -> str:
+    """The newest question that was about what the device is doing, or "". Its version does not change by the minute."""
+    for line in asks:
+        codes = [word for word in shlex.split(line)[4:] if manual.named(word)]
+        if any(_CHANGING.search(found.says) for code in codes if (found := manual.named(code))):
+            return line
+    return ""
+
+
+def _how(manual: Manual, command: Command) -> str:
+    """One command, with the forms the manual gives for it and what goes in them."""
+    forms = devmanual.forms(manual, command)
+    told = f"{command.text.strip('<>')} = {command.says}, with ember device {'ask' if command.reads else 'send'}"
+    return f"{told}. {' '.join(forms)}" if forms else told
+
+
+def carry(conn: sqlite3.Connection, settings: Settings, conv_id: int, question: str) -> Carry | None:
+    """What the newest message means for the device this chat is talking to, or None when it is about something else."""
+    held = link(conn, conv_id)
+    if held is None or len(question) > MAX_ASKED:
+        return None
+    try:
+        manual = devmanual.load(settings, held.device)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        LOG.warning("the manual for a device in this chat could not be read: %s", exc)
+        return None
+    fits = _fits(manual, question)
+    present = bool(_NOW.search(question) and _IT.search(question))
+    if not fits and not _IT.search(question):
+        return None
+    note = (f"\nThis chat is talking to the {held.device} on {held.on or 'this computer'}. The message is about that "
+            "device. What was read from it before may have changed since, so ask it again for anything it shows now.")
+    if fits:
+        note += " In its manual for this question: " + " | ".join(_how(manual, c) for c in fits) + "."
+    again = _live(manual, held.asks) if present and all(c.reads for c in fits) else ""
+    if present and not again:
+        live = [c for c in manual.commands.values() if c.reads and _CHANGING.search(c.says)][:MAX_LIVE]
+        note += " What it is doing now: " + "; ".join(f"{c.text.strip('<>')} = {c.says}" for c in live) + "."
+    return Carry(note, again)

@@ -31,7 +31,7 @@ from ember.kb import NomadKB
 
 LOG = logging.getLogger("ember.shelf")
 COLLECTION = "offgrid-manuals"
-ITS_COMMAND = re.compile(r"\s*ember\s+library\s")
+ITS_COMMAND = re.compile(r"\s*ember\s+(?:library|device)\s")
 KINDS = (".pdf", ".txt", ".md", ".html", ".htm")
 MAX_SEEN = 20_000
 MAX_DEPTH = 5
@@ -155,6 +155,11 @@ def _files(top: Path) -> Iterator[Path]:
                 return
             if name.lower().endswith(KINDS) and not name.startswith("."):
                 yield Path(folder) / name
+
+
+def files_in(folder: Path) -> list[Path]:
+    """Every document on the shelf."""
+    return list(_files(folder)) if folder.is_dir() else []
 
 
 def _archive_rows(ask: str) -> list[dict[str, Any]]:

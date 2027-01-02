@@ -23,6 +23,10 @@ _LISTS_PORTS = re.compile(
 _COM = re.compile(r"\((COM\d{1,3})\)")
 _USB_ID = re.compile(r"VID_([0-9A-F]{4})[&+]PID_([0-9A-F]{4})(?:[&+\\]([^\s\"',]{1,80}))?", re.IGNORECASE)
 _BY_ID = re.compile(r"\busb-(\S{3,120}?)-if\d\d\S* -> \S*/(tty(?:USB|ACM)\d{1,3})\b")
+# "usb-FTDI_FT232R_USB_UART_A50285BI" is a cable and its number. "usb-Silicon_Labs_CP2102_IC-7300_02047149" is a radio.
+_ONLY_CABLE = re.compile(r"FTDI|FT\d{3}|CP210|CH34\d|1a86|Prolific|PL2303|USB.?Serial|USB.?UART", re.IGNORECASE)
+_MODEL = re.compile(r"(?:^|_)[A-Za-z]{1,5}-\d{2,5}[A-Za-z]{0,3}(?:_|$)")
+_BARE = re.compile(r"^/dev/(tty(?:USB|ACM)\d{1,3})\s*$", re.MULTILINE)
 # The chip in the cable or the radio, by the maker's number that every USB device carries.
 _MAKERS = {"0403": "FTDI", "10C4": "Silicon Labs", "1A86": "WCH", "067B": "Prolific", "2341": "Arduino",
            "0483": "STMicroelectronics", "239A": "Adafruit", "303A": "Espressif", "04D8": "Microchip"}
@@ -49,7 +53,16 @@ def _windows_ports(output: str) -> list[tuple[str, str, str]]:
 
 def _linux_ports(output: str) -> list[tuple[str, str, str]]:
     """The same for Linux's /dev/serial/by-id, where the whole ID is in the link's name."""
-    return [(port, "", text.replace("_", " ")) for text, port in _BY_ID.findall(output)][:MAX_PORTS]
+    return [(port, "", "" if _ONLY_CABLE.search(text) and not _MODEL.search(text) else text.replace("_", " "))
+            for text, port in _BY_ID.findall(output)][:MAX_PORTS]
+
+
+def every(output: str) -> dict[str, str]:
+    """Each USB port in a list, from either side, with the name its device gives itself, or ""."""
+    out = {port: name for port, _maker, name in _windows_ports(output) + _linux_ports(output)}
+    for port in _BARE.findall(output):
+        out.setdefault(port, "")
+    return dict(list(out.items())[:MAX_PORTS])
 
 
 def _line(port: str, maker: str, name: str) -> str:
@@ -76,11 +89,17 @@ def read(output: str) -> str:
             "and that it is not confirmed yet. Do not say it is not connected, and do not list the devices again.]")
 
 
+ASK_IT = (
+    "\n[ember: to be sure, let the device say what it is. Run: ember device find \"MAKER MODEL\" --on \"{host}\" "
+    "with the model the user named. It finds the port and the speed by itself and only reads.]")
+
+
 def note(spec_os: str, spec_name: str, command: str, result: RunResult, has_windows: bool) -> str:
     """What Ember adds to a look at the USB devices or serial ports, or ""."""
     if spec_os != "windows" and has_windows and nothing_on_linux(command, result):
         return notfound.windows_way(spec_name, "lsusb", "usb serial ports do not show on the Linux side")
-    return read(result.output or "")
+    said = read(result.output or "")
+    return said + ASK_IT.format(host=spec_name) if "most likely on" in said else said
 
 
 def nothing_on_linux(command: str, result: RunResult) -> bool:
@@ -114,6 +133,13 @@ def _model_in(name: str) -> str:
     """"7300" of "IC-7300_02047149": the part of a device's own name that a person would use."""
     found = re.search(r"\d{2,}", name.replace("_", " ").split(" ")[0])
     return found.group(0) if found else name.casefold()
+
+
+def same_model(name: str, device: str) -> bool:
+    """Whether the name a port gives itself has the model of a device in it."""
+    words = [w for w in re.findall(r"[a-z0-9-]+", device.casefold()) if re.search(r"\d", w)]
+    bare = re.sub(r"[^a-z0-9]", "", name.casefold())
+    return any(re.sub(r"[^a-z0-9]", "", word) in bare for word in words)
 
 
 def other_device(known: dict[str, str], command: str, asked: str) -> str:

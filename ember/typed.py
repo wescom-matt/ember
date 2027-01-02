@@ -45,6 +45,8 @@ def _is_command(text: str) -> bool:
     words = text.strip().removeprefix("$ ").split()
     if not words or len(text) > config.MAX_COMMAND_CHARS:
         return False
+    if words[0] == "ember":
+        return words[1:2] in (["device"], ["library"])
     return words[0].lower() in _KNOWN or bool(_PROGRAM_PATH.match(words[0])) or winside.is_cmdlet(words[0])
 
 

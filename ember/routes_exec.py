@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from ember import (
     calc,
     config,
+    devchat,
     errands,
     fieldcare,
     followup,
@@ -35,6 +36,7 @@ from ember import (
     targets,
     taskstate,
     tools,
+    typed,
 )
 from ember.agent import (
     WANTED_OUTPUT,
@@ -58,6 +60,7 @@ from ember.chat import (
     ready_status,
     run_turn,
 )
+from ember.config import Settings
 from ember.context import pin_system, prepare
 from ember.db import audit, connect
 from ember.deps import Admin, User, _db, _own_conversation
@@ -155,6 +158,24 @@ def _tools_say(data_dir: Path, turn: Turn, skill: skills.Skill | None, tools_tex
     return said
 
 
+def _how_to(settings: Settings, turn: Turn, asked: str) -> tuple[skills.Skill | None, devchat.Carry]:
+    """The sheet for this question, and what the chat already has going with a device."""
+    if turn.lead:
+        return None, devchat.Carry()
+    with connect(settings.db_path) as conn:
+        carry = devchat.carry(conn, settings, turn.conversation_id, turn.question)
+    if carry is not None:
+        return skills.named(devchat.SHEET), carry
+    return skills.wanted(asked, settings.data_dir), devchat.Carry()
+
+
+def _run_first(ctx: AgentCtx, carry: devchat.Carry) -> None:
+    """A command that is already clear before the model starts: the one the user agreed to, or a fresh look."""
+    errands.run_that(ctx)
+    if carry.again and ctx.first_call is None:
+        ctx.first_call = typed.call(carry.again, "Asked again, because this changes from moment to moment.")
+
+
 def start_exec_turn(
     request: Request, user_id: int, turn: Turn, kb: KnowledgeBase | None, target_id: int | None, after_id: int,
     host_pin: str = "auto", commands_on: bool = False,
@@ -198,16 +219,16 @@ def start_exec_turn(
         why = f"{turn.model} can't run commands (no tool support); try qwen3.5-9b-4k. Answering only."
         return _fallback(turn, kb, request, why)
     llama_forced = ollama.forced_json_template(settings.ollama_url, turn.model)
-    skill = None if turn.lead else skills.wanted(asked, settings.data_dir)
+    skill, carry = _how_to(settings, turn, asked)
     use_tools = _use_tools(settings.db_path, turn, commands_on or skill is not None, llama_forced)
     ctx.offer_tools = use_tools
     prompt = ""
     if use_tools:
-        prompt = _tools_say(settings.data_dir, turn, skill, tool_prompt(spec, names, sheet))
+        prompt = carry.note + _tools_say(settings.data_dir, turn, skill, tool_prompt(spec, names, sheet))
         if skill is not None:
             kb = None  # the sheet says how; pages from other books only get in the way
         if not turn.small_steps:
-            errands.run_that(ctx)
+            _run_first(ctx, carry)
         if ctx.first_call is not None:
             kb = None
     return _exec_stream(ctx, kb, turn, prompt, host, facts)

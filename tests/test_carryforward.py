@@ -195,7 +195,7 @@ def test_the_reply_names_only_what_was_scanned() -> None:
     ran = [f"'{NMAP}' -sn 192.168.1.0/24 10.0.0.0/24"]
     assert netfacts.only_what_was_scanned(said, ran) == said.replace("192.168.10.0/24", "10.0.0.0/24")
     half = netfacts.only_what_was_scanned(said, ["nmap -sn 192.168.1.0/24"])
-    assert half == "192.168.1.1\n10.0.0.24"  # nothing to put in its place, so the sentence goes and the list stays
+    assert half == "I will scan the 192.168.1.0/24 network.\n\n192.168.1.1\n10.0.0.24"  # what was scanned stays said
     assert netfacts.only_what_was_scanned("All 14 are on 192.168.1.0/24.", ran) == "All 14 are on 192.168.1.0/24."
 
 

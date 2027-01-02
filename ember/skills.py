@@ -56,5 +56,10 @@ def wanted(asked: str, data_dir: Path) -> Skill | None:
     return None
 
 
+def named(file_name: str) -> Skill | None:
+    """One of Ember's own sheets, for a chat that is already in the middle of that job."""
+    return read(BUILT_IN / file_name)
+
+
 def prompt(skill: Skill | None) -> str:
     return f"\n\nHow to do this job: {skill.title}\n{skill.steps}" if skill else ""

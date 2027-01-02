@@ -1,6 +1,6 @@
 # Ember and ColdBoot
 
-**Version 0.23.1** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
+**Version 0.24.0** · private repo `wescom-matt/ember` · runs on the Nomad box (ThinkPad P1, `think-pad-p1`, 192.168.1.177)
 
 **Ember** is an offline workshop assistant you open in a web browser on the home network. Its main jobs:
 
@@ -599,6 +599,22 @@ Looking is free; adding waits for a click. Web pages and text files are turned i
 
 How to do the job is written down for the model in `ember/skills/add-manuals.md` and read only when a question calls for it (`ember/skills.py`). Your own sheets go in `~/.local/share/ember/skills/`, in the same form; Ember's code does not change.
 
+### Talking to a device on a serial port
+
+Ember can talk to a radio, scanner or meter that is plugged into any computer it has a login for, with no internet. Ask in plain words ("the bcd996xt scanner is plugged into Los Gatos; what is it tuned to?"), or run it on the P1:
+
+| Command | What it does |
+|---|---|
+| `ember device ports --on COMPUTER` | The USB serial ports, and the name each one gives itself |
+| `ember device find MODEL --on COMPUTER` | Finds the port and the speed, and has the device say which model it is |
+| `ember device ask MODEL COMMAND … --on COMPUTER` | Asks it something. Only commands that read |
+| `ember device commands MODEL [WORD]` | The commands in its manual: what they do, and which only read |
+| `ember device send MODEL COMMAND --on COMPUTER` | Sends a command that may change something. Always waits for Approve |
+
+No device is built in. Ember reads the command manual in the offline library (`ember/devmanual.py`): the codes, the speeds, and the names of the parts of an answer. A command counts as reading only when the manual says "Get" or "Read" about it and nothing about setting, clearing, starting or sending. Before anything else the device has to answer with the wanted model. A port whose own ID names another device is never opened, and with several unnamed cables Ember waits for Approve before it tries them. The talk itself is a short PowerShell or Python script with nothing to install (`ember/devtalk.py`). Where a device was found is kept in `devices.json` in Ember's data folder.
+
+What works now: devices with text commands and a command list like Uniden's or GQ's. Kenwood and Yaesu tables are not read yet, and Icom's CI-V is not text, so those radios are not reached this way. The how-to for the model is `ember/skills/talk-to-device.md`.
+
 ### Field cards and shop cards
 
 For 12 emergencies Ember shows checked steps itself, before the model starts (`ember/fieldcare.py`), and tells the model to add to them, not repeat or contradict them. `ember/shopcards.py` does the same for soldering, finding a shorted capacitor, a dead power supply, removing a chip and the Nissan 3.5 V6 water pump. In testing, every model up to 9B got an amount or a step wrong when it added to a card, so with those the card stands alone. Likely follow-ups (honey for sugar, a bleach label with no strength, how long a tourniquet stays on, bolt torque) have checked answers of their own. Other follow-ups go to the model, with the card and an order to keep to it, and the reply starts by saying it is not checked. Each card names its sources and mentions getting help once. To change a card, edit its text, check it against the source, and run `tests/test_fieldcare.py`.
@@ -859,3 +875,4 @@ Requirements are pinned with hashes; regenerate them with `uv pip compile requir
 | 0.22.2 | What the chat already found out is not thrown away. A message that carries the same job on keeps the chat in front of it: "give me the complete list of hosts and ip addresses" shares no word with the sweep that found them, so the list was dropped along with every earlier turn (`ember/followup.py`, `turned_page` with the chat's own commands in view). What Ember looked up about a command is stored with it (`actions.found`) instead of lasting one turn, so the real path of a missing program is still there the next time it is asked for, and a command the reply hands over after a full stop is run rather than left for the user (`ember/typed.py`). A network named by part of its address is read off the computer and put right before the scan runs, not explained afterwards (`ember/netfacts.py`). A false "I only have access to the Linux computers" line is cut on its own, keeping output the model glued onto it (`ember/fieldcare.py`). |
 | 0.23.0 | Ember finds manuals and adds them to Nomad itself (`ember library`, section 15). After the second real session: on the Linux side of a Windows computer, a program or port that is missing there is looked for on the Windows side (`ember/winside.py`, `ember/notfound.py`), and each serial port is listed with what its own ID names (`ember/ports.py`). Looking through PowerShell needs no click. A reply that hands a command back ("please run this and paste the output") or asks again after a go-ahead is put right once (`ember/typed.py`, `ember/followup.py`). "Please run the commands" and other leave to go on no longer count as a new subject, which made Ember forget the chat (`ember/followup.py`). A command the user approved is remembered for the rest of the turn, so one that failed is not asked for again, and after one that worked the older results no longer count (`ember/agent.py`). A program found on one computer is run on that computer (`ember/notfound.py`). Commands have a Copy button. The wait time is learned from the model's own speed (`ember/patience.py`), and a long chat is shortened later than before (`ember/budget.py`, `ember/context.py`). |
 | 0.23.1 | The `ember` command starts from any folder (`bin/ember`). From the home folder, where Ember runs its commands, Python took the folder `~/ember` for the program, so `ember library` stopped with "No module named ember.__main__". |
+| 0.24.0 | Ember talks to radios, scanners and meters on a serial port (`ember device`, section 15): it reads the device's command manual in the offline library, finds the port and the speed, has the device say which model it is, and names each part of an answer (`ember/device.py`, `ember/devmanual.py`, `ember/devtalk.py`). Commands that may change something wait for Approve. A chat that is talking to a device keeps hold of it (`ember/devchat.py`): "what is it doing right now?" asks the device again, and "turn the volume up to 5" finds the command in the manual. On Linux a plain USB cable is no longer taken for a device with a name (`ember/ports.py`). A network that nobody scanned, such as 192.168.10.0/24 for "the 10 network", is cut out of the reply, also when it is written 192.168.10.x or stands next to one that was scanned (`ember/netfacts.py`). |

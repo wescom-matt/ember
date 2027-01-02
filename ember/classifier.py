@@ -443,6 +443,12 @@ def _linux_segment(seg: list[str], home: str, risk: Risk) -> None:
         if args[1:2] not in (["find"], ["status"]):
             risk.flag("adds a document to the offline library")
         return
+    if words[0] == "ember" and args[:1] == ["device"]:  # `ask` itself lets only reading commands through
+        if args[1:2] not in (["ports"], ["commands"], ["find"], ["ask"]):
+            risk.flag("sends a command to a device that may change something on it")
+        elif any(a.startswith("--any-port") for a in args):
+            risk.flag("tries every cable, and one of them may be another device")
+        return
     if cmd.lower() in SLICERS:
         _slicer(args, home, risk, _outside_home)
         return
