@@ -286,7 +286,7 @@ def new_conversation(body: ConversationIn, user: User, request: Request) -> dict
     _check_kb(request, body.kb)
     model = body.model or request.app.state.settings.default_model
     t = now()
-    with connect(_db(request)) as conn:
+    with connect(_db(request), write=True) as conn:
         held = conn.execute("SELECT COUNT(*) FROM conversations WHERE user_id = ?", (user["id"],)).fetchone()[0]
         if held >= config.MAX_CONVERSATIONS_PER_USER:
             raise HTTPException(status_code=400, detail="too many chats; delete some old ones first")
@@ -405,7 +405,7 @@ def send_message(conv_id: int, body: MessageIn, user: User, request: Request) ->
     begin_or_409(conv_id)
     try:
         if body.ctx is not None:
-            with connect(_db(request)) as conn:
+            with connect(_db(request), write=True) as conn:
                 _own_conversation(conn, conv_id, user["id"])
                 conn.execute("UPDATE conversations SET ctx = ? WHERE id = ?", (body.ctx, conv_id))
         if body.replace_from is not None:
@@ -431,7 +431,7 @@ def _note_home(request: Request, user_id: int, conv_id: int, body: MessageIn, co
     until someone taps its X: "he stopped moving" is easy to miss, and so is the message after it."""
     said, lane = gist(content), lanes.clean(body.lane)
     urgent = not body.raw and lanes.urgent(said)
-    with connect(_db(request)) as conn:
+    with connect(_db(request), write=True) as conn:
         urgent = urgent or not body.raw and not _own_conversation(conn, conv_id, user_id)["sos_hidden"]
         conn.execute("UPDATE conversations SET lane = ?, sos_hidden = ? WHERE id = ?", (lane, int(not urgent), conv_id))
     return json.dumps({"sos": urgent, "lane": lane, "guess": _guess(body, content)})
@@ -658,7 +658,7 @@ def _store_user_turn(
     records: list[dict[str, Any]] | None = None,
 ) -> int:
     settings: Settings = request.app.state.settings
-    with connect(_db(request)) as conn:
+    with connect(_db(request), write=True) as conn:
         conv = _own_conversation(conn, conv_id, user_id)
         count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (conv_id,)).fetchone()[0]
         if count >= config.MAX_MESSAGES_PER_CONVERSATION - 1:
@@ -695,7 +695,7 @@ def _store_user_turn(
 
 
 def _save_survival(request: Request, conv_id: int, user_id: int, survival: bool) -> None:
-    with connect(_db(request)) as conn:
+    with connect(_db(request), write=True) as conn:
         _own_conversation(conn, conv_id, user_id)
         conn.execute("UPDATE conversations SET survival = ? WHERE id = ?", (int(survival), conv_id))
 

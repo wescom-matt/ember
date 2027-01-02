@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from ember import agent, chat, followup, lookback, machines, ollama, prompts, repeats, smalltalk, typed
 from ember import kb as library
-from ember.db import connect, now
+from ember.db import connect, init_db, now
 from ember.runner import RunResult
 from tests.conftest import ADMIN_PW, FakeKB, login
 from tests.test_stuck import _run, make_ctx
@@ -304,3 +305,34 @@ def test_a_greeting_and_a_name_is_not_looked_up(client: TestClient, kb: FakeKB) 
     client.post(f"/api/conversations/{conv}/messages",
                 json={"content": "howdy Zeke", "model": "qwen3.5-9b-4k", "kb": "nomad"})
     assert kb.queries == [] and not followup.is_greeting("howdy Zeke")
+
+
+def test_endless_zeros_are_a_loop_and_a_ruler_is_not() -> None:
+    """`LOAD FREQ 146.52 8000 0 0 0 0 ...` went on for four minutes, and the next chat ended in an error."""
+    start = 'Here is the command:\n\n`ember device ask "BCD996XT" "LOAD FREQ 146.52 8000'
+    keep = repeats.loops_at(start + " 0" * 400)
+    assert len(start) <= keep <= len(start) + 250
+    assert repeats.loops_at("x = 1" + "0" * 700) >= 0
+    for fine in (start + " 0" * 60, "-" * 900, "| | | " * 200, "_ " * 500, "=" * 2000, "0x" + "0" * 64):
+        assert repeats.loops_at(fine) == -1, fine[:20]
+
+
+def test_a_new_chat_waits_for_a_reply_that_is_being_saved(tmp_path: Path) -> None:
+    path = tmp_path / "e.db"
+    init_db(path)
+    began, let_go = threading.Event(), threading.Event()
+
+    def saving() -> None:
+        with connect(path, write=True) as conn:
+            conn.execute("INSERT INTO meta(key, value) VALUES ('reply', '1')")
+            began.set()
+            let_go.wait(5)
+
+    other = threading.Thread(target=saving)
+    other.start()
+    assert began.wait(5)
+    threading.Timer(0.3, let_go.set).start()
+    with connect(path, write=True) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM meta WHERE key = 'reply'").fetchone()[0] == 1
+        conn.execute("INSERT INTO meta(key, value) VALUES ('chat', '1')")
+    other.join(5)

@@ -14,6 +14,8 @@ MIN_CYCLE, MAX_CYCLE = 8, 800
 CYCLES, CYCLES_IN_CODE = 4, 14
 MIN_CYCLED = 300
 _UNITS = re.compile(r"(?<=[.!?:])\s+|\n+")
+_WRITTEN = re.compile(r"[^\W_]")
+MIN_PLAIN_RUN = 600  # the same one or two characters for this long is no table, mask or number
 _FENCE = re.compile(r"^\s*```", re.MULTILINE)
 _NOT_WORDS = re.compile(r"[\W_]+")
 
@@ -51,6 +53,8 @@ def _same_run(text: str, start: int, cycles: int) -> int:
         run = text[-length:]
         if len(set(run)) > 3 and text.endswith(run * need):  # a ruler or an empty table row is not a loop
             return len(text) - (need - 1) * length
+        if _WRITTEN.search(run) and text.endswith(run * max(need, -(-MIN_PLAIN_RUN // length))):
+            return len(text) - max(need, -(-MIN_PLAIN_RUN // length)) * length + MIN_CYCLE  # "0 0 0 0 0"
     return -1
 
 

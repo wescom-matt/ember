@@ -383,7 +383,7 @@ def _limit_text(state: InvestState) -> str:
 def _store_user(state_bits: dict[str, Any], content: str) -> tuple[int, str, str]:
     """Insert the redacted user message. Returns (message id, stored text, new title or '')."""
     stored = content[: config.MAX_MESSAGE_CHARS]
-    with connect(state_bits["db_path"]) as conn:
+    with connect(state_bits["db_path"], write=True) as conn:
         count = conn.execute(
             "SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (state_bits["conv_id"],),
         ).fetchone()

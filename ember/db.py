@@ -319,14 +319,18 @@ def now() -> int:
 
 
 @contextmanager
-def connect(path: Path) -> Iterator[sqlite3.Connection]:
-    """Open a short-lived connection; commit on success, roll back on error."""
+def connect(path: Path, write: bool = False) -> Iterator[sqlite3.Connection]:
+    """Open a short-lived connection; commit on success, roll back on error.
+
+    write: for work that reads first and then writes. It waits its turn at the start. Without that, a reply that was
+    saved between the two made SQLite refuse at once with "database is locked", and a new chat ended in an error.
+    """
     conn = sqlite3.connect(str(path), timeout=10, isolation_level=None)
     try:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA busy_timeout = 10000")
-        conn.execute("BEGIN")
+        conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         try:
             yield conn
         except BaseException:
